@@ -11,11 +11,12 @@ Free site that recommends shows and films from around the world, with where each
 - Start the database (from the repo root): `docker compose up -d`
 - Web (from `web/`): `npm run dev`, `npm run lint`, `npm test` (the test script isn't set up yet)
 - API (from `api/FlixFind.Api`): `dotnet run`, `dotnet test`
+- Import (from `api/FlixFind.Import`): `dotnet run -- [--limit N]` (in PowerShell, set `$env:DOTNET_ENVIRONMENT = "Development"` first)
 - New migration (from `api/FlixFind.Api`): `dotnet ef migrations add <Name>`, then `dotnet ef database update`
 
 ## Database rules
 - Change the schema only through EF Core migrations. Never edit the database by hand.
-- EF Core code lives in `api/FlixFind.Api/Data/`: the DbContext, one configuration class per entity, and the migrations. Don't create separate Domain or Infrastructure projects.
+- EF Core code lives in `api/FlixFind.Api/Data/`: the DbContext, one configuration class per entity, and the migrations. 
 
 ## Design and copy
 - Before building or changing any UI, read `docs/design-spec.md`.
