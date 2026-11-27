@@ -1,0 +1,41 @@
+namespace FlixFind.Data.Entities;
+
+/// <summary>A movie or tv show in the catalog. Never hard-deleted: IsActive goes false when TMDB drops it.</summary>
+public sealed class Title
+{
+    public static class Statuses
+    {
+        public const string Released = "released";
+        public const string Ongoing = "ongoing";
+        public const string Ended = "ended";
+        public const string Canceled = "canceled";
+    }
+
+    public long TitleId { get; set; }
+    public Kind Kind { get; set; }
+    public int TmdbId { get; set; }
+    public required string ImdbId { get; set; }
+    public string? WikidataId { get; set; }
+    public required string DisplayTitle { get; set; }
+    public required string OriginalTitle { get; set; }
+    public required string OriginalLanguage { get; set; }
+
+    /// <summary>TMDB order; the first entry is the primary country.</summary>
+    public required string[] OriginCountries { get; set; }
+
+    public string? Overview { get; set; }
+    public required string Status { get; set; }
+    public bool IsLimitedSeries { get; set; }
+    public DateOnly? ReleaseDate { get; set; }
+    public DateOnly? LastAirDate { get; set; }
+    public int? RuntimeMinutes { get; set; }
+    public short? SeasonCount { get; set; }
+    public int? EpisodeCount { get; set; }
+    public string? PosterPath { get; set; }
+    public string? BackdropPath { get; set; }
+    public decimal? ImdbRating { get; set; }
+    public int? ImdbVotes { get; set; }
+    public bool IsActive { get; set; } = true;
+    public DateTimeOffset CreatedAt { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
+}

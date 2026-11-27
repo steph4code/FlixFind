@@ -1,6 +1,8 @@
 using System.IO.Compression;
 using System.Text;
+using FlixFind.Data;
 using FlixFind.Import;
+using Microsoft.EntityFrameworkCore;
 using FlixFind.Import.Imdb;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
@@ -20,6 +22,17 @@ public sealed class PostgresFixture : IAsyncLifetime
     {
         await _container.StartAsync();
         DataSource = NpgsqlDataSource.Create(_container.GetConnectionString());
+
+        // Real migrations, so constraint tests run against the schema that ships.
+        var options = new DbContextOptionsBuilder<FlixFindDbContext>().UseNpgsql(DataSource).Options;
+        await using var db = new FlixFindDbContext(options);
+        await db.Database.MigrateAsync();
+    }
+
+    public async Task ExecAsync(string sql)
+    {
+        await using var cmd = DataSource.CreateCommand(sql);
+        await cmd.ExecuteNonQueryAsync();
     }
 
     public async Task DisposeAsync()

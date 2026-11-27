@@ -1,0 +1,66 @@
+-- FlixFind schema reference. The database is changed only through EF Core migrations
+-- (api/FlixFind.Data/Migrations); this file mirrors the result for reading.
+-- Step 3 will add: title.summary_text, summary_embedding halfvec(384), summary_embedding_model_id,
+-- the HNSW index, the vector extension and enrich.embedding_model.
+
+CREATE EXTENSION IF NOT EXISTS pg_trgm;
+
+CREATE TABLE catalog.country (
+  code   char(2) PRIMARY KEY,                     -- ISO 3166-1 alpha-2 ('GB', not 'UK')
+  name   text NOT NULL,
+  region text                                     -- 'Nordics','East Asia'... drives region chips; null until assigned
+);
+
+CREATE TABLE catalog.language (                  -- seeded from TMDB /configuration/languages
+  code         text PRIMARY KEY,                  -- TMDB code: mostly ISO 639-1, plus a few like 'cn'
+  english_name text NOT NULL                      -- 'Korean'
+);
+
+CREATE TABLE catalog.title (
+  title_id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  kind              text NOT NULL,
+  tmdb_id           integer NOT NULL,
+  imdb_id           text NOT NULL,                -- import gate: no IMDb ID, not imported
+  wikidata_id       text,                         -- optional: without it, no Wikipedia facts
+  display_title     text NOT NULL,                -- English title ('Reborn Rich')
+  original_title    text NOT NULL,                -- same as display_title for English titles
+  original_language text NOT NULL,
+  origin_countries  text[] NOT NULL,              -- TMDB order; origin_countries[1] = primary
+  overview          text,                         -- NULL when TMDB has none (never '')
+  status            text NOT NULL,
+  is_limited_series boolean NOT NULL DEFAULT false,
+  release_date      date,                         -- movie release / TV first air date
+  last_air_date     date,
+  runtime_minutes   integer,                      -- movie runtime, or typical episode length
+  season_count      smallint,
+  episode_count     integer,
+  poster_path       text,                         -- TMDB image path
+  backdrop_path     text,
+  imdb_rating       numeric(3,1),                 -- NULL until IMDb publishes a rating
+  imdb_votes        integer,
+  is_active         boolean NOT NULL DEFAULT true,   -- false when TMDB drops it; never hard-delete
+  created_at        timestamptz NOT NULL DEFAULT now(),
+  updated_at        timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT ck_title_kind CHECK (kind IN ('movie','tv')),
+  CONSTRAINT fk_title_original_language FOREIGN KEY (original_language) REFERENCES catalog.language (code),
+  CONSTRAINT uq_title_tmdb UNIQUE (kind, tmdb_id),
+  CONSTRAINT uq_title_imdb UNIQUE (imdb_id),
+  CONSTRAINT ck_status_by_kind CHECK (
+    (kind = 'movie' AND status = 'released') OR
+    (kind = 'tv'    AND status IN ('ongoing','ended','canceled'))),
+  CONSTRAINT ck_tv_cols CHECK (kind = 'tv' OR (NOT is_limited_series AND season_count IS NULL AND episode_count IS NULL)),
+  CONSTRAINT ck_origin CHECK (cardinality(origin_countries) >= 1)
+);
+CREATE INDEX "IX_title_original_language" ON catalog.title (original_language);   -- FK index added by EF
+CREATE INDEX ix_title_wikidata ON catalog.title (wikidata_id) WHERE wikidata_id IS NOT NULL;
+CREATE INDEX ix_title_origin   ON catalog.title USING gin (origin_countries);
+CREATE INDEX ix_title_display_trgm  ON catalog.title USING gin (lower(display_title)  gin_trgm_ops);
+CREATE INDEX ix_title_original_trgm ON catalog.title USING gin (lower(original_title) gin_trgm_ops);
+
+-- Titles TMDB could not match. Skipped until the retry window passes.
+CREATE TABLE catalog.tmdb_match_failure (
+  imdb_id      text PRIMARY KEY,
+  attempted_at timestamptz NOT NULL,
+  error        text
+);
+CREATE INDEX ix_tmdb_match_failure_attempted_at ON catalog.tmdb_match_failure (attempted_at);

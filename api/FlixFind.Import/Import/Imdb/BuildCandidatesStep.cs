@@ -60,6 +60,7 @@ public sealed class BuildCandidatesStep(NpgsqlDataSource dataSource, IOptions<Ca
         }
 
         await Exec(conn, "CREATE INDEX ix_candidate_votes ON staging.candidate (imdb_votes DESC)", ct);
+        await Exec(conn, "CREATE INDEX ix_candidate_imdb_id ON staging.candidate (imdb_id)", ct);
 
         await using var counts = new NpgsqlCommand(
             "SELECT title_type, count(*) FROM staging.candidate GROUP BY title_type", conn);
