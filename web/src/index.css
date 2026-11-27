@@ -1,0 +1,132 @@
+/* FlixFind design tokens: Tailwind v4 + shadcn/ui
+   The site is dark only, so there is no .dark variant: :root holds the one theme. */
+
+@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap");
+@import "tailwindcss";
+@import "tw-animate-css"; /* added by `shadcn init`; its components use these animations */
+
+/* ---------- Brand tokens (use these in your own markup) ----------
+   bg-ink, bg-ink-raised, text-haze, bg-marigold, border-line, rounded-card... */
+@theme {
+  --color-ink: #17163a;            /* page background; text on marigold and white */
+  --color-ink-raised: #211f4a;     /* cards, panels */
+  --color-ink-header: #22214a;     /* desktop top bar */
+  --color-ink-deep: #100f2c;       /* inputs, footer and feedback panels */
+  --color-ink-selected: #2a2752;   /* selected tile background */
+  --color-line: #34326a;           /* card borders, dividers */
+  --color-line-strong: #4a4880;    /* chip borders, unselected icon buttons */
+  --color-control: #7471a0;        /* input and unselected-chip borders (3:1 on ink) */
+  --color-track: #3a3866;          /* unfilled progress segments */
+  --color-marigold: #f5b83d;       /* primary buttons, selected states, focus, links */
+  --color-marigold-hover: #ffd27a;
+  --color-lagoon: #0b7a75;         /* completed-step tick, account avatar */
+  --color-haze: #bebbe0;           /* secondary text on ink */
+  --color-paper: #f7f6fb;          /* light surfaces, if ever needed */
+  --color-error: #ff9b8a;          /* error borders and icons */
+  --color-error-text: #ffb3a6;     /* error message text (passes 4.5:1 on ink) */
+  --color-error-panel: #3a1d33;    /* error summary background */
+
+  --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+
+  --radius-card: 24px;   /* rounded-card: cards and panels */
+  --radius-field: 16px;  /* rounded-field: text inputs and selects */
+  --radius-poster: 14px; /* rounded-poster: poster images */
+  /* Buttons, chips and search fields use the built-in rounded-full (pill). */
+
+  --spacing-touch: 44px; /* size-touch / min-h-touch: minimum touch target */
+  --spacing-cta: 52px;   /* h-cta: primary buttons and inputs */
+}
+
+/* ---------- shadcn/ui theme variables, mapped to the brand ---------- */
+:root {
+  --radius: 1rem;
+
+  --background: var(--color-ink);
+  --foreground: #ffffff;
+
+  --card: var(--color-ink-raised);
+  --card-foreground: #ffffff;
+  --popover: var(--color-ink-raised);
+  --popover-foreground: #ffffff;
+
+  --primary: var(--color-marigold);
+  --primary-foreground: var(--color-ink);
+
+  --secondary: var(--color-ink-raised);
+  --secondary-foreground: #ffffff;
+
+  --muted: var(--color-ink-raised);
+  --muted-foreground: var(--color-haze);
+
+  --accent: var(--color-ink-selected);
+  --accent-foreground: #ffffff;
+
+  --destructive: var(--color-error);
+
+  --border: var(--color-line);
+  --input: var(--color-control);
+  --ring: var(--color-marigold);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+
+  --radius-sm: calc(var(--radius) - 8px);
+  --radius-md: calc(var(--radius) - 4px);
+  --radius-lg: var(--radius);
+  --radius-xl: calc(var(--radius) + 8px);
+}
+
+/* ---------- Base styles ---------- */
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  html {
+    color-scheme: dark;
+  }
+
+  body {
+    @apply bg-background text-foreground font-sans antialiased;
+  }
+
+  a {
+    @apply text-marigold hover:text-marigold-hover;
+  }
+
+  /* Visible focus everywhere (WCAG 2.2 AA) */
+  :focus-visible {
+    outline: 3px solid var(--color-marigold);
+    outline-offset: 3px;
+  }
+
+  /* Respect reduced motion: stops the loading globe, poster pop-ins and shadcn animations */
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 0.01ms !important;
+      animation-iteration-count: 1 !important;
+      transition-duration: 0.01ms !important;
+      scroll-behavior: auto !important;
+    }
+  }
+}
