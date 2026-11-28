@@ -1,0 +1,40 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text.Json;
+
+namespace FlixFind.Import.Tmdb;
+
+/// <summary>URLs and JSON only. Auth, rate limiting and retries live in the HttpClient's handlers.</summary>
+public sealed class TmdbClient(HttpClient http)
+{
+    private static readonly JsonSerializerOptions Json = new(JsonSerializerDefaults.Web)
+    {
+        PropertyNamingPolicy = JsonNamingPolicy.SnakeCaseLower,
+        Converters = { new TmdbDateConverter() },
+    };
+
+    public Task<TmdbFindResponse?> FindByImdbIdAsync(string imdbId, CancellationToken ct) =>
+        GetAsync<TmdbFindResponse>($"find/{Uri.EscapeDataString(imdbId)}?external_source=imdb_id", ct);
+
+    /// <summary>Null when TMDB has no movie with that id.</summary>
+    public Task<TmdbMovie?> GetMovieAsync(int tmdbId, CancellationToken ct) =>
+        GetAsync<TmdbMovie>($"movie/{tmdbId}", ct);
+
+    /// <summary>Null when TMDB has no tv show with that id.</summary>
+    public Task<TmdbTv?> GetTvAsync(int tmdbId, CancellationToken ct) =>
+        GetAsync<TmdbTv>($"tv/{tmdbId}", ct);
+
+    public async Task<IReadOnlyList<TmdbLanguage>> GetLanguagesAsync(CancellationToken ct) =>
+        await GetAsync<List<TmdbLanguage>>("configuration/languages", ct) ?? [];
+
+    public async Task<IReadOnlyList<TmdbCountry>> GetCountriesAsync(CancellationToken ct) =>
+        await GetAsync<List<TmdbCountry>>("configuration/countries", ct) ?? [];
+
+    private async Task<T?> GetAsync<T>(string url, CancellationToken ct)
+    {
+        using var response = await http.GetAsync(url, ct);
+        if (response.StatusCode == HttpStatusCode.NotFound) return default;
+        response.EnsureSuccessStatusCode();
+        return await response.Content.ReadFromJsonAsync<T>(Json, ct);
+    }
+}

@@ -1,6 +1,7 @@
 using FlixFind.Data;
 using FlixFind.Import.Imdb;
 using FlixFind.Import.Pipeline;
+using FlixFind.Import.Tmdb;
 using Microsoft.EntityFrameworkCore;
 using Npgsql;
 
@@ -26,6 +27,8 @@ public static class ImportServiceCollectionExtensions
             c.BaseAddress = new Uri("https://datasets.imdbws.com/");
             c.DefaultRequestHeaders.UserAgent.ParseAdd("FlixFind-catalog-import");
         });
+
+        services.AddTmdb(config);
 
         services.AddSingleton<ImdbDatasets>();
         services.AddSingleton<IStagingLoader, NpgsqlStagingLoader>();

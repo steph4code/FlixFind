@@ -41,6 +41,10 @@ public sealed class CatalogImportOptions
     [Range(0, int.MaxValue)]
     public int MaxRetries { get; set; } = 4;
 
+    /// <summary>Seconds to wait before the first retry of a failed TMDB request. Each later retry waits longer.</summary>
+    [Range(0, int.MaxValue)]
+    public int RetrySeconds { get; set; } = 1;
+
     /// <summary>How many rows to read, match or save at a time. Bigger batches mean fewer database round trips but more memory per batch.</summary>
     [Range(1, int.MaxValue)]
     public int BatchSize { get; set; } = 500;
