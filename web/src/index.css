@@ -30,6 +30,12 @@
   --color-error-text: #ffb3a6;     /* error message text (passes 4.5:1 on ink) */
   --color-error-panel: #3a1d33;    /* error summary background */
 
+  /* Poster card gradients (top to bottom). Text on them is haze or white. */
+  --color-poster-indigo: #3c3489;
+  --color-poster-indigo-deep: #1d1a4a;
+  --color-poster-forest: #27500a;
+  --color-poster-forest-deep: #12260a;
+
   --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
 
   --radius-card: 24px;   /* rounded-card: cards and panels */

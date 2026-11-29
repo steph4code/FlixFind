@@ -17,6 +17,12 @@ Free site that recommends shows and films from around the world, with where each
 - **Tests:** Vitest with React Testing Library. Test files sit next to the code as `*.test.ts(x)`.
 - **API** (`api/FlixFind.Api`): .NET, ASP.NET Core, EF Core, Postgres. Title data lives in the `catalog` schema. The OpenAPI document comes from `Microsoft.AspNetCore.OpenApi` (`AddOpenApi` / `MapOpenApi`). Give every endpoint a name, typed responses (`Produces<T>`) and a summary so the generated client stays clean.
 
+## Build quality
+Build for the long term: scalable, extensible and consistent with the existing design and architecture, even when that takes more work now.
+- Use the stack's established building blocks (shadcn components through their wrappers, generated clients, EF Core configuration classes) before writing a custom version. Don't hand-roll something the stack already provides to save effort.
+- Prefer small, reusable pieces with a clear interface over one-off code. Extend what exists (a variant, an option, a shared helper) before adding something new.
+- When a shortcut and the consistent approach both work, recommend the consistent one from the start and say what it costs.
+
 ## Commands
 - Start the database (from the repo root): `docker compose up -d`
 - Web (from `web/`): `pnpm install`, `pnpm dev`, `pnpm lint`, `pnpm format`, `pnpm test` (Vitest). Several of these scripts aren't set up yet.
