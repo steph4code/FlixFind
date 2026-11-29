@@ -5,6 +5,10 @@
 @import "tailwindcss";
 @import "tw-animate-css"; /* added by `shadcn init`; its components use these animations */
 
+/* Dark only: :root already holds the dark theme, so shadcn's dark: classes must never
+   apply on top of it (Tailwind's default would switch them on by the visitor's OS setting). */
+@custom-variant dark (&:is(.dark *));
+
 /* ---------- Brand tokens (use these in your own markup) ----------
    bg-ink, bg-ink-raised, text-haze, bg-marigold, border-line, rounded-card... */
 @theme {
