@@ -16,6 +16,25 @@ CREATE TABLE catalog.language (                  -- seeded from TMDB /configurat
   english_name text NOT NULL                      -- 'Korean'
 );
 
+-- One row per catalog import run: its settings, outcome, and the IMDb files it used.
+CREATE TABLE catalog.import_run (
+  run_id        uuid PRIMARY KEY,
+  started_at    timestamptz NOT NULL,
+  finished_at   timestamptz,                       -- null while running (or if the process was killed)
+  status        text NOT NULL,                     -- 'running' | 'succeeded' | 'failed'
+  row_limit     integer,                           -- the --limit the run started with; null = none
+  min_votes     integer NOT NULL,
+  matched       bigint NOT NULL,
+  not_found     bigint NOT NULL,
+  errors        bigint NOT NULL,
+  inserted      bigint NOT NULL,
+  updated       bigint NOT NULL,
+  error_message text,
+  files         jsonb,                             -- [{"file":"title.ratings.tsv.gz","etag":"\"...\"","action":"loaded"|"skipped","rows":1737257}, ...]
+  CONSTRAINT ck_import_run_status CHECK (status IN ('running','succeeded','failed'))
+);
+CREATE INDEX ix_import_run_started_at ON catalog.import_run (started_at);
+
 CREATE TABLE catalog.title (
   title_id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   kind              text NOT NULL,
@@ -41,6 +60,8 @@ CREATE TABLE catalog.title (
   is_active         boolean NOT NULL DEFAULT true,   -- false when TMDB drops it; never hard-delete
   created_at        timestamptz NOT NULL DEFAULT now(),
   updated_at        timestamptz NOT NULL DEFAULT now(),
+  created_by_run_id uuid,                          -- the import run that added it; null for titles from before runs were recorded
+  CONSTRAINT fk_title_created_by_run FOREIGN KEY (created_by_run_id) REFERENCES catalog.import_run (run_id),
   CONSTRAINT ck_title_kind CHECK (kind IN ('movie','tv')),
   CONSTRAINT fk_title_original_language FOREIGN KEY (original_language) REFERENCES catalog.language (code),
   CONSTRAINT uq_title_tmdb UNIQUE (kind, tmdb_id),
@@ -52,6 +73,7 @@ CREATE TABLE catalog.title (
   CONSTRAINT ck_origin CHECK (cardinality(origin_countries) >= 1)
 );
 CREATE INDEX "IX_title_original_language" ON catalog.title (original_language);   -- FK index added by EF
+CREATE INDEX ix_title_created_by_run ON catalog.title (created_by_run_id);
 CREATE INDEX ix_title_wikidata ON catalog.title (wikidata_id) WHERE wikidata_id IS NOT NULL;
 CREATE INDEX ix_title_origin   ON catalog.title USING gin (origin_countries);
 CREATE INDEX ix_title_display_trgm  ON catalog.title USING gin (lower(display_title)  gin_trgm_ops);

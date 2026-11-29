@@ -7,14 +7,15 @@ namespace FlixFind.Import.Pipeline;
 public interface ICatalogImportJob
 {
     /// <param name="limit">Stop after this many titles are matched. Null means no limit.</param>
-    Task<ImportStats> RunAsync(int? limit, CancellationToken ct);
+    /// <param name="forceDownload">Download the IMDb files again even if they haven't changed.</param>
+    Task<ImportStats> RunAsync(int? limit, bool forceDownload, CancellationToken ct);
 }
 
 public sealed class CatalogImportJob(ImportOrchestrator orchestrator) : ICatalogImportJob
 {
-    public async Task<ImportStats> RunAsync(int? limit, CancellationToken ct)
+    public async Task<ImportStats> RunAsync(int? limit, bool forceDownload, CancellationToken ct)
     {
-        var ctx = new ImportContext { RunId = Guid.NewGuid(), Limit = limit };
+        var ctx = new ImportContext { RunId = Guid.NewGuid(), Limit = limit, ForceDownload = forceDownload };
         await orchestrator.RunAsync(ctx, ct);
         return ctx.Stats;
     }

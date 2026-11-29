@@ -47,6 +47,17 @@ public sealed partial class NpgsqlStagingLoader(NpgsqlDataSource dataSource, ILo
         return rows;
     }
 
+    public async Task<long> CountAsync(StagingDataset ds, CancellationToken ct)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        await using var exists = new NpgsqlCommand("SELECT to_regclass(@t) IS NOT NULL", conn);
+        exists.Parameters.AddWithValue("t", ds.Table);
+        if (!(bool)(await exists.ExecuteScalarAsync(ct))!) return 0;
+
+        await using var count = new NpgsqlCommand($"SELECT count(*) FROM {ds.Table}", conn);
+        return (long)(await count.ExecuteScalarAsync(ct))!;
+    }
+
     private static string DescribeFailure(StagingDataset ds, PostgresException ex)
     {
         // ex.Where looks like: COPY title_basics, line 12345, column genres: "..."

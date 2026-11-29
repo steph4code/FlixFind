@@ -6,8 +6,12 @@ public sealed class ImportStats
 {
     public Dictionary<string, long> StagedRows { get; } = new();
     public Dictionary<string, TimeSpan> StagedElapsed { get; } = new();
+    /// <summary>Staging tables whose file was unchanged, so the staged copy was reused.</summary>
+    public HashSet<string> StagedSkipped { get; } = new();
     public long CandidateTotal { get; set; }
     public Dictionary<string, long> CandidatesByType { get; } = new();
+    public long LanguagesSeeded { get; set; }
+    public long CountriesSeeded { get; set; }
     public long Matched { get; set; }
     public long NotFound { get; set; }
     public long Errors { get; set; }
@@ -21,7 +25,8 @@ public sealed class ImportStats
         foreach (var (table, rows) in StagedRows)
         {
             var elapsed = StagedElapsed.TryGetValue(table, out var t) ? $" in {t.TotalSeconds:0.0}s" : "";
-            sb.AppendLine($"  staged {table}: {rows:N0} rows{elapsed}");
+            var note = StagedSkipped.Contains(table) ? " (unchanged, reused)" : "";
+            sb.AppendLine($"  staged {table}: {rows:N0} rows{elapsed}{note}");
         }
 
         if (CandidateTotal > 0 || CandidatesByType.Count > 0)
@@ -30,6 +35,9 @@ public sealed class ImportStats
             foreach (var (type, count) in CandidatesByType.OrderBy(p => p.Key))
                 sb.AppendLine($"    {type}: {count:N0}");
         }
+
+        if (LanguagesSeeded + CountriesSeeded > 0)
+            sb.AppendLine($"  reference data: {LanguagesSeeded:N0} languages, {CountriesSeeded:N0} countries");
 
         if (Matched + NotFound + Errors + Inserted + Updated + Deactivated > 0)
         {

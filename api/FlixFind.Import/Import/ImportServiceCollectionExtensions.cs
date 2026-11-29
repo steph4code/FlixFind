@@ -1,5 +1,6 @@
 using FlixFind.Data;
 using FlixFind.Import.Imdb;
+using FlixFind.Import.Matching;
 using FlixFind.Import.Pipeline;
 using FlixFind.Import.Tmdb;
 using Microsoft.EntityFrameworkCore;
@@ -37,6 +38,9 @@ public static class ImportServiceCollectionExtensions
         services.AddStep<DownloadAndStageStep>();
         services.AddStep<ValidateStagingStep>();
         services.AddStep<BuildCandidatesStep>();
+        services.AddStep<SeedReferenceDataStep>();
+        services.AddStep<RefreshImdbDataStep>();
+        services.AddStep<MatchNewTitlesStep>();
 
         services.AddSingleton<ImportOrchestrator>();
         services.AddSingleton<ICatalogImportJob, CatalogImportJob>();

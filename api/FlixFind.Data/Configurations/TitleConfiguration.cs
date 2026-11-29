@@ -49,6 +49,13 @@ public sealed class TitleConfiguration : IEntityTypeConfiguration<Title>
         b.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamptz").HasDefaultValueSql("now()");
         b.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamptz").HasDefaultValueSql("now()");
 
+        b.Property(x => x.CreatedByRunId).HasColumnName("created_by_run_id");
+        b.HasIndex(x => x.CreatedByRunId).HasDatabaseName("ix_title_created_by_run");
+        b.HasOne<ImportRun>().WithMany()
+            .HasForeignKey(x => x.CreatedByRunId)
+            .HasConstraintName("fk_title_created_by_run")
+            .OnDelete(DeleteBehavior.Restrict);
+
         b.HasIndex(x => new { x.Kind, x.TmdbId }).IsUnique().HasDatabaseName("uq_title_tmdb");
         b.HasIndex(x => x.ImdbId).IsUnique().HasDatabaseName("uq_title_imdb");
         b.HasIndex(x => x.WikidataId).HasDatabaseName("ix_title_wikidata").HasFilter("wikidata_id IS NOT NULL");

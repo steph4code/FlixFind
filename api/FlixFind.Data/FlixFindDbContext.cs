@@ -6,6 +6,7 @@ namespace FlixFind.Data;
 public sealed class FlixFindDbContext(DbContextOptions<FlixFindDbContext> options) : DbContext(options)
 {
     public DbSet<Country> Countries => Set<Country>();
+    public DbSet<ImportRun> ImportRuns => Set<ImportRun>();
     public DbSet<Language> Languages => Set<Language>();
     public DbSet<Title> Titles => Set<Title>();
     public DbSet<TmdbMatchFailure> TmdbMatchFailures => Set<TmdbMatchFailure>();

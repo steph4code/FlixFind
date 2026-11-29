@@ -43,6 +43,68 @@ namespace FlixFind.Data.Migrations
                     b.ToTable("country", "catalog");
                 });
 
+            modelBuilder.Entity("FlixFind.Data.Entities.ImportRun", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<string>("ErrorMessage")
+                        .HasColumnType("text")
+                        .HasColumnName("error_message");
+
+                    b.Property<long>("Errors")
+                        .HasColumnType("bigint")
+                        .HasColumnName("errors");
+
+                    b.Property<DateTimeOffset?>("FinishedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("finished_at");
+
+                    b.Property<long>("Inserted")
+                        .HasColumnType("bigint")
+                        .HasColumnName("inserted");
+
+                    b.Property<long>("Matched")
+                        .HasColumnType("bigint")
+                        .HasColumnName("matched");
+
+                    b.Property<int>("MinVotes")
+                        .HasColumnType("integer")
+                        .HasColumnName("min_votes");
+
+                    b.Property<long>("NotFound")
+                        .HasColumnType("bigint")
+                        .HasColumnName("not_found");
+
+                    b.Property<int?>("RowLimit")
+                        .HasColumnType("integer")
+                        .HasColumnName("row_limit");
+
+                    b.Property<DateTimeOffset>("StartedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("started_at");
+
+                    b.Property<string>("Status")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("status");
+
+                    b.Property<long>("Updated")
+                        .HasColumnType("bigint")
+                        .HasColumnName("updated");
+
+                    b.HasKey("RunId");
+
+                    b.HasIndex("StartedAt")
+                        .HasDatabaseName("ix_import_run_started_at");
+
+                    b.ToTable("import_run", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_import_run_status", "status IN ('running','succeeded','failed')");
+                        });
+                });
+
             modelBuilder.Entity("FlixFind.Data.Entities.Language", b =>
                 {
                     b.Property<string>("Code")
@@ -77,6 +139,10 @@ namespace FlixFind.Data.Migrations
                         .HasColumnType("timestamptz")
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("now()");
+
+                    b.Property<Guid?>("CreatedByRunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("created_by_run_id");
 
                     b.Property<string>("DisplayTitle")
                         .IsRequired()
@@ -177,6 +243,9 @@ namespace FlixFind.Data.Migrations
 
                     b.HasKey("TitleId");
 
+                    b.HasIndex("CreatedByRunId")
+                        .HasDatabaseName("ix_title_created_by_run");
+
                     b.HasIndex("ImdbId")
                         .IsUnique()
                         .HasDatabaseName("uq_title_imdb");
@@ -230,8 +299,52 @@ namespace FlixFind.Data.Migrations
                     b.ToTable("tmdb_match_failure", "catalog");
                 });
 
+            modelBuilder.Entity("FlixFind.Data.Entities.ImportRun", b =>
+                {
+                    b.OwnsMany("FlixFind.Data.Entities.ImportRunFile", "Files", b1 =>
+                        {
+                            b1.Property<Guid>("ImportRunRunId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<string>("Action")
+                                .IsRequired()
+                                .HasJsonPropertyName("action");
+
+                            b1.Property<string>("Etag")
+                                .HasJsonPropertyName("etag");
+
+                            b1.Property<string>("File")
+                                .IsRequired()
+                                .HasJsonPropertyName("file");
+
+                            b1.Property<long>("Rows")
+                                .HasJsonPropertyName("rows");
+
+                            b1.HasKey("ImportRunRunId", "__synthesizedOrdinal");
+
+                            b1.ToTable("import_run", "catalog");
+
+                            b1
+                                .ToJson("files")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ImportRunRunId");
+                        });
+
+                    b.Navigation("Files");
+                });
+
             modelBuilder.Entity("FlixFind.Data.Entities.Title", b =>
                 {
+                    b.HasOne("FlixFind.Data.Entities.ImportRun", null)
+                        .WithMany()
+                        .HasForeignKey("CreatedByRunId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_title_created_by_run");
+
                     b.HasOne("FlixFind.Data.Entities.Language", null)
                         .WithMany()
                         .HasForeignKey("OriginalLanguage")

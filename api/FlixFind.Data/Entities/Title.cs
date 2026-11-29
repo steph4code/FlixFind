@@ -38,4 +38,7 @@ public sealed class Title
     public bool IsActive { get; set; } = true;
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
+
+    /// <summary>The import run that added this title. Null for titles added before runs were recorded.</summary>
+    public Guid? CreatedByRunId { get; set; }
 }
