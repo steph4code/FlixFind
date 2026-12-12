@@ -3,21 +3,16 @@ import { renderHook, waitFor } from '@testing-library/react'
 import i18next from 'i18next'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { DEFAULT_DRAFT, useOnboardingStore } from '../store'
 import { useMoods } from './use-moods'
 
 const tags = vi.hoisted(() => ({
   current: [] as { slug: string; tagType: string; label: string }[],
-  fail: false,
 }))
 
 vi.mock('../api/queries', () => ({
   moodsQueryOptions: () => ({
     queryKey: ['moods'],
-    queryFn: async () => {
-      if (tags.fail) throw new Error('offline')
-      return tags.current
-    },
+    queryFn: async () => tags.current,
   }),
 }))
 
@@ -29,9 +24,6 @@ function wrapper({ children }: { children: ReactNode }) {
 }
 
 beforeEach(() => {
-  localStorage.clear()
-  useOnboardingStore.setState({ draft: DEFAULT_DRAFT })
-  tags.fail = false
   tags.current = [
     { slug: 'cozy', tagType: 'mood', label: 'Cozy' },
     { slug: 'heartwarming', tagType: 'mood', label: 'Heartwarming' },
@@ -63,22 +55,5 @@ describe('useMoods', () => {
     expect(result.current.data).toEqual([
       { value: 'only-translated', label: 'Snug' },
     ])
-  })
-
-  it('drops saved moods the API no longer offers', async () => {
-    useOnboardingStore.getState().setDraft({ moods: ['cozy', 'retired'] })
-    const { result } = renderHook(() => useMoods(), { wrapper })
-    await waitFor(() => expect(result.current.data).toBeDefined())
-    await waitFor(() =>
-      expect(useOnboardingStore.getState().draft.moods).toEqual(['cozy']),
-    )
-  })
-
-  it('keeps saved moods when the request fails, so an outage never wipes the draft', async () => {
-    tags.fail = true
-    useOnboardingStore.getState().setDraft({ moods: ['cozy'] })
-    const { result } = renderHook(() => useMoods(), { wrapper })
-    await waitFor(() => expect(result.current.isError).toBe(true))
-    expect(useOnboardingStore.getState().draft.moods).toEqual(['cozy'])
   })
 })

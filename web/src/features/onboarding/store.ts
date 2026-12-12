@@ -21,8 +21,6 @@ type OnboardingState = {
   draft: OnboardingDraft
   setDraft: (patch: Partial<OnboardingDraft>) => void
   clearDraft: () => void
-  /** Drops saved moods that are no longer offered (for example a retired tag). */
-  keepOnlyMoods: (available: readonly Mood[]) => void
 }
 
 export const useOnboardingStore = create<OnboardingState>()(
@@ -32,21 +30,12 @@ export const useOnboardingStore = create<OnboardingState>()(
       setDraft: (patch) =>
         set((state) => ({ draft: { ...state.draft, ...patch } })),
       clearDraft: () => set({ draft: DEFAULT_DRAFT }),
-      keepOnlyMoods: (available) =>
-        set((state) => {
-          const moods = state.draft.moods.filter((mood) =>
-            available.includes(mood),
-          )
-          // Same list: return the current state so subscribers don't re-render.
-          return moods.length === state.draft.moods.length
-            ? state
-            : { draft: { ...state.draft, moods } }
-        }),
     }),
     {
       name: DRAFT_STORAGE_KEY,
       version: 1,
-      storage: createJSONStorage(() => localStorage),
+      // Session storage: the draft survives a refresh but ends with the tab.
+      storage: createJSONStorage(() => sessionStorage),
       partialize: (state) => ({ draft: state.draft }),
     },
   ),

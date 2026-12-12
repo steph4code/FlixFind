@@ -35,13 +35,6 @@ export function FindPicksForm({ onSubmit }: FindPicksFormProps) {
     defaultValues: draft,
   })
 
-  // Moods the API no longer offers are dropped from the store; mirror that in the form.
-  useEffect(() => {
-    if (form.getValues('moods').join() !== draft.moods.join()) {
-      form.setValue('moods', draft.moods)
-    }
-  }, [draft.moods, form])
-
   // Keep answers in the draft so they survive the sign-up step.
   const values = useWatch({ control: form.control })
   useEffect(() => {

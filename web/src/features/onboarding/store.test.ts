@@ -2,7 +2,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_DRAFT, DRAFT_STORAGE_KEY, useOnboardingStore } from './store'
 
 beforeEach(() => {
-  localStorage.clear()
+  sessionStorage.clear()
   useOnboardingStore.setState({ draft: DEFAULT_DRAFT })
 })
 
@@ -29,28 +29,14 @@ describe('useOnboardingStore', () => {
     expect(useOnboardingStore.getState().draft).toEqual(DEFAULT_DRAFT)
   })
 
-  it('keepOnlyMoods drops moods that are no longer offered and keeps the rest in order', () => {
-    useOnboardingStore
-      .getState()
-      .setDraft({ moods: ['cozy', 'retired', 'epic'] })
-    useOnboardingStore.getState().keepOnlyMoods(['epic', 'cozy', 'dark'])
-    expect(useOnboardingStore.getState().draft.moods).toEqual(['cozy', 'epic'])
-  })
-
-  it('keepOnlyMoods leaves the state untouched when nothing is dropped', () => {
-    useOnboardingStore.getState().setDraft({ moods: ['cozy'] })
-    const before = useOnboardingStore.getState()
-    before.keepOnlyMoods(['cozy', 'dark'])
-    expect(useOnboardingStore.getState()).toBe(before)
-  })
-
   it('survives a reload', async () => {
     useOnboardingStore
       .getState()
       .setDraft({ moods: ['tense'], subtitles: 'english' })
-    expect(localStorage.getItem(DRAFT_STORAGE_KEY)).not.toBeNull()
+    expect(sessionStorage.getItem(DRAFT_STORAGE_KEY)).not.toBeNull()
+    expect(localStorage.getItem(DRAFT_STORAGE_KEY)).toBeNull()
 
-    // A fresh module instance behaves like a page reload reading localStorage.
+    // A fresh module instance behaves like a page reload reading sessionStorage.
     vi.resetModules()
     const reloaded = await import('./store')
     expect(reloaded.useOnboardingStore.getState().draft).toEqual({

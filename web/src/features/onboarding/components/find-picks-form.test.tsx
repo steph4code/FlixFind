@@ -60,7 +60,7 @@ describe('FindPicksForm', () => {
       screen.getByRole('radio', { name: 'English-language only' }),
     )
     await userEvent.type(
-      screen.getByLabelText(/anything specific/i),
+      screen.getByLabelText(/anything else/i),
       'Like Succession',
     )
     await userEvent.click(
