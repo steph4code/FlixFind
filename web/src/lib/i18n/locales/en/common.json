@@ -1,5 +1,37 @@
 {
   "posterCard": {
     "noPoster": "No poster available"
+  },
+  "home": {
+    "headline": "Ran out of things to watch? The world didn't.",
+    "intro": "What are you in the mood for? We'll pick 10 TV shows and movies from around the world, and show you where each one streams for you."
+  },
+  "onboarding": {
+    "title": "Find something great to watch tonight",
+    "moodLabel": "What are you in the mood for?",
+    "moodsLoading": "Loading moods…",
+    "moodsLoadError": "We couldn't load the moods.",
+    "moodsRetry": "Try again",
+    "subtitlesLabel": "Subtitles?",
+    "subtitles": {
+      "any": "Subtitles are fine",
+      "english": "English-language only"
+    },
+    "subtitlesHint": {
+      "any": "Picks from any country, in any language",
+      "english": "Picks that are in English, from any country"
+    },
+    "notesLabel": "Anything else we should know?",
+    "optional": " (optional)",
+    "notesPlaceholder": "I want to watch a TV show or movie like...",
+    "accountNote": "You'll create a free account next to see your picks. We keep your answers, so you won't have to fill this in again.",
+    "submit": "Create free account and see my picks",
+    "haveAccount": "Already have an account?",
+    "signIn": "Sign in",
+    "errorSummaryTitle": "Fix these before you continue",
+    "errors": {
+      "moodsRequired": "Pick at least one mood.",
+      "notesTooLong": "Keep it under 280 characters."
+    }
   }
 }

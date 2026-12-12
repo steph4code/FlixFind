@@ -14,6 +14,7 @@ export default defineConfig([
     'storybook-static',
     'src/components/shadcn',
     'src/lib/api/generated',
+    'src/routeTree.gen.ts',
   ]),
   {
     files: ['**/*.{ts,tsx}'],

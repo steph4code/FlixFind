@@ -1,9 +1,9 @@
 /* FlixFind design tokens: Tailwind v4 + shadcn/ui
    The site is dark only, so there is no .dark variant: :root holds the one theme. */
 
-@import url("https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap");
-@import "tailwindcss";
-@import "tw-animate-css"; /* added by `shadcn init`; its components use these animations */
+@import url('https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,400..800&display=swap');
+@import 'tailwindcss';
+@import 'tw-animate-css'; /* added by `shadcn init`; its components use these animations */
 
 /* Dark only: :root already holds the dark theme, so shadcn's dark: classes must never
    apply on top of it (Tailwind's default would switch them on by the visitor's OS setting). */
@@ -12,23 +12,23 @@
 /* ---------- Brand tokens (use these in your own markup) ----------
    bg-ink, bg-ink-raised, text-haze, bg-marigold, border-line, rounded-card... */
 @theme {
-  --color-ink: #17163a;            /* page background; text on marigold and white */
-  --color-ink-raised: #211f4a;     /* cards, panels */
-  --color-ink-header: #22214a;     /* desktop top bar */
-  --color-ink-deep: #100f2c;       /* inputs, footer and feedback panels */
-  --color-ink-selected: #2a2752;   /* selected tile background */
-  --color-line: #34326a;           /* card borders, dividers */
-  --color-line-strong: #4a4880;    /* chip borders, unselected icon buttons */
-  --color-control: #7471a0;        /* input and unselected-chip borders (3:1 on ink) */
-  --color-track: #3a3866;          /* unfilled progress segments */
-  --color-marigold: #f5b83d;       /* primary buttons, selected states, focus, links */
+  --color-ink: #17163a; /* page background; text on marigold and white */
+  --color-ink-raised: #211f4a; /* cards, panels */
+  --color-ink-header: #22214a; /* desktop top bar */
+  --color-ink-deep: #100f2c; /* inputs, footer and feedback panels */
+  --color-ink-selected: #2a2752; /* selected tile background */
+  --color-line: #34326a; /* card borders, dividers */
+  --color-line-strong: #4a4880; /* chip borders, unselected icon buttons */
+  --color-control: #7471a0; /* input and unselected-chip borders (3:1 on ink) */
+  --color-track: #3a3866; /* unfilled progress segments */
+  --color-marigold: #f5b83d; /* primary buttons, selected states, focus, links */
   --color-marigold-hover: #ffd27a;
-  --color-lagoon: #0b7a75;         /* completed-step tick, account avatar */
-  --color-haze: #bebbe0;           /* secondary text on ink */
-  --color-paper: #f7f6fb;          /* light surfaces, if ever needed */
-  --color-error: #ff9b8a;          /* error borders and icons */
-  --color-error-text: #ffb3a6;     /* error message text (passes 4.5:1 on ink) */
-  --color-error-panel: #3a1d33;    /* error summary background */
+  --color-lagoon: #0b7a75; /* completed-step tick, account avatar */
+  --color-haze: #bebbe0; /* secondary text on ink */
+  --color-paper: #f7f6fb; /* light surfaces, if ever needed */
+  --color-error: #ff9b8a; /* error borders and icons */
+  --color-error-text: #ffb3a6; /* error message text (passes 4.5:1 on ink) */
+  --color-error-panel: #3a1d33; /* error summary background */
 
   /* Poster card gradients (top to bottom). Text on them is haze or white. */
   --color-poster-indigo: #3c3489;
@@ -36,15 +36,15 @@
   --color-poster-forest: #27500a;
   --color-poster-forest-deep: #12260a;
 
-  --font-sans: "Bricolage Grotesque", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
 
-  --radius-card: 24px;   /* rounded-card: cards and panels */
-  --radius-field: 16px;  /* rounded-field: text inputs and selects */
+  --radius-card: 24px; /* rounded-card: cards and panels */
+  --radius-field: 16px; /* rounded-field: text inputs and selects */
   --radius-poster: 14px; /* rounded-poster: poster images */
   /* Buttons, chips and search fields use the built-in rounded-full (pill). */
 
   --spacing-touch: 44px; /* size-touch / min-h-touch: minimum touch target */
-  --spacing-cta: 52px;   /* h-cta: primary buttons and inputs */
+  --spacing-cta: 52px; /* h-cta: primary buttons and inputs */
 }
 
 /* ---------- shadcn/ui theme variables, mapped to the brand ---------- */

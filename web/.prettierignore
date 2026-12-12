@@ -2,4 +2,5 @@ dist
 pnpm-lock.yaml
 src/components/shadcn
 src/lib/api/generated
+src/routeTree.gen.ts
 storybook-static
