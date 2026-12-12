@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <ProjectReference Include="..\FlixFind.Api\FlixFind.Api.csproj" />
     <ProjectReference Include="..\FlixFind.Import\FlixFind.Import.csproj" />
     <ProjectReference Include="..\FlixFind.Data\FlixFind.Data.csproj" />
   </ItemGroup>

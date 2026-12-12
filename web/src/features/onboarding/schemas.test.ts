@@ -1,0 +1,50 @@
+import { describe, expect, it } from 'vitest'
+import { findPicksSchema } from './schemas'
+
+const valid = { moods: ['cozy'], subtitles: 'any' } as const
+
+describe('findPicksSchema', () => {
+  it('accepts a valid form without notes', () => {
+    expect(findPicksSchema.safeParse(valid).success).toBe(true)
+  })
+
+  it('rejects an empty mood list with an i18n key', () => {
+    const result = findPicksSchema.safeParse({ ...valid, moods: [] })
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].message).toBe(
+      'onboarding.errors.moodsRequired',
+    )
+  })
+
+  it('accepts 280 characters of notes', () => {
+    expect(
+      findPicksSchema.safeParse({ ...valid, notes: 'a'.repeat(280) }).success,
+    ).toBe(true)
+  })
+
+  it('rejects 281 characters of notes with an i18n key', () => {
+    const result = findPicksSchema.safeParse({
+      ...valid,
+      notes: 'a'.repeat(281),
+    })
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].message).toBe(
+      'onboarding.errors.notesTooLong',
+    )
+  })
+
+  it('accepts any mood slug, since the API owns the list', () => {
+    expect(
+      findPicksSchema.safeParse({ ...valid, moods: ['heartwarming'] }).success,
+    ).toBe(true)
+  })
+
+  it('rejects blank moods and unknown subtitle values', () => {
+    expect(findPicksSchema.safeParse({ ...valid, moods: [''] }).success).toBe(
+      false,
+    )
+    expect(
+      findPicksSchema.safeParse({ ...valid, subtitles: 'french' }).success,
+    ).toBe(false)
+  })
+})

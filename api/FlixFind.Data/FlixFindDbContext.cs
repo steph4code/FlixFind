@@ -8,6 +8,7 @@ public sealed class FlixFindDbContext(DbContextOptions<FlixFindDbContext> option
     public DbSet<Country> Countries => Set<Country>();
     public DbSet<ImportRun> ImportRuns => Set<ImportRun>();
     public DbSet<Language> Languages => Set<Language>();
+    public DbSet<Tag> Tags => Set<Tag>();
     public DbSet<Title> Titles => Set<Title>();
     public DbSet<TmdbMatchFailure> TmdbMatchFailures => Set<TmdbMatchFailure>();
 

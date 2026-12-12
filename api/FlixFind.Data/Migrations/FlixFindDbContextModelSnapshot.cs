@@ -121,6 +121,59 @@ namespace FlixFind.Data.Migrations
                     b.ToTable("language", "catalog");
                 });
 
+            modelBuilder.Entity("FlixFind.Data.Entities.Tag", b =>
+                {
+                    b.Property<short>("TagId")
+                        .HasColumnType("smallint")
+                        .HasColumnName("tag_id");
+
+                    b.Property<string>("Description")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("description");
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<string>("Label")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("label");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("slug");
+
+                    b.Property<short>("SortOrder")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("smallint")
+                        .HasDefaultValue((short)0)
+                        .HasColumnName("sort_order");
+
+                    b.Property<string>("TagType")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("tag_type");
+
+                    b.HasKey("TagId");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("uq_tag_slug");
+
+                    b.HasIndex("TagType", "SortOrder")
+                        .HasDatabaseName("ix_tag_type_sort");
+
+                    b.ToTable("tag", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_tag_type", "tag_type IN ('mood','theme','setting','era','pace','content_warning','format','reception')");
+                        });
+                });
+
             modelBuilder.Entity("FlixFind.Data.Entities.Title", b =>
                 {
                     b.Property<long>("TitleId")
