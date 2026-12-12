@@ -20,6 +20,13 @@ describe('Button', () => {
     const button = screen.getByRole('button', { name: 'Save list' })
     expect(button).toHaveClass('h-cta', 'rounded-full', 'bg-marigold', 'w-full')
   })
+
+  it('has a light variant for third-party sign-in buttons', () => {
+    render(<Button variant="light">Continue with Google</Button>)
+    expect(
+      screen.getByRole('button', { name: 'Continue with Google' }),
+    ).toHaveClass('bg-white', 'text-ink')
+  })
 })
 
 describe('Link', () => {

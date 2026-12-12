@@ -19,7 +19,7 @@ import {
 import { useOnboardingStore } from '../store'
 
 type FindPicksFormProps = {
-  /** Called with valid answers. The draft is already saved; the sign-up step plugs in here later. */
+  /** Called with valid answers. The draft is already saved, so the next step can read it. */
   onSubmit?: (values: FindPicksValues) => void
 }
 

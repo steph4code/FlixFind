@@ -19,3 +19,14 @@ export type FindPicksValues = z.infer<typeof findPicksSchema>
 /** A mood's stable slug, such as "mind-bending". */
 export type Mood = string
 export type Subtitles = (typeof SUBTITLES)[number]
+
+export const PASSWORD_MIN_LENGTH = 8
+
+export const signUpSchema = z.object({
+  email: z.email('onboarding.errors.emailInvalid'),
+  password: z
+    .string()
+    .min(PASSWORD_MIN_LENGTH, 'onboarding.errors.passwordTooShort'),
+})
+
+export type SignUpValues = z.infer<typeof signUpSchema>

@@ -9,6 +9,8 @@ export const buttonVariants = cva(
         primary: 'bg-marigold text-ink hover:bg-marigold-hover hover:text-ink',
         secondary:
           'border border-line-strong bg-transparent text-white hover:bg-ink-selected hover:text-white',
+        // White pill for third-party sign-in buttons (Google, Apple).
+        light: 'bg-white text-ink hover:bg-haze hover:text-ink',
         ghost:
           'bg-transparent text-haze hover:bg-ink-selected hover:text-white',
       },

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findPicksSchema } from './schemas'
+import { findPicksSchema, signUpSchema } from './schemas'
 
 const valid = { moods: ['cozy'], subtitles: 'any' } as const
 
@@ -46,5 +46,30 @@ describe('findPicksSchema', () => {
     expect(
       findPicksSchema.safeParse({ ...valid, subtitles: 'french' }).success,
     ).toBe(false)
+  })
+})
+
+describe('signUpSchema', () => {
+  const validSignUp = { email: 'a@example.com', password: 'long enough' }
+
+  it('accepts a valid email and password', () => {
+    expect(signUpSchema.safeParse(validSignUp).success).toBe(true)
+  })
+
+  it('rejects a bad email with an i18n key', () => {
+    const result = signUpSchema.safeParse({ ...validSignUp, email: 'nope' })
+    expect(result.error?.issues[0].message).toBe(
+      'onboarding.errors.emailInvalid',
+    )
+  })
+
+  it('rejects a short password with an i18n key', () => {
+    const result = signUpSchema.safeParse({
+      ...validSignUp,
+      password: '1234567',
+    })
+    expect(result.error?.issues[0].message).toBe(
+      'onboarding.errors.passwordTooShort',
+    )
   })
 })
