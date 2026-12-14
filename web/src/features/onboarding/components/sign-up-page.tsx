@@ -1,27 +1,39 @@
+import { useState } from 'react'
 import { Navigate, useNavigate } from '@tanstack/react-router'
 import { ChevronLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { Card, CardContent } from '@/components/card'
 import { Link } from '@/components/link'
+import { authErrorKey } from '@/lib/auth/errors'
+import { signInWithSocial } from '@/lib/auth/social'
+import { useConfirmSignUp, useResendCode, useSignUp } from '../api/mutations'
 import { useOnboardingStore } from '../store'
 import { AccountCard } from './account-card'
 import { AnswersSummary } from './answers-summary'
+import { ConfirmCodeForm } from './confirm-code-form'
 import { OnboardingHeader } from './onboarding-header'
 import { ProgressTiles } from './progress-tiles'
 
-/**
- * STUB: stands in for account creation until Cognito is connected (phase 4).
- * It accepts any valid form and sends people to the next step. The draft is kept.
- */
-async function createAccountStub(): Promise<void> {}
+const NEXT_STEP = '/onboarding/where-you-watch'
 
-/** Onboarding step 1: create the account. */
+/** Onboarding step 1: create the account, then confirm the emailed code. */
 export function SignUpPage() {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const hasAnswers = useOnboardingStore((state) => state.draft.moods.length > 0)
+  // Set once the account exists and Cognito has emailed a code.
+  const [pendingEmail, setPendingEmail] = useState<string | null>(null)
+  const [socialError, setSocialError] = useState<string>()
+
+  const signUp = useSignUp()
+  const confirm = useConfirmSignUp()
+  const resend = useResendCode()
 
   // Nothing to keep yet, so send people back to answer the questions first.
   if (!hasAnswers) return <Navigate to="/" replace />
+
+  const errorText = (error: Error | null) =>
+    error ? t(authErrorKey(error)) : undefined
 
   return (
     <>
@@ -42,14 +54,57 @@ export function SignUpPage() {
           <AnswersSummary />
           <ProgressTiles />
         </div>
-        <AccountCard
-          onSubmit={async () => {
-            await createAccountStub()
-            await navigate({ to: '/onboarding/where-you-watch' })
-          }}
-          // STUB: social sign-in arrives with Cognito (phase 4).
-          onSocial={() => {}}
-        />
+
+        {pendingEmail ? (
+          <Card>
+            <CardContent>
+              <ConfirmCodeForm
+                email={pendingEmail}
+                isPending={confirm.isPending}
+                isResending={resend.isPending}
+                resent={resend.isSuccess}
+                error={errorText(confirm.error ?? resend.error)}
+                onSubmit={({ code }) =>
+                  confirm.mutate(
+                    { email: pendingEmail, code },
+                    {
+                      onSuccess: ({ signedIn }) =>
+                        void navigate({
+                          to: signedIn ? NEXT_STEP : '/sign-in',
+                        }),
+                    },
+                  )
+                }
+                onResend={() => resend.mutate({ email: pendingEmail })}
+                onChangeEmail={() => {
+                  confirm.reset()
+                  resend.reset()
+                  setPendingEmail(null)
+                }}
+              />
+            </CardContent>
+          </Card>
+        ) : (
+          <AccountCard
+            isPending={signUp.isPending}
+            error={errorText(signUp.error) ?? socialError}
+            onSubmit={(values) =>
+              signUp.mutate(values, {
+                onSuccess: ({ needsConfirmation }) => {
+                  if (needsConfirmation) setPendingEmail(values.email)
+                  else void navigate({ to: NEXT_STEP })
+                },
+              })
+            }
+            onSocial={(provider) => {
+              setSocialError(undefined)
+              // Leaves the site for the provider, so only a failure comes back here.
+              signInWithSocial(provider).catch((error: unknown) =>
+                setSocialError(t(authErrorKey(error))),
+              )
+            }}
+          />
+        )}
       </main>
     </>
   )

@@ -4,8 +4,11 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { createRouter, RouterProvider } from '@tanstack/react-router'
 import './index.css'
 import './lib/i18n'
+import { configureAuth } from './lib/auth/config'
 import { queryClient } from './lib/query-client'
 import { routeTree } from './routeTree.gen'
+
+configureAuth()
 
 const router = createRouter({ routeTree })
 

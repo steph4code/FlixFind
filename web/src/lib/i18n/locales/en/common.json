@@ -37,7 +37,8 @@
       "moodsRequired": "Pick at least one mood.",
       "notesTooLong": "Keep it under 280 characters.",
       "emailInvalid": "Enter a valid email address.",
-      "passwordTooShort": "Use at least 8 characters."
+      "passwordTooShort": "Use at least 8 characters.",
+      "codeInvalid": "Enter the 6-digit code from your email."
     },
     "steps": {
       "label": "Setup progress",
@@ -75,7 +76,6 @@
     "social": {
       "label": "Sign up with",
       "google": "Continue with Google",
-      "apple": "Continue with Apple",
       "divider": "or use your email"
     },
     "form": {
@@ -88,7 +88,24 @@
       "errorSummaryTitle": "Fix these before you continue"
     },
     "errors": {
-      "generic": "We couldn't create your account. Try again in a moment."
+      "generic": "We couldn't create your account. Try again in a moment.",
+      "exists": "That email already has an account. Try signing in instead.",
+      "passwordPolicy": "That password isn't strong enough. Use at least 8 characters.",
+      "codeMismatch": "That code isn't right. Check it and try again.",
+      "codeExpired": "That code has expired. Send a new one.",
+      "tooManyAttempts": "Too many tries. Wait a few minutes and try again.",
+      "network": "We couldn't reach the server. Check your connection and try again."
+    },
+    "confirm": {
+      "title": "Check your email",
+      "intro": "We sent a 6-digit code to {{email}}. Enter it to finish creating your account.",
+      "code": "Confirmation code",
+      "codeHint": "It can take a minute to arrive. Check your spam folder too.",
+      "submit": "Confirm email",
+      "pending": "Confirming…",
+      "resend": "Send a new code",
+      "resent": "We sent you a new code.",
+      "changeEmail": "Use a different email"
     }
   },
   "password": {
@@ -98,5 +115,13 @@
   "whereYouWatch": {
     "title": "Where you watch",
     "stub": "This step is coming soon."
+  },
+  "auth": {
+    "callback": {
+      "signingIn": "Signing you in…",
+      "errorTitle": "We couldn't sign you in",
+      "errorBody": "Something went wrong or the sign-in was cancelled. You can try again.",
+      "back": "Back to sign up"
+    }
   }
 }

@@ -12,6 +12,7 @@ import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as OnboardingWhereYouWatchRouteImport } from './routes/onboarding/where-you-watch'
 
 const IndexRoute = IndexRouteImport.update({
@@ -29,6 +30,11 @@ const SignUpRoute = SignUpRouteImport.update({
   path: '/sign-up',
   getParentRoute: () => rootRouteImport,
 } as any)
+const AuthCallbackRoute = AuthCallbackRouteImport.update({
+  id: '/auth/callback',
+  path: '/auth/callback',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const OnboardingWhereYouWatchRoute = OnboardingWhereYouWatchRouteImport.update({
   id: '/onboarding/where-you-watch',
   path: '/onboarding/where-you-watch',
@@ -39,12 +45,14 @@ export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/onboarding/where-you-watch': typeof OnboardingWhereYouWatchRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/onboarding/where-you-watch': typeof OnboardingWhereYouWatchRoute
 }
 export interface FileRoutesById {
@@ -52,20 +60,38 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/auth/callback': typeof AuthCallbackRoute
   '/onboarding/where-you-watch': typeof OnboardingWhereYouWatchRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/sign-in' | '/sign-up' | '/onboarding/where-you-watch'
+  fullPaths:
+    | '/'
+    | '/sign-in'
+    | '/sign-up'
+    | '/auth/callback'
+    | '/onboarding/where-you-watch'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/sign-in' | '/sign-up' | '/onboarding/where-you-watch'
-  id: '__root__' | '/' | '/sign-in' | '/sign-up' | '/onboarding/where-you-watch'
+  to:
+    | '/'
+    | '/sign-in'
+    | '/sign-up'
+    | '/auth/callback'
+    | '/onboarding/where-you-watch'
+  id:
+    | '__root__'
+    | '/'
+    | '/sign-in'
+    | '/sign-up'
+    | '/auth/callback'
+    | '/onboarding/where-you-watch'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
+  AuthCallbackRoute: typeof AuthCallbackRoute
   OnboardingWhereYouWatchRoute: typeof OnboardingWhereYouWatchRoute
 }
 
@@ -92,6 +118,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof SignUpRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/auth/callback': {
+      id: '/auth/callback'
+      path: '/auth/callback'
+      fullPath: '/auth/callback'
+      preLoaderRoute: typeof AuthCallbackRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/onboarding/where-you-watch': {
       id: '/onboarding/where-you-watch'
       path: '/onboarding/where-you-watch'
@@ -106,6 +139,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
+  AuthCallbackRoute: AuthCallbackRoute,
   OnboardingWhereYouWatchRoute: OnboardingWhereYouWatchRoute,
 }
 export const routeTree = rootRouteImport

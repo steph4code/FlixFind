@@ -10,11 +10,12 @@ describe('SocialButtons', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Continue with Google' }),
     )
-    await userEvent.click(
-      screen.getByRole('button', { name: 'Continue with Apple' }),
-    )
-    expect(onSelect).toHaveBeenNthCalledWith(1, 'google')
-    expect(onSelect).toHaveBeenNthCalledWith(2, 'apple')
+    expect(onSelect).toHaveBeenCalledWith('google')
+  })
+
+  it('only offers Google for now', () => {
+    render(<SocialButtons onSelect={vi.fn()} />)
+    expect(screen.getAllByRole('button')).toHaveLength(1)
   })
 
   it('can be disabled', () => {

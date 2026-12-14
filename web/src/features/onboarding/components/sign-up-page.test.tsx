@@ -8,10 +8,30 @@ import {
   createRouter,
   RouterProvider,
 } from '@tanstack/react-router'
+import {
+  autoSignIn,
+  confirmSignUp,
+  signInWithRedirect,
+  signUp,
+} from 'aws-amplify/auth'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_DRAFT, useOnboardingStore } from '../store'
 import { HomePage } from './home-page'
 import { SignUpPage } from './sign-up-page'
+
+vi.mock('aws-amplify/auth', () => ({
+  signUp: vi.fn(),
+  confirmSignUp: vi.fn(),
+  resendSignUpCode: vi.fn(),
+  autoSignIn: vi.fn(),
+  signInWithRedirect: vi.fn(),
+}))
+
+function awsError(name: string) {
+  const error = new Error('raw AWS text')
+  error.name = name
+  return error
+}
 
 vi.mock('../hooks/use-moods', () => ({
   useMoods: () => ({
@@ -61,6 +81,7 @@ function renderAt(path: string) {
 
 describe('SignUpPage', () => {
   beforeEach(() => {
+    vi.clearAllMocks()
     useOnboardingStore.setState({ draft: DEFAULT_DRAFT })
   })
 
@@ -88,7 +109,13 @@ describe('SignUpPage', () => {
     )
   })
 
-  it('shows the account card and continues to the next step', async () => {
+  it('creates the account, confirms the emailed code and continues', async () => {
+    vi.mocked(signUp).mockResolvedValue({
+      isSignUpComplete: false,
+      nextStep: { signUpStep: 'CONFIRM_SIGN_UP' },
+    } as never)
+    vi.mocked(confirmSignUp).mockResolvedValue({} as never)
+    vi.mocked(autoSignIn).mockResolvedValue({ isSignedIn: true } as never)
     useOnboardingStore.setState({
       draft: { moods: ['cozy'], subtitles: 'any', notes: '' },
     })
@@ -98,10 +125,82 @@ describe('SignUpPage', () => {
     await userEvent.click(
       screen.getByRole('button', { name: 'Create account' }),
     )
+    expect(signUp).toHaveBeenCalledWith({
+      username: 'a@example.com',
+      password: 'long enough',
+      options: { userAttributes: { email: 'a@example.com' }, autoSignIn: true },
+    })
+
+    expect(
+      await screen.findByRole('heading', { name: 'Check your email' }),
+    ).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Confirmation code'), '123456')
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm email' }))
+
     await screen.findByText('Where you watch page')
+    expect(confirmSignUp).toHaveBeenCalledWith({
+      username: 'a@example.com',
+      confirmationCode: '123456',
+    })
     expect(router.state.location.pathname).toBe('/onboarding/where-you-watch')
     // The draft stays for the later steps.
     expect(useOnboardingStore.getState().draft.moods).toEqual(['cozy'])
+  })
+
+  it('shows a translated message when the email is already registered', async () => {
+    vi.mocked(signUp).mockRejectedValue(awsError('UsernameExistsException'))
+    useOnboardingStore.setState({
+      draft: { moods: ['cozy'], subtitles: 'any', notes: '' },
+    })
+    renderAt('/sign-up')
+    await userEvent.type(await screen.findByLabelText('Email'), 'a@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'long enough')
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Create account' }),
+    )
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'That email already has an account.',
+    )
+    expect(screen.queryByText('raw AWS text')).not.toBeInTheDocument()
+  })
+
+  it('shows a translated message for a wrong confirmation code', async () => {
+    vi.mocked(signUp).mockResolvedValue({
+      isSignUpComplete: false,
+      nextStep: { signUpStep: 'CONFIRM_SIGN_UP' },
+    } as never)
+    vi.mocked(confirmSignUp).mockRejectedValue(
+      awsError('CodeMismatchException'),
+    )
+    useOnboardingStore.setState({
+      draft: { moods: ['cozy'], subtitles: 'any', notes: '' },
+    })
+    renderAt('/sign-up')
+    await userEvent.type(await screen.findByLabelText('Email'), 'a@example.com')
+    await userEvent.type(screen.getByLabelText('Password'), 'long enough')
+    await userEvent.click(
+      screen.getByRole('button', { name: 'Create account' }),
+    )
+    await userEvent.type(
+      await screen.findByLabelText('Confirmation code'),
+      '000000',
+    )
+    await userEvent.click(screen.getByRole('button', { name: 'Confirm email' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      "That code isn't right.",
+    )
+  })
+
+  it('starts Google sign-in', async () => {
+    vi.mocked(signInWithRedirect).mockResolvedValue(undefined)
+    useOnboardingStore.setState({
+      draft: { moods: ['cozy'], subtitles: 'any', notes: '' },
+    })
+    renderAt('/sign-up')
+    await userEvent.click(
+      await screen.findByRole('button', { name: 'Continue with Google' }),
+    )
+    expect(signInWithRedirect).toHaveBeenCalledWith({ provider: 'Google' })
   })
 
   it('links back to the questions to edit the answers', async () => {

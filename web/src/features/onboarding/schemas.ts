@@ -30,3 +30,16 @@ export const signUpSchema = z.object({
 })
 
 export type SignUpValues = z.infer<typeof signUpSchema>
+
+export const CONFIRM_CODE_LENGTH = 6
+
+export const confirmCodeSchema = z.object({
+  code: z
+    .string()
+    .regex(
+      new RegExp(`^\\d{${CONFIRM_CODE_LENGTH}}$`),
+      'onboarding.errors.codeInvalid',
+    ),
+})
+
+export type ConfirmCodeValues = z.infer<typeof confirmCodeSchema>

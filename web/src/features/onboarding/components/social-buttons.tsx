@@ -1,8 +1,8 @@
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/button'
+import { SOCIAL_PROVIDERS, type SocialProvider } from '@/lib/auth/social'
 
-const SOCIAL_PROVIDERS = ['google', 'apple'] as const
-export type SocialProvider = (typeof SOCIAL_PROVIDERS)[number]
+export type { SocialProvider }
 
 type SocialButtonsProps = {
   onSelect: (provider: SocialProvider) => void
