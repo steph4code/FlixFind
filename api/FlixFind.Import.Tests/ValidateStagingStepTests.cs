@@ -1,13 +1,13 @@
 using FlixFind.Import.Imdb;
 using FlixFind.Import.Pipeline;
 
-namespace FlixFind.Api.Tests;
+namespace FlixFind.Import.Tests;
 
 public sealed class ValidateStagingStepTests
 {
     private static (ValidateStagingStep step, ImportContext ctx) Create(long basics, long ratings, long episode)
     {
-        var datasets = PostgresFixture.CreateDatasets();
+        var datasets = ImportTestSupport.CreateDatasets();
         var ctx = new ImportContext { RunId = Guid.NewGuid() };
         ctx.Stats.StagedRows[datasets.Basics.Table] = basics;
         ctx.Stats.StagedRows[datasets.Ratings.Table] = ratings;
@@ -37,7 +37,7 @@ public sealed class ValidateStagingStepTests
     [Fact]
     public async Task Aborts_when_a_dataset_was_never_staged()
     {
-        var datasets = PostgresFixture.CreateDatasets();
+        var datasets = ImportTestSupport.CreateDatasets();
         var ctx = new ImportContext { RunId = Guid.NewGuid() };
 
         await Assert.ThrowsAsync<StagingValidationException>(() => new ValidateStagingStep(datasets).ExecuteAsync(ctx, default));

@@ -86,3 +86,20 @@ CREATE TABLE catalog.tmdb_match_failure (
   error        text
 );
 CREATE INDEX ix_tmdb_match_failure_attempted_at ON catalog.tmdb_match_failure (attempted_at);
+
+-- Account data. Cognito owns identity (email, name, password); we keep only its `sub`.
+-- Rows are created on a person's first authenticated API request.
+-- Moods and notes are per-run answers, so they belong to a saved run, not to the person.
+CREATE TABLE account."user" (
+  user_id              integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  cognito_sub          text NOT NULL,                       -- the Cognito `sub` claim, the same for every sign-in method
+  subtitles            text NOT NULL DEFAULT 'any',         -- 'any' | 'english'; default for a run, which can override it
+  home_country         char(2),                             -- whose streaming services to show; null until chosen
+  preferences_saved_at timestamptz,                         -- null until the person first saves preferences
+  created_at           timestamptz NOT NULL DEFAULT now(),
+  updated_at           timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT uq_user_cognito_sub UNIQUE (cognito_sub),      -- EF creates this as a unique index
+  CONSTRAINT ck_user_subtitles CHECK (subtitles IN ('any','english')),
+  CONSTRAINT fk_user_home_country FOREIGN KEY (home_country) REFERENCES catalog.country (code)
+);
+CREATE INDEX ix_user_home_country ON account."user" (home_country);

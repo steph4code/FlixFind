@@ -8,7 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
 
-namespace FlixFind.Api.Tests.Tmdb;
+namespace FlixFind.Import.Tests.Tmdb;
 
 public sealed class TmdbFindMatcherTests
 {

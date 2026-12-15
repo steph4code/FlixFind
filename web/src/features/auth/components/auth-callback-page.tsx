@@ -48,7 +48,10 @@ export function AuthCallbackPage() {
         <p role="alert" className="text-haze">
           {t('auth.callback.errorBody')}
         </p>
-        <Link to="/sign-up" className="inline-flex min-h-touch items-center">
+        <Link
+          to="/onboarding/account"
+          className="inline-flex min-h-touch items-center"
+        >
           {t('auth.callback.back')}
         </Link>
       </main>

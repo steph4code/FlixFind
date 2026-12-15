@@ -5,6 +5,7 @@ import {
   resendSignUpCode,
   signUp,
 } from 'aws-amplify/auth'
+import { savePreferencesMutation } from '@/lib/api/generated/@tanstack/react-query.gen'
 import type { SignUpValues } from '../schemas'
 
 export type SignUpResult = {
@@ -52,4 +53,9 @@ export function useResendCode() {
       await resendSignUpCode({ username: email })
     },
   })
+}
+
+/** Save the onboarding draft to the signed-in person's account. Replaces what was saved before, so repeating it is safe. */
+export function useSavePreferences() {
+  return useMutation(savePreferencesMutation())
 }

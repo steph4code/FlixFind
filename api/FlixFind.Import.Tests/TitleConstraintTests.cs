@@ -1,6 +1,7 @@
+using FlixFind.Tests.Shared;
 using Npgsql;
 
-namespace FlixFind.Api.Tests;
+namespace FlixFind.Import.Tests;
 
 [Collection(PostgresCollection.Name)]
 public sealed class TitleConstraintTests(PostgresFixture db) : IAsyncLifetime

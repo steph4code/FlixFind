@@ -1,6 +1,6 @@
 using FlixFind.Import;
 
-namespace FlixFind.Api.Tests;
+namespace FlixFind.Import.Tests;
 
 public sealed class ImportArgumentsTests
 {

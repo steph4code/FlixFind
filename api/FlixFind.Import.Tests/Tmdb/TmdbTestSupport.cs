@@ -7,7 +7,7 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace FlixFind.Api.Tests.Tmdb;
+namespace FlixFind.Import.Tests.Tmdb;
 
 /// <summary>Answers every request from a function and counts how many arrived.</summary>
 internal sealed class FakeTmdbHandler(Func<HttpRequestMessage, HttpResponseMessage> respond) : HttpMessageHandler

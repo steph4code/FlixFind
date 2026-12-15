@@ -2,7 +2,7 @@ using FlixFind.Data.Entities;
 using FlixFind.Import.Matching;
 using Microsoft.Extensions.Time.Testing;
 
-namespace FlixFind.Api.Tests.Tmdb;
+namespace FlixFind.Import.Tests.Tmdb;
 
 public sealed class CatalogRowMapperTests
 {

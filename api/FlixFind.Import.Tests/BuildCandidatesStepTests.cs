@@ -1,9 +1,10 @@
+using FlixFind.Tests.Shared;
 using FlixFind.Import;
 using FlixFind.Import.Imdb;
 using FlixFind.Import.Pipeline;
 using Microsoft.Extensions.Options;
 
-namespace FlixFind.Api.Tests;
+namespace FlixFind.Import.Tests;
 
 [Collection(PostgresCollection.Name)]
 public sealed class BuildCandidatesStepTests(PostgresFixture db)
@@ -12,10 +13,10 @@ public sealed class BuildCandidatesStepTests(PostgresFixture db)
     public async Task Selects_the_right_titles_and_counts_episodes_and_seasons()
     {
         var options = new CatalogImportOptions { MinVotes = 100 };
-        var datasets = PostgresFixture.CreateDatasets();
+        var datasets = ImportTestSupport.CreateDatasets();
         var loader = db.CreateLoader();
 
-        var basics = PostgresFixture.Tsv(
+        var basics = ImportTestSupport.Tsv(
             "tconst\ttitleType\tprimaryTitle\toriginalTitle\tisAdult\tstartYear\tendYear\truntimeMinutes\tgenres",
             "tt01\tmovie\tIn movie\tIn movie\t0\t2000\t\\N\t100\tDrama",
             "tt02\ttvMovie\tIn tv movie\tIn tv movie\t0\t2001\t\\N\t90\tDrama",
@@ -27,19 +28,19 @@ public sealed class BuildCandidatesStepTests(PostgresFixture db)
             "tt08\ttvEpisode\tAn episode\tAn episode\t0\t2007\t\\N\t30\tDrama",
             "tt09\tshort\tA short\tA short\t0\t2008\t\\N\t10\tDrama",
             "tt10\tmovie\tNull adult flag\tNull adult flag\t\\N\t2009\t\\N\t\\N\t\\N");
-        var ratings = PostgresFixture.Tsv(
+        var ratings = ImportTestSupport.Tsv(
             "tconst\taverageRating\tnumVotes",
             "tt01\t7.5\t1000", "tt02\t6.5\t500", "tt03\t8.8\t100000", "tt04\t9.0\t100",
             "tt05\t5.0\t5000", "tt06\t5.0\t99", "tt08\t7.0\t5000", "tt09\t7.0\t5000", "tt10\t4.2\t300");
         // tt03 has 5 episode rows over 2 seasons plus one with no season; tt11 is an episode row for a non-candidate parent.
-        var episodes = PostgresFixture.Tsv(
+        var episodes = ImportTestSupport.Tsv(
             "tconst\tparentTconst\tseasonNumber\tepisodeNumber",
             "tt20\ttt03\t1\t1", "tt21\ttt03\t1\t2", "tt22\ttt03\t2\t1", "tt23\ttt03\t2\t2", "tt24\ttt03\t\\N\t\\N",
             "tt25\ttt99\t1\t1");
 
-        await loader.LoadAsync(datasets.Basics, PostgresFixture.Gzip(basics), default);
-        await loader.LoadAsync(datasets.Ratings, PostgresFixture.Gzip(ratings), default);
-        await loader.LoadAsync(datasets.Episode, PostgresFixture.Gzip(episodes), default);
+        await loader.LoadAsync(datasets.Basics, ImportTestSupport.Gzip(basics), default);
+        await loader.LoadAsync(datasets.Ratings, ImportTestSupport.Gzip(ratings), default);
+        await loader.LoadAsync(datasets.Episode, ImportTestSupport.Gzip(episodes), default);
 
         var ctx = new ImportContext { RunId = Guid.NewGuid() };
         await new BuildCandidatesStep(db.DataSource, Options.Create(options)).ExecuteAsync(ctx, default);

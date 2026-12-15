@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetTagsData, GetTagsErrors, GetTagsResponses } from './types.gen';
+import type { GetAccountData, GetAccountErrors, GetAccountResponses, GetTagsData, GetTagsErrors, GetTagsResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -24,3 +24,29 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
  * Returns active tags in display order, optionally limited to one type (mood, theme, setting, era, pace, contentWarning, format or reception).
  */
 export const getTags = <ThrowOnError extends boolean = false>(options?: Options<GetTagsData, ThrowOnError>): RequestResult<GetTagsResponses, GetTagsErrors, ThrowOnError> => (options?.client ?? client).get<GetTagsResponses, GetTagsErrors, ThrowOnError>({ url: '/api/tags', ...options });
+
+/**
+ * Get my profile
+ *
+ * Returns the signed-in person's saved preferences. Creates their account record on the first request.
+ */
+export const getAccount = <ThrowOnError extends boolean = false>(options?: Options<GetAccountData, ThrowOnError>): RequestResult<GetAccountResponses, GetAccountErrors, ThrowOnError> => (options?.client ?? client).get<GetAccountResponses, GetAccountErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/account',
+    ...options
+});
+
+/**
+ * Save my preferences
+ *
+ * Replaces the person's subtitles and home country completely, so repeating a request changes nothing. Creates their account record if needed.
+ */
+export const savePreferences = <ThrowOnError extends boolean = false>(options: Options<SavePreferencesData, ThrowOnError>): RequestResult<SavePreferencesResponses, SavePreferencesErrors, ThrowOnError> => (options.client ?? client).put<SavePreferencesResponses, SavePreferencesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/account/preferences',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});

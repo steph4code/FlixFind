@@ -26,7 +26,7 @@
   </ItemGroup>
 
   <ItemGroup>
-    <InternalsVisibleTo Include="FlixFind.Api.Tests" />
+    <InternalsVisibleTo Include="FlixFind.Import.Tests" />
   </ItemGroup>
 
   <ItemGroup>

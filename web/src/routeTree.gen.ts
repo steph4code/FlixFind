@@ -13,7 +13,9 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
-import { Route as OnboardingWhereYouWatchRouteImport } from './routes/onboarding/where-you-watch'
+import { Route as OnboardingSignedInRouteRouteImport } from './routes/onboarding/_signed-in/route'
+import { Route as OnboardingAccountRouteImport } from './routes/onboarding/account'
+import { Route as OnboardingSignedInWhereYouWatchRouteImport } from './routes/onboarding/_signed-in/where-you-watch'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -35,33 +37,50 @@ const AuthCallbackRoute = AuthCallbackRouteImport.update({
   path: '/auth/callback',
   getParentRoute: () => rootRouteImport,
 } as any)
-const OnboardingWhereYouWatchRoute = OnboardingWhereYouWatchRouteImport.update({
-  id: '/onboarding/where-you-watch',
-  path: '/onboarding/where-you-watch',
+const OnboardingSignedInRouteRoute = OnboardingSignedInRouteRouteImport.update({
+  id: '/onboarding/_signed-in',
+  path: '/onboarding',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OnboardingAccountRoute = OnboardingAccountRouteImport.update({
+  id: '/onboarding/account',
+  path: '/onboarding/account',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const OnboardingSignedInWhereYouWatchRoute =
+  OnboardingSignedInWhereYouWatchRouteImport.update({
+    id: '/where-you-watch',
+    path: '/where-you-watch',
+    getParentRoute: () => OnboardingSignedInRouteRoute,
+  } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/onboarding': typeof OnboardingSignedInRouteRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
-  '/onboarding/where-you-watch': typeof OnboardingWhereYouWatchRoute
+  '/onboarding/account': typeof OnboardingAccountRoute
+  '/onboarding/where-you-watch': typeof OnboardingSignedInWhereYouWatchRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/onboarding': typeof OnboardingSignedInRouteRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
-  '/onboarding/where-you-watch': typeof OnboardingWhereYouWatchRoute
+  '/onboarding/account': typeof OnboardingAccountRoute
+  '/onboarding/where-you-watch': typeof OnboardingSignedInWhereYouWatchRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
+  '/onboarding/_signed-in': typeof OnboardingSignedInRouteRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
-  '/onboarding/where-you-watch': typeof OnboardingWhereYouWatchRoute
+  '/onboarding/account': typeof OnboardingAccountRoute
+  '/onboarding/_signed-in/where-you-watch': typeof OnboardingSignedInWhereYouWatchRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -69,30 +88,37 @@ export interface FileRouteTypes {
     | '/'
     | '/sign-in'
     | '/sign-up'
+    | '/onboarding'
     | '/auth/callback'
+    | '/onboarding/account'
     | '/onboarding/where-you-watch'
   fileRoutesByTo: FileRoutesByTo
   to:
     | '/'
     | '/sign-in'
     | '/sign-up'
+    | '/onboarding'
     | '/auth/callback'
+    | '/onboarding/account'
     | '/onboarding/where-you-watch'
   id:
     | '__root__'
     | '/'
     | '/sign-in'
     | '/sign-up'
+    | '/onboarding/_signed-in'
     | '/auth/callback'
-    | '/onboarding/where-you-watch'
+    | '/onboarding/account'
+    | '/onboarding/_signed-in/where-you-watch'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   SignInRoute: typeof SignInRoute
   SignUpRoute: typeof SignUpRoute
+  OnboardingSignedInRouteRoute: typeof OnboardingSignedInRouteRouteWithChildren
   AuthCallbackRoute: typeof AuthCallbackRoute
-  OnboardingWhereYouWatchRoute: typeof OnboardingWhereYouWatchRoute
+  OnboardingAccountRoute: typeof OnboardingAccountRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -125,22 +151,51 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof AuthCallbackRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/onboarding/where-you-watch': {
-      id: '/onboarding/where-you-watch'
-      path: '/onboarding/where-you-watch'
-      fullPath: '/onboarding/where-you-watch'
-      preLoaderRoute: typeof OnboardingWhereYouWatchRouteImport
+    '/onboarding/_signed-in': {
+      id: '/onboarding/_signed-in'
+      path: '/onboarding'
+      fullPath: '/onboarding'
+      preLoaderRoute: typeof OnboardingSignedInRouteRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/account': {
+      id: '/onboarding/account'
+      path: '/onboarding/account'
+      fullPath: '/onboarding/account'
+      preLoaderRoute: typeof OnboardingAccountRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/onboarding/_signed-in/where-you-watch': {
+      id: '/onboarding/_signed-in/where-you-watch'
+      path: '/where-you-watch'
+      fullPath: '/onboarding/where-you-watch'
+      preLoaderRoute: typeof OnboardingSignedInWhereYouWatchRouteImport
+      parentRoute: typeof OnboardingSignedInRouteRoute
     }
   }
 }
+
+interface OnboardingSignedInRouteRouteChildren {
+  OnboardingSignedInWhereYouWatchRoute: typeof OnboardingSignedInWhereYouWatchRoute
+}
+
+const OnboardingSignedInRouteRouteChildren: OnboardingSignedInRouteRouteChildren =
+  {
+    OnboardingSignedInWhereYouWatchRoute: OnboardingSignedInWhereYouWatchRoute,
+  }
+
+const OnboardingSignedInRouteRouteWithChildren =
+  OnboardingSignedInRouteRoute._addFileChildren(
+    OnboardingSignedInRouteRouteChildren,
+  )
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   SignInRoute: SignInRoute,
   SignUpRoute: SignUpRoute,
+  OnboardingSignedInRouteRoute: OnboardingSignedInRouteRouteWithChildren,
   AuthCallbackRoute: AuthCallbackRoute,
-  OnboardingWhereYouWatchRoute: OnboardingWhereYouWatchRoute,
+  OnboardingAccountRoute: OnboardingAccountRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

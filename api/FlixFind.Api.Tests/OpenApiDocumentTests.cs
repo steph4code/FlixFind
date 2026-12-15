@@ -1,0 +1,53 @@
+using FlixFind.Tests.Shared;
+using System.Text.Json;
+
+namespace FlixFind.Api.Tests;
+
+[Collection(PostgresCollection.Name)]
+public sealed class OpenApiDocumentTests(PostgresFixture db) : IAsyncLifetime
+{
+    private readonly TestApiFactory _factory = new(db);
+
+    public Task InitializeAsync() => Task.CompletedTask;
+    public async Task DisposeAsync() => await _factory.DisposeAsync();
+
+    private async Task<JsonElement> DocumentAsync()
+    {
+        using var client = _factory.CreateClient();
+        return JsonDocument.Parse(await client.GetStringAsync("/openapi/v1.json")).RootElement;
+    }
+
+    [Fact]
+    public async Task The_document_declares_an_http_bearer_jwt_scheme()
+    {
+        var scheme = (await DocumentAsync()).GetProperty("components").GetProperty("securitySchemes").GetProperty("Bearer");
+
+        Assert.Equal("http", scheme.GetProperty("type").GetString());
+        Assert.Equal("bearer", scheme.GetProperty("scheme").GetString());
+        Assert.Equal("JWT", scheme.GetProperty("bearerFormat").GetString());
+    }
+
+    [Fact]
+    public async Task Only_the_me_operations_require_the_scheme()
+    {
+        var paths = (await DocumentAsync()).GetProperty("paths");
+        var secured = new List<string>();
+        var open = new List<string>();
+        foreach (var path in paths.EnumerateObject())
+            foreach (var op in path.Value.EnumerateObject())
+                (op.Value.TryGetProperty("security", out var s) && s.GetArrayLength() > 0 ? secured : open)
+                    .Add($"{op.Name.ToUpperInvariant()} {path.Name}");
+
+        Assert.Equal(["GET /api/account", "PUT /api/account/preferences"], secured.Order());
+        Assert.Equal(["GET /api/tags"], open);
+    }
+
+    [Fact]
+    public async Task Me_operations_document_a_401()
+    {
+        var paths = (await DocumentAsync()).GetProperty("paths");
+
+        Assert.True(paths.GetProperty("/api/account").GetProperty("get").GetProperty("responses").TryGetProperty("401", out _));
+        Assert.True(paths.GetProperty("/api/account/preferences").GetProperty("put").GetProperty("responses").TryGetProperty("401", out _));
+    }
+}

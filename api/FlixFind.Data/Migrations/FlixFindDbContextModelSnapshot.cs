@@ -18,7 +18,7 @@ namespace FlixFind.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder
                 .HasDefaultSchema("catalog")
-                .HasAnnotation("ProductVersion", "10.0.15")
+                .HasAnnotation("ProductVersion", "10.0.16")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
@@ -352,6 +352,62 @@ namespace FlixFind.Data.Migrations
                     b.ToTable("tmdb_match_failure", "catalog");
                 });
 
+            modelBuilder.Entity("FlixFind.Data.Entities.User", b =>
+                {
+                    b.Property<int>("UserId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("UserId"));
+
+                    b.Property<string>("CognitoSub")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("cognito_sub");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("HomeCountry")
+                        .HasColumnType("char(2)")
+                        .HasColumnName("home_country");
+
+                    b.Property<DateTimeOffset?>("PreferencesSavedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("preferences_saved_at");
+
+                    b.Property<string>("Subtitles")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text")
+                        .HasColumnName("subtitles")
+                        .HasDefaultValueSql("'any'");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("UserId");
+
+                    b.HasIndex("CognitoSub")
+                        .IsUnique()
+                        .HasDatabaseName("uq_user_cognito_sub");
+
+                    b.HasIndex("HomeCountry")
+                        .HasDatabaseName("ix_user_home_country");
+
+                    b.ToTable("user", "account", t =>
+                        {
+                            t.HasCheckConstraint("ck_user_subtitles", "subtitles IN ('any','english')");
+                        });
+                });
+
             modelBuilder.Entity("FlixFind.Data.Entities.ImportRun", b =>
                 {
                     b.OwnsMany("FlixFind.Data.Entities.ImportRunFile", "Files", b1 =>
@@ -404,6 +460,15 @@ namespace FlixFind.Data.Migrations
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
                         .HasConstraintName("fk_title_original_language");
+                });
+
+            modelBuilder.Entity("FlixFind.Data.Entities.User", b =>
+                {
+                    b.HasOne("FlixFind.Data.Entities.Country", null)
+                        .WithMany()
+                        .HasForeignKey("HomeCountry")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_user_home_country");
                 });
 #pragma warning restore 612, 618
         }

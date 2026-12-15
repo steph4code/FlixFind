@@ -3,6 +3,8 @@
     <Project Path="api/FlixFind.Api.Tests/FlixFind.Api.Tests.csproj" />
     <Project Path="api/FlixFind.Api/FlixFind.Api.csproj" />
     <Project Path="api/FlixFind.Data/FlixFind.Data.csproj" />
+    <Project Path="api/FlixFind.Import.Tests/FlixFind.Import.Tests.csproj" />
+    <Project Path="api/FlixFind.Tests.Shared/FlixFind.Tests.Shared.csproj" />
     <Project Path="api/FlixFind.Import/FlixFind.Import.csproj" />
   </Folder>
 </Solution>

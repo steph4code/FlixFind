@@ -34,7 +34,7 @@ function renderCallback() {
       }),
       createRoute({
         getParentRoute: () => root,
-        path: '/sign-up',
+        path: '/onboarding/account',
         component: () => <p>Sign up page</p>,
       }),
     ]),

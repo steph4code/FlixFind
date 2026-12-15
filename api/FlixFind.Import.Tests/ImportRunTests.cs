@@ -1,3 +1,4 @@
+using FlixFind.Tests.Shared;
 using FlixFind.Data;
 using FlixFind.Data.Entities;
 using FlixFind.Import;
@@ -8,7 +9,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using Microsoft.Extensions.Options;
 
-namespace FlixFind.Api.Tests;
+namespace FlixFind.Import.Tests;
 
 [Collection(PostgresCollection.Name)]
 public sealed class ImportRunTests(PostgresFixture db) : IAsyncLifetime
@@ -42,7 +43,7 @@ public sealed class ImportRunTests(PostgresFixture db) : IAsyncLifetime
             Opened.Add(ds.FileName);
             var header = string.Join("\t", ds.Columns);
             var row = string.Join("\t", ds.Columns.Select((_, i) => i == 0 ? "tt0000001" : "1"));
-            return Task.FromResult<Stream>(PostgresFixture.Gzip(PostgresFixture.Tsv(header, row)));
+            return Task.FromResult<Stream>(ImportTestSupport.Gzip(ImportTestSupport.Tsv(header, row)));
         }
     }
 
@@ -73,7 +74,7 @@ public sealed class ImportRunTests(PostgresFixture db) : IAsyncLifetime
         var scopes = services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
 
         var download = new DownloadAndStageStep(
-            PostgresFixture.CreateDatasets(), downloader, db.CreateLoader(), scopes, TimeProvider.System,
+            ImportTestSupport.CreateDatasets(), downloader, db.CreateLoader(), scopes, TimeProvider.System,
             NullLogger<DownloadAndStageStep>.Instance);
         return new ImportOrchestrator(
             [download, .. extraSteps], scopes, Options.Create(new CatalogImportOptions { MinVotes = 250 }),

@@ -1,9 +1,10 @@
-using FlixFind.Api.Tests.Tmdb;
+using FlixFind.Tests.Shared;
+using FlixFind.Import.Tests.Tmdb;
 using FlixFind.Import.Imdb;
 using FlixFind.Import.Pipeline;
 using FlixFind.Import.Tmdb;
 
-namespace FlixFind.Api.Tests;
+namespace FlixFind.Import.Tests;
 
 [Collection(PostgresCollection.Name)]
 public sealed class SeedAndRefreshStepTests(PostgresFixture db) : IAsyncLifetime

@@ -24,3 +24,6 @@ dist-ssr
 *.sw?
 
 storybook-static
+
+# TanStack Router generated cache
+.tanstack

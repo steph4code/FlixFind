@@ -1,5 +1,9 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using FlixFind.Api.Auth;
+using FlixFind.Api.Account;
+using FlixFind.Api.OpenApi;
+using FlixFind.Api.Services;
 using FlixFind.Api.Tags;
 using FlixFind.Data;
 using Microsoft.EntityFrameworkCore;
@@ -7,7 +11,14 @@ using Microsoft.EntityFrameworkCore;
 var builder = WebApplication.CreateBuilder(args);
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
-builder.Services.AddOpenApi();
+builder.Services.AddOpenApi(o =>
+{
+    o.AddDocumentTransformer<BearerSecuritySchemeTransformer>();
+    o.AddOperationTransformer<AuthorizeOperationTransformer>();
+});
+
+builder.Services.AddCognitoAuthentication();
+builder.Services.AddApiServices();
 
 // Enums travel as camelCase text ("contentWarning"), never numbers, in JSON and in the OpenAPI document.
 builder.Services.ConfigureHttpJsonOptions(o =>
@@ -25,8 +36,14 @@ if (app.Environment.IsDevelopment())
 }
 
 app.UseHttpsRedirection();
+app.UseAuthentication();
+app.UseAuthorization();
 
 var api = app.MapGroup("/api");
 api.MapTagEndpoints();
+api.MapAccountEndpoints();
 
 app.Run();
+
+// Top-level statements generate an internal Program. Making it public lets WebApplicationFactory<Program> in the tests find the app.
+public partial class Program;

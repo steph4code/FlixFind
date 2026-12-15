@@ -55,7 +55,7 @@ function renderAt(path: string) {
       }),
       createRoute({
         getParentRoute: () => root,
-        path: '/sign-up',
+        path: '/onboarding/account',
         component: SignUpPage,
       }),
       createRoute({
@@ -86,7 +86,7 @@ describe('SignUpPage', () => {
   })
 
   it('sends people back to the questions when there are no saved answers', async () => {
-    const router = renderAt('/sign-up')
+    const router = renderAt('/onboarding/account')
     await screen.findByRole('heading', { name: /ran out of things/i })
     expect(router.state.location.pathname).toBe('/')
   })
@@ -95,7 +95,7 @@ describe('SignUpPage', () => {
     useOnboardingStore.setState({
       draft: { moods: ['cozy'], subtitles: 'any', notes: 'Like Succession' },
     })
-    renderAt('/sign-up')
+    renderAt('/onboarding/account')
 
     expect(
       await screen.findByRole('heading', { name: 'Create your free account' }),
@@ -119,7 +119,7 @@ describe('SignUpPage', () => {
     useOnboardingStore.setState({
       draft: { moods: ['cozy'], subtitles: 'any', notes: '' },
     })
-    const router = renderAt('/sign-up')
+    const router = renderAt('/onboarding/account')
     await userEvent.type(await screen.findByLabelText('Email'), 'a@example.com')
     await userEvent.type(screen.getByLabelText('Password'), 'long enough')
     await userEvent.click(
@@ -152,7 +152,7 @@ describe('SignUpPage', () => {
     useOnboardingStore.setState({
       draft: { moods: ['cozy'], subtitles: 'any', notes: '' },
     })
-    renderAt('/sign-up')
+    renderAt('/onboarding/account')
     await userEvent.type(await screen.findByLabelText('Email'), 'a@example.com')
     await userEvent.type(screen.getByLabelText('Password'), 'long enough')
     await userEvent.click(
@@ -175,7 +175,7 @@ describe('SignUpPage', () => {
     useOnboardingStore.setState({
       draft: { moods: ['cozy'], subtitles: 'any', notes: '' },
     })
-    renderAt('/sign-up')
+    renderAt('/onboarding/account')
     await userEvent.type(await screen.findByLabelText('Email'), 'a@example.com')
     await userEvent.type(screen.getByLabelText('Password'), 'long enough')
     await userEvent.click(
@@ -196,7 +196,7 @@ describe('SignUpPage', () => {
     useOnboardingStore.setState({
       draft: { moods: ['cozy'], subtitles: 'any', notes: '' },
     })
-    renderAt('/sign-up')
+    renderAt('/onboarding/account')
     await userEvent.click(
       await screen.findByRole('button', { name: 'Continue with Google' }),
     )
@@ -207,7 +207,7 @@ describe('SignUpPage', () => {
     useOnboardingStore.setState({
       draft: { moods: ['cozy'], subtitles: 'any', notes: '' },
     })
-    const router = renderAt('/sign-up')
+    const router = renderAt('/onboarding/account')
     await userEvent.click(
       await screen.findByRole('link', { name: 'Edit your answers' }),
     )
@@ -230,6 +230,6 @@ describe('HomePage', () => {
       screen.getByRole('button', { name: /create free account/i }),
     )
     await screen.findByRole('heading', { name: 'Create your free account' })
-    expect(router.state.location.pathname).toBe('/sign-up')
+    expect(router.state.location.pathname).toBe('/onboarding/account')
   })
 })

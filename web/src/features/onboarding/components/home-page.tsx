@@ -14,7 +14,9 @@ export function HomePage() {
         <p className="mt-6 max-w-md text-lg text-haze">{t('home.intro')}</p>
       </div>
       {/* The answers are already in the draft, so the sign-up page can show them. */}
-      <FindPicksForm onSubmit={() => void navigate({ to: '/sign-up' })} />
+      <FindPicksForm
+        onSubmit={() => void navigate({ to: '/onboarding/account' })}
+      />
     </main>
   )
 }

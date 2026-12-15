@@ -52,6 +52,11 @@
     "header": {
       "haveAccount": "Already have an account?",
       "signIn": "Sign in"
+    },
+    "save": {
+      "errorTitle": "We couldn't save your answers",
+      "errorBody": "Your answers are still here. Check your connection and try again.",
+      "retry": "Try again"
     }
   },
   "signUp": {
