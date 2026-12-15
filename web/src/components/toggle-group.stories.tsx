@@ -42,6 +42,58 @@ function Single({ variant, disabled }: DemoProps) {
   )
 }
 
+const services = [
+  { value: 'netflix', label: 'Netflix', description: 'Subscription' },
+  { value: 'prime', label: 'Prime Video', description: 'Subscription' },
+  { value: 'disney', label: 'Disney+', description: 'Subscription' },
+  { value: 'peacock', label: 'Peacock', description: 'Free with ads' },
+  {
+    value: 'viki',
+    label: 'Rakuten Viki',
+    description: 'Free with ads or Viki Pass',
+  },
+  { value: 'kanopy', label: 'Kanopy', description: 'Free with library card' },
+] as const
+
+const longServices = [
+  {
+    value: 'criterion',
+    label:
+      'The Criterion Channel Collection of Classic and Contemporary Cinema',
+    description: 'Subscription',
+  },
+  {
+    value: 'fandango',
+    label: 'Fandango at Home',
+    description:
+      'Rent or buy individual titles, with new releases available weeks after they leave cinemas',
+  },
+  { value: 'mubi', label: 'Mubi', description: 'Subscription' },
+] as const
+
+function Tiles({
+  options,
+  initial = [],
+  disabled,
+}: {
+  options: readonly { value: string; label: string; description: string }[]
+  initial?: string[]
+  disabled?: boolean
+}) {
+  const [value, setValue] = useState<string[]>(initial)
+  return (
+    <ToggleGroup
+      type="multiple"
+      variant="tile"
+      aria-label="Your streaming services"
+      options={options}
+      value={value}
+      onValueChange={setValue}
+      disabled={disabled}
+    />
+  )
+}
+
 const meta: Meta = {
   title: 'Components/ToggleGroup',
   component: ToggleGroup,
@@ -63,4 +115,28 @@ export const SegmentedMultiple: Story = {
 }
 export const Disabled: Story = {
   render: () => <Multiple variant="chip" disabled />,
+}
+
+export const TileNoneSelected: Story = {
+  render: () => <Tiles options={services} />,
+}
+export const TileSomeSelected: Story = {
+  render: () => <Tiles options={services} initial={['netflix', 'viki']} />,
+}
+export const TileLongNames: Story = {
+  render: () => <Tiles options={longServices} initial={['mubi']} />,
+}
+export const TileLongDescription: Story = {
+  render: () => <Tiles options={longServices.slice(1)} />,
+}
+export const TileDisabled: Story = {
+  render: () => <Tiles options={services} initial={['netflix']} disabled />,
+}
+/** At 320px wide the tiles stack in a single column. */
+export const TileNarrow: Story = {
+  render: () => (
+    <div className="w-[320px]">
+      <Tiles options={services} initial={['prime']} />
+    </div>
+  ),
 }

@@ -11,7 +11,10 @@ import {
 import {
   autoSignIn,
   confirmSignUp,
+  fetchAuthSession,
+  getCurrentUser,
   signInWithRedirect,
+  signOut,
   signUp,
 } from 'aws-amplify/auth'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -25,6 +28,9 @@ vi.mock('aws-amplify/auth', () => ({
   resendSignUpCode: vi.fn(),
   autoSignIn: vi.fn(),
   signInWithRedirect: vi.fn(),
+  getCurrentUser: vi.fn(),
+  fetchAuthSession: vi.fn(),
+  signOut: vi.fn(),
 }))
 
 function awsError(name: string) {
@@ -82,6 +88,8 @@ function renderAt(path: string) {
 describe('SignUpPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    // Signed out unless a test says otherwise.
+    vi.mocked(getCurrentUser).mockRejectedValue(new Error('not signed in'))
     useOnboardingStore.setState({ draft: DEFAULT_DRAFT })
   })
 
@@ -107,6 +115,54 @@ describe('SignUpPage', () => {
     expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent(
       'Your account',
     )
+  })
+
+  describe('when already signed in', () => {
+    beforeEach(() => {
+      vi.mocked(getCurrentUser).mockResolvedValue({} as never)
+      vi.mocked(fetchAuthSession).mockResolvedValue({
+        tokens: { idToken: { payload: { email: 'me@example.com' } } },
+      } as never)
+      useOnboardingStore.setState({
+        draft: { moods: ['cozy'], subtitles: 'any', notes: '' },
+      })
+    })
+
+    it('shows who is signed in instead of the sign-up form', async () => {
+      renderAt('/onboarding/account')
+      expect(
+        await screen.findByText('Signed in as me@example.com.'),
+      ).toBeInTheDocument()
+      expect(
+        screen.getByRole('heading', { name: "You're signed in" }),
+      ).toBeInTheDocument()
+      expect(screen.queryByLabelText('Email')).not.toBeInTheDocument()
+      expect(
+        screen.getByRole('list', { name: 'Your answers' }),
+      ).toBeInTheDocument()
+    })
+
+    it('continues to the next step', async () => {
+      const router = renderAt('/onboarding/account')
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Continue' }),
+      )
+      await screen.findByText('Where you watch page')
+      expect(router.state.location.pathname).toBe('/onboarding/where-you-watch')
+    })
+
+    it('signs out and shows the sign-up form when they use a different account', async () => {
+      vi.mocked(signOut).mockResolvedValue(undefined)
+      renderAt('/onboarding/account')
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Use a different account' }),
+      )
+      expect(signOut).toHaveBeenCalled()
+      expect(await screen.findByLabelText('Email')).toBeInTheDocument()
+      expect(
+        screen.getByRole('list', { name: 'Your answers' }),
+      ).toHaveTextContent('Cozy')
+    })
   })
 
   it('creates the account, confirms the emailed code and continues', async () => {

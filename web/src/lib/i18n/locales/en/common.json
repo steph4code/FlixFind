@@ -51,18 +51,70 @@
     },
     "header": {
       "haveAccount": "Already have an account?",
-      "signIn": "Sign in"
+      "signIn": "Sign in",
+      "signedInAs": "Signed in as {{email}}",
+      "yourAccount": "your account",
+      "signOut": "Sign out"
     },
     "save": {
       "errorTitle": "We couldn't save your answers",
       "errorBody": "Your answers are still here. Check your connection and try again.",
       "retry": "Try again"
+    },
+    "where": {
+      "title": "Where do you watch?",
+      "intro": "We'll only show you where each pick streams on services you already have.",
+      "back": "Back",
+      "countryLabel": "Country",
+      "countryPlaceholder": "Choose your country",
+      "countryGuessed": "We guessed this from your browser. Change it if you're elsewhere.",
+      "servicesHeading": "Your streaming services",
+      "chooseCountry": "Choose a country to see the services you can watch there.",
+      "loading": "Loading…",
+      "loadError": "We couldn't load this list.",
+      "retry": "Try again",
+      "noServices": "We don't have any streaming services for this country yet. You can still continue.",
+      "selectedCount_one": "{{count}} service selected",
+      "selectedCount_other": "{{count}} services selected",
+      "continue": "Continue",
+      "saving": "Saving…",
+      "skip": "I'll add these later",
+      "skipNote": "If you skip, your picks may include services you don't have. You can add yours any time.",
+      "saveError": "We couldn't save your services. Check your connection and try again.",
+      "saveRetry": "Try again",
+      "searchLabel": "Don't see yours?",
+      "otherServices": "Other streaming services",
+      "searchPlaceholder": "Search by name",
+      "searchResults_one": "{{count}} service matches “{{query}}”",
+      "searchResults_other": "{{count}} services match “{{query}}”",
+      "searchNone": "No services match “{{query}}”.",
+      "credit": "Streaming data from JustWatch",
+      "errorSummaryTitle": "Fix these before you continue",
+      "access": {
+        "subscription": "Subscription",
+        "freeWithAds": "Free with ads",
+        "freeOrSubscription": "Free or subscription",
+        "libraryCard": "Free with library card",
+        "rentOrBuy": "Rent or buy"
+      },
+      "errors": {
+        "countryRequired": "Choose your country."
+      }
     }
   },
   "signUp": {
     "back": "Back to the homepage",
     "title": "Create your free account",
-    "intro": "Your picks get better every time you give something you've watched a thumbs up or down. Your account remembers it all.",
+    "signedInTitle": "You're signed in",
+    "signedInIntro": "Your account is ready and your answers are saved. Carry on, or switch to a different account.",
+    "signedIn": {
+      "title": "Your account",
+      "as": "Signed in as {{email}}.",
+      "asUnknown": "You're signed in to your account.",
+      "continue": "Continue",
+      "switch": "Use a different account"
+    },
+    "intro": "We'll help you find your next flix. Rate what you've watched with a thumbs up or down, and your picks get better every time.",
     "answers": {
       "title": "We kept your answers",
       "edit": "Edit",
@@ -116,10 +168,6 @@
   "password": {
     "show": "Show password",
     "hide": "Hide password"
-  },
-  "whereYouWatch": {
-    "title": "Where you watch",
-    "stub": "This step is coming soon."
   },
   "auth": {
     "callback": {

@@ -43,3 +43,10 @@ export const confirmCodeSchema = z.object({
 })
 
 export type ConfirmCodeValues = z.infer<typeof confirmCodeSchema>
+
+export const whereYouWatchSchema = z.object({
+  homeCountry: z.string().min(1, 'onboarding.where.errors.countryRequired'),
+  serviceIds: z.array(z.number()),
+})
+
+export type WhereYouWatchValues = z.infer<typeof whereYouWatchSchema>

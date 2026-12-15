@@ -102,3 +102,84 @@ describe('ToggleGroup single (segmented)', () => {
     ).toBeChecked()
   })
 })
+
+describe('ToggleGroup tile', () => {
+  const services = [
+    { value: 'netflix', label: 'Netflix', description: 'Subscription' },
+    { value: 'peacock', label: 'Peacock', description: 'Free with ads' },
+    { value: 'mubi', label: 'Mubi' },
+  ] as const
+  type Service = (typeof services)[number]['value']
+
+  function Tiles({
+    onChange,
+    disabled,
+  }: {
+    onChange?: (v: Service[]) => void
+    disabled?: boolean
+  }) {
+    const [value, setValue] = useState<Service[]>([])
+    return (
+      <ToggleGroup<Service>
+        type="multiple"
+        variant="tile"
+        aria-label="Services"
+        options={services}
+        value={value}
+        disabled={disabled}
+        onValueChange={(v) => {
+          setValue(v)
+          onChange?.(v)
+        }}
+      />
+    )
+  }
+
+  it('shows the title and the description', () => {
+    render(<Tiles />)
+    const tile = screen.getByRole('button', { name: /Netflix/ })
+    expect(tile).toHaveTextContent('Netflix')
+    expect(tile).toHaveTextContent('Subscription')
+    expect(screen.getByRole('button', { name: 'Mubi' })).toBeInTheDocument()
+  })
+
+  it('lays the tiles out as a grid', () => {
+    render(<Tiles />)
+    const group = screen.getByRole('toolbar', { name: 'Services' })
+    expect(group).toHaveClass('grid', 'grid-cols-1', 'sm:grid-cols-2')
+    expect(group).not.toHaveClass('flex')
+  })
+
+  it('selects several tiles and announces state through aria-pressed', async () => {
+    const onChange = vi.fn()
+    render(<Tiles onChange={onChange} />)
+    await userEvent.click(screen.getByRole('button', { name: /Netflix/ }))
+    await userEvent.click(screen.getByRole('button', { name: /Peacock/ }))
+    expect(onChange).toHaveBeenLastCalledWith(['netflix', 'peacock'])
+    expect(screen.getByRole('button', { name: /Netflix/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    await userEvent.click(screen.getByRole('button', { name: /Netflix/ }))
+    expect(onChange).toHaveBeenLastCalledWith(['peacock'])
+  })
+
+  it('toggles with Space and Enter', async () => {
+    const onChange = vi.fn()
+    render(<Tiles onChange={onChange} />)
+    await userEvent.tab()
+    await userEvent.keyboard(' ')
+    expect(onChange).toHaveBeenLastCalledWith(['netflix'])
+    await userEvent.keyboard('{Enter}')
+    expect(onChange).toHaveBeenLastCalledWith([])
+  })
+
+  it('cannot be toggled when disabled', async () => {
+    const onChange = vi.fn()
+    render(<Tiles onChange={onChange} disabled />)
+    const tile = screen.getByRole('button', { name: /Netflix/ })
+    expect(tile).toBeDisabled()
+    await userEvent.click(tile)
+    expect(onChange).not.toHaveBeenCalled()
+  })
+})

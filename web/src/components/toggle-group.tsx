@@ -5,12 +5,20 @@ import {
 } from '@/components/shadcn/toggle-group'
 import { cn } from '@/lib/utils'
 
-export type ToggleGroupOption<T extends string> = { value: T; label: string }
+export type ToggleGroupOption<T extends string> = {
+  value: T
+  label: string
+  /** Subtitle under the label. Only the "tile" variant shows it. */
+  description?: string
+}
 
 type CommonProps<T extends string> = {
   options: readonly ToggleGroupOption<T>[]
-  /** "chip": wrapping pill chips with a tick. "segmented": one bordered track, white selected segment. */
-  variant?: 'chip' | 'segmented'
+  /**
+   * "chip": wrapping pill chips with a tick. "segmented": one bordered track, white selected segment.
+   * "tile": a responsive grid of bordered tiles, label over description, round check on the right.
+   */
+  variant?: 'chip' | 'segmented' | 'tile'
   disabled?: boolean
   className?: string
   'aria-label'?: string
@@ -46,12 +54,23 @@ const itemStyles = {
     'data-[state=on]:bg-white data-[state=on]:font-medium data-[state=on]:text-ink',
     'data-[state=on]:hover:bg-white data-[state=on]:hover:text-ink',
   ),
+  // min-h (not h) and whitespace-normal so long names and descriptions wrap and the tile grows.
+  tile: cn(
+    'group/tile h-auto min-h-touch w-full justify-between gap-3 rounded-card border-[1.5px] border-line-strong bg-transparent px-5 py-3 text-left text-base whitespace-normal text-white',
+    'not-data-[state=on]:hover:bg-ink-selected not-data-[state=on]:hover:text-white',
+    'data-[state=on]:border-marigold data-[state=on]:bg-ink-selected data-[state=on]:text-white',
+    'data-[state=on]:hover:bg-ink-selected data-[state=on]:hover:text-white',
+  ),
 }
 
 const groupStyles = {
   chip: 'w-full flex-wrap',
   segmented: 'w-full gap-1 rounded-full border border-line-strong p-1',
+  // Later `grid` wins over the shadcn root's `flex w-fit` (tailwind-merge). The gap comes from `spacing`.
+  tile: 'grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
 }
+
+const spacings = { chip: 2, segmented: 1, tile: 3 } as const
 
 export function ToggleGroup<T extends string>(props: ToggleGroupProps<T>) {
   const { options, variant = 'chip', className, disabled } = props
@@ -60,7 +79,7 @@ export function ToggleGroup<T extends string>(props: ToggleGroupProps<T>) {
     'aria-labelledby': props['aria-labelledby'],
   }
   const groupClassName = cn(groupStyles[variant], className)
-  const spacing = variant === 'chip' ? 2 : 1
+  const spacing = spacings[variant]
 
   const items = options.map((option) => (
     <ToggleGroupItemPrimitive
@@ -76,7 +95,26 @@ export function ToggleGroup<T extends string>(props: ToggleGroupProps<T>) {
           <Check className="size-3 text-marigold group-data-[state=off]/chip:hidden" />
         </span>
       ) : null}
-      {option.label}
+      {variant === 'tile' ? (
+        <>
+          <span className="flex min-w-0 flex-col">
+            <span className="font-semibold">{option.label}</span>
+            {option.description ? (
+              <span className="text-sm font-normal text-haze">
+                {option.description}
+              </span>
+            ) : null}
+          </span>
+          <span
+            aria-hidden="true"
+            className="grid size-7 shrink-0 place-items-center rounded-full border-[1.5px] border-line-strong group-data-[state=on]/tile:border-marigold group-data-[state=on]/tile:bg-marigold"
+          >
+            <Check className="size-4 text-ink group-data-[state=off]/tile:hidden" />
+          </span>
+        </>
+      ) : (
+        option.label
+      )}
     </ToggleGroupItemPrimitive>
   ))
 

@@ -6,6 +6,7 @@ import { Card, CardContent } from '@/components/card'
 import { Link } from '@/components/link'
 import { authErrorKey } from '@/lib/auth/errors'
 import { signInWithSocial } from '@/lib/auth/social'
+import { useCurrentUser, useSignOut } from '@/lib/auth/use-current-user'
 import { useConfirmSignUp, useResendCode, useSignUp } from '../api/mutations'
 import { useOnboardingStore } from '../store'
 import { AccountCard } from './account-card'
@@ -13,6 +14,7 @@ import { AnswersSummary } from './answers-summary'
 import { ConfirmCodeForm } from './confirm-code-form'
 import { OnboardingHeader } from './onboarding-header'
 import { ProgressTiles } from './progress-tiles'
+import { SignedInCard } from './signed-in-card'
 
 const NEXT_STEP = '/onboarding/where-you-watch'
 
@@ -28,6 +30,8 @@ export function SignUpPage() {
   const signUp = useSignUp()
   const confirm = useConfirmSignUp()
   const resend = useResendCode()
+  const { data: user } = useCurrentUser()
+  const signOut = useSignOut()
 
   // Nothing to keep yet, so send people back to answer the questions first.
   if (!hasAnswers) return <Navigate to="/" replace />
@@ -48,14 +52,23 @@ export function SignUpPage() {
             {t('signUp.back')}
           </Link>
           <h1 className="text-5xl leading-[1.05] font-extrabold tracking-tight text-white sm:text-6xl">
-            {t('signUp.title')}
+            {user ? t('signUp.signedInTitle') : t('signUp.title')}
           </h1>
-          <p className="max-w-md text-lg text-haze">{t('signUp.intro')}</p>
+          <p className="max-w-md text-lg text-haze">
+            {user ? t('signUp.signedInIntro') : t('signUp.intro')}
+          </p>
           <AnswersSummary />
           <ProgressTiles />
         </div>
 
-        {pendingEmail ? (
+        {user && !pendingEmail ? (
+          <SignedInCard
+            email={user.email}
+            onContinue={() => void navigate({ to: NEXT_STEP })}
+            onSwitchAccount={() => signOut.mutate()}
+            isSwitching={signOut.isPending}
+          />
+        ) : pendingEmail ? (
           <Card>
             <CardContent>
               <ConfirmCodeForm
@@ -99,9 +112,17 @@ export function SignUpPage() {
             onSocial={(provider) => {
               setSocialError(undefined)
               // Leaves the site for the provider, so only a failure comes back here.
-              signInWithSocial(provider).catch((error: unknown) =>
-                setSocialError(t(authErrorKey(error))),
-              )
+              signInWithSocial(provider).catch((error: unknown) => {
+                // Already signed in (for example from an earlier visit): carry on.
+                if (
+                  error instanceof Error &&
+                  error.name === 'UserAlreadyAuthenticatedException'
+                ) {
+                  void navigate({ to: NEXT_STEP })
+                  return
+                }
+                setSocialError(t(authErrorKey(error)))
+              })
             }}
           />
         )}

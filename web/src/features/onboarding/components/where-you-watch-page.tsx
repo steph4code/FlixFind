@@ -1,17 +1,27 @@
 import { useTranslation } from 'react-i18next'
+import { useWhereDefaults } from '../hooks/use-where-defaults'
+import { LoadError } from './load-error'
 import { OnboardingHeader } from './onboarding-header'
+import { WhereForm } from './where-form'
 
-/** Onboarding step 2. Stub: the real page is built in a later phase. */
+/** Onboarding step 2: the person's country and the streaming services they have. */
 export function WhereYouWatchPage() {
   const { t } = useTranslation()
+  const defaults = useWhereDefaults()
+
   return (
     <>
       <OnboardingHeader currentStep={2} />
       <main className="mx-auto max-w-6xl px-6 py-10">
-        <h1 className="text-4xl font-extrabold text-white">
-          {t('whereYouWatch.title')}
-        </h1>
-        <p className="mt-4 text-haze">{t('whereYouWatch.stub')}</p>
+        {defaults.isSuccess ? (
+          <WhereForm defaults={defaults.data} />
+        ) : defaults.isError ? (
+          <LoadError onRetry={() => void defaults.refetch()} />
+        ) : (
+          <p className="text-haze" role="status">
+            {t('onboarding.where.loading')}
+          </p>
+        )}
       </main>
     </>
   )

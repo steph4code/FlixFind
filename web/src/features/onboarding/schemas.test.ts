@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findPicksSchema, signUpSchema } from './schemas'
+import { findPicksSchema, signUpSchema, whereYouWatchSchema } from './schemas'
 
 const valid = { moods: ['cozy'], subtitles: 'any' } as const
 
@@ -70,6 +70,33 @@ describe('signUpSchema', () => {
     })
     expect(result.error?.issues[0].message).toBe(
       'onboarding.errors.passwordTooShort',
+    )
+  })
+})
+
+describe('whereYouWatchSchema', () => {
+  it('accepts a country with services', () => {
+    expect(
+      whereYouWatchSchema.safeParse({ homeCountry: 'US', serviceIds: [1, 2] })
+        .success,
+    ).toBe(true)
+  })
+
+  it('accepts a country with no services', () => {
+    expect(
+      whereYouWatchSchema.safeParse({ homeCountry: 'US', serviceIds: [] })
+        .success,
+    ).toBe(true)
+  })
+
+  it('requires a country, with an i18n key', () => {
+    const result = whereYouWatchSchema.safeParse({
+      homeCountry: '',
+      serviceIds: [],
+    })
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].message).toBe(
+      'onboarding.where.errors.countryRequired',
     )
   })
 })
