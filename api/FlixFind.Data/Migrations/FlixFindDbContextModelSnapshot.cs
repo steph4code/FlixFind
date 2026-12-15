@@ -121,6 +121,231 @@ namespace FlixFind.Data.Migrations
                     b.ToTable("language", "catalog");
                 });
 
+            modelBuilder.Entity("FlixFind.Data.Entities.StreamingService", b =>
+                {
+                    b.Property<short>("ServiceId")
+                        .HasColumnType("smallint")
+                        .HasColumnName("service_id");
+
+                    b.Property<string>("AccessModel")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("access_model");
+
+                    b.PrimitiveCollection<string[]>("CountryCodes")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("country_codes")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.Property<string>("LogoPath")
+                        .HasColumnType("text")
+                        .HasColumnName("logo_path");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("Slug")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("slug");
+
+                    b.Property<short>("SortOrder")
+                        .HasColumnType("smallint")
+                        .HasColumnName("sort_order");
+
+                    b.PrimitiveCollection<int[]>("TmdbProviderIds")
+                        .IsRequired()
+                        .HasColumnType("integer[]")
+                        .HasColumnName("tmdb_provider_ids");
+
+                    b.HasKey("ServiceId");
+
+                    b.HasIndex("Slug")
+                        .IsUnique()
+                        .HasDatabaseName("uq_streaming_service_slug");
+
+                    b.ToTable("streaming_service", "avail", t =>
+                        {
+                            t.HasCheckConstraint("ck_streaming_service_access_model", "access_model IN ('subscription','free_with_ads','free_or_subscription','library_card','rent_or_buy')");
+                        });
+
+                    b.HasData(
+                        new
+                        {
+                            ServiceId = (short)1,
+                            AccessModel = "subscription",
+                            CountryCodes = new string[0],
+                            Name = "Netflix",
+                            Slug = "netflix",
+                            SortOrder = (short)10,
+                            TmdbProviderIds = new[] { 8, 1796 }
+                        },
+                        new
+                        {
+                            ServiceId = (short)2,
+                            AccessModel = "subscription",
+                            CountryCodes = new string[0],
+                            Name = "Prime Video",
+                            Slug = "prime-video",
+                            SortOrder = (short)20,
+                            TmdbProviderIds = new[] { 9, 119 }
+                        },
+                        new
+                        {
+                            ServiceId = (short)3,
+                            AccessModel = "subscription",
+                            CountryCodes = new string[0],
+                            Name = "Disney+",
+                            Slug = "disney-plus",
+                            SortOrder = (short)30,
+                            TmdbProviderIds = new[] { 337 }
+                        },
+                        new
+                        {
+                            ServiceId = (short)4,
+                            AccessModel = "subscription",
+                            CountryCodes = new string[0],
+                            Name = "Max",
+                            Slug = "max",
+                            SortOrder = (short)40,
+                            TmdbProviderIds = new[] { 1899, 384 }
+                        },
+                        new
+                        {
+                            ServiceId = (short)5,
+                            AccessModel = "subscription",
+                            CountryCodes = new string[0],
+                            Name = "Hulu",
+                            Slug = "hulu",
+                            SortOrder = (short)50,
+                            TmdbProviderIds = new[] { 15 }
+                        },
+                        new
+                        {
+                            ServiceId = (short)6,
+                            AccessModel = "subscription",
+                            CountryCodes = new string[0],
+                            Name = "Apple TV+",
+                            Slug = "apple-tv-plus",
+                            SortOrder = (short)60,
+                            TmdbProviderIds = new[] { 350 }
+                        },
+                        new
+                        {
+                            ServiceId = (short)7,
+                            AccessModel = "free_with_ads",
+                            CountryCodes = new string[0],
+                            Name = "Peacock",
+                            Slug = "peacock",
+                            SortOrder = (short)70,
+                            TmdbProviderIds = new[] { 386, 387 }
+                        },
+                        new
+                        {
+                            ServiceId = (short)8,
+                            AccessModel = "subscription",
+                            CountryCodes = new string[0],
+                            Name = "Paramount+",
+                            Slug = "paramount-plus",
+                            SortOrder = (short)80,
+                            TmdbProviderIds = new[] { 531 }
+                        },
+                        new
+                        {
+                            ServiceId = (short)9,
+                            AccessModel = "subscription",
+                            CountryCodes = new string[0],
+                            Name = "Mubi",
+                            Slug = "mubi",
+                            SortOrder = (short)90,
+                            TmdbProviderIds = new[] { 11 }
+                        },
+                        new
+                        {
+                            ServiceId = (short)10,
+                            AccessModel = "free_or_subscription",
+                            CountryCodes = new string[0],
+                            Name = "Rakuten Viki",
+                            Slug = "rakuten-viki",
+                            SortOrder = (short)100,
+                            TmdbProviderIds = new[] { 344 }
+                        },
+                        new
+                        {
+                            ServiceId = (short)11,
+                            AccessModel = "subscription",
+                            CountryCodes = new string[0],
+                            Name = "Crunchyroll",
+                            Slug = "crunchyroll",
+                            SortOrder = (short)110,
+                            TmdbProviderIds = new[] { 283 }
+                        },
+                        new
+                        {
+                            ServiceId = (short)12,
+                            AccessModel = "library_card",
+                            CountryCodes = new string[0],
+                            Name = "Kanopy",
+                            Slug = "kanopy",
+                            SortOrder = (short)120,
+                            TmdbProviderIds = new[] { 191 }
+                        },
+                        new
+                        {
+                            ServiceId = (short)13,
+                            AccessModel = "free_with_ads",
+                            CountryCodes = new string[0],
+                            Name = "Tubi",
+                            Slug = "tubi",
+                            SortOrder = (short)130,
+                            TmdbProviderIds = new[] { 73 }
+                        },
+                        new
+                        {
+                            ServiceId = (short)14,
+                            AccessModel = "free_with_ads",
+                            CountryCodes = new string[0],
+                            Name = "Pluto TV",
+                            Slug = "pluto-tv",
+                            SortOrder = (short)140,
+                            TmdbProviderIds = new[] { 300 }
+                        },
+                        new
+                        {
+                            ServiceId = (short)15,
+                            AccessModel = "subscription",
+                            CountryCodes = new string[0],
+                            Name = "The Criterion Channel",
+                            Slug = "criterion-channel",
+                            SortOrder = (short)150,
+                            TmdbProviderIds = new[] { 258 }
+                        },
+                        new
+                        {
+                            ServiceId = (short)16,
+                            AccessModel = "rent_or_buy",
+                            CountryCodes = new string[0],
+                            Name = "Fandango at Home",
+                            Slug = "fandango-at-home",
+                            SortOrder = (short)160,
+                            TmdbProviderIds = new[] { 7 }
+                        },
+                        new
+                        {
+                            ServiceId = (short)17,
+                            AccessModel = "subscription",
+                            CountryCodes = new string[0],
+                            Name = "Sundance Now",
+                            Slug = "sundance-now",
+                            SortOrder = (short)170,
+                            TmdbProviderIds = new[] { 143 }
+                        });
+                });
+
             modelBuilder.Entity("FlixFind.Data.Entities.Tag", b =>
                 {
                     b.Property<short>("TagId")
@@ -408,6 +633,25 @@ namespace FlixFind.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FlixFind.Data.Entities.UserService", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<short>("ServiceId")
+                        .HasColumnType("smallint")
+                        .HasColumnName("service_id");
+
+                    b.HasKey("UserId", "ServiceId")
+                        .HasName("pk_user_service");
+
+                    b.HasIndex("ServiceId")
+                        .HasDatabaseName("ix_user_service_service");
+
+                    b.ToTable("user_service", "account");
+                });
+
             modelBuilder.Entity("FlixFind.Data.Entities.ImportRun", b =>
                 {
                     b.OwnsMany("FlixFind.Data.Entities.ImportRunFile", "Files", b1 =>
@@ -469,6 +713,23 @@ namespace FlixFind.Data.Migrations
                         .HasForeignKey("HomeCountry")
                         .OnDelete(DeleteBehavior.Restrict)
                         .HasConstraintName("fk_user_home_country");
+                });
+
+            modelBuilder.Entity("FlixFind.Data.Entities.UserService", b =>
+                {
+                    b.HasOne("FlixFind.Data.Entities.StreamingService", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_service_service");
+
+                    b.HasOne("FlixFind.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_service_user");
                 });
 #pragma warning restore 612, 618
         }

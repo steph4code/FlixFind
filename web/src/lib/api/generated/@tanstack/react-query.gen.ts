@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { getAccount, getTags, type Options, savePreferences } from '../sdk.gen';
-import type { GetAccountData, GetAccountResponse, GetTagsData, GetTagsError, GetTagsResponse, SavePreferencesData, SavePreferencesError, SavePreferencesResponse } from '../types.gen';
+import { getAccount, getCountries, getMyServices, getStreamingServices, getTags, type Options, saveMyServices, savePreferences } from '../sdk.gen';
+import type { GetAccountData, GetAccountResponse, GetCountriesData, GetCountriesResponse, GetMyServicesData, GetMyServicesResponse, GetStreamingServicesData, GetStreamingServicesError, GetStreamingServicesResponse, GetTagsData, GetTagsError, GetTagsResponse, SaveMyServicesData, SaveMyServicesError, SaveMyServicesResponse, SavePreferencesData, SavePreferencesError, SavePreferencesResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -59,6 +59,46 @@ export const getTagsOptions = (options?: Options<GetTagsData>) => queryOptions<G
     queryKey: getTagsQueryKey(options)
 });
 
+export const getCountriesQueryKey = (options?: Options<GetCountriesData>) => createQueryKey('getCountries', options);
+
+/**
+ * List countries
+ *
+ * Returns every country a person can pick, sorted by name.
+ */
+export const getCountriesOptions = (options?: Options<GetCountriesData>) => queryOptions<GetCountriesResponse, DefaultError, GetCountriesResponse, ReturnType<typeof getCountriesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getCountries({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getCountriesQueryKey(options)
+});
+
+export const getStreamingServicesQueryKey = (options?: Options<GetStreamingServicesData>) => createQueryKey('getStreamingServices', options);
+
+/**
+ * List streaming services in a country
+ *
+ * Returns the streaming services offered in the given country, in display order. Small enough to return whole, so clients filter it themselves.
+ */
+export const getStreamingServicesOptions = (options?: Options<GetStreamingServicesData>) => queryOptions<GetStreamingServicesResponse, GetStreamingServicesError, GetStreamingServicesResponse, ReturnType<typeof getStreamingServicesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getStreamingServices({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getStreamingServicesQueryKey(options)
+});
+
 export const getAccountQueryKey = (options?: Options<GetAccountData>) => createQueryKey('getAccount', options);
 
 /**
@@ -88,6 +128,45 @@ export const savePreferencesMutation = (options?: Partial<Options<SavePreference
     const mutationOptions: UseMutationOptions<SavePreferencesResponse, SavePreferencesError, Options<SavePreferencesData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await savePreferences({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getMyServicesQueryKey = (options?: Options<GetMyServicesData>) => createQueryKey('getMyServices', options);
+
+/**
+ * Get my streaming services
+ *
+ * Returns the ids of the streaming services the signed-in person has picked.
+ */
+export const getMyServicesOptions = (options?: Options<GetMyServicesData>) => queryOptions<GetMyServicesResponse, DefaultError, GetMyServicesResponse, ReturnType<typeof getMyServicesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getMyServices({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getMyServicesQueryKey(options)
+});
+
+/**
+ * Save my streaming services
+ *
+ * Replaces the person's home country and streaming services completely, so repeating a request changes nothing. Every service must be offered in that country. Leaves subtitles alone.
+ */
+export const saveMyServicesMutation = (options?: Partial<Options<SaveMyServicesData>>): UseMutationOptions<SaveMyServicesResponse, SaveMyServicesError, Options<SaveMyServicesData>> => {
+    const mutationOptions: UseMutationOptions<SaveMyServicesResponse, SaveMyServicesError, Options<SaveMyServicesData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await saveMyServices({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

@@ -48,6 +48,10 @@ public sealed record TmdbCountry(
     string? EnglishName,
     string? NativeName);
 
+public sealed record TmdbWatchProvidersResponse(List<TmdbWatchProvider>? Results);
+
+public sealed record TmdbWatchProvider(int ProviderId, string? ProviderName, string? LogoPath);
+
 /// <summary>TMDB sends "" for a missing date. Read that, or anything that isn't a full date, as null.</summary>
 public sealed class TmdbDateConverter : JsonConverter<DateOnly?>
 {

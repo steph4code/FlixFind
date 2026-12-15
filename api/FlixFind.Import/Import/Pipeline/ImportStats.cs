@@ -12,6 +12,7 @@ public sealed class ImportStats
     public Dictionary<string, long> CandidatesByType { get; } = new();
     public long LanguagesSeeded { get; set; }
     public long CountriesSeeded { get; set; }
+    public long ServicesRefreshed { get; set; }
     public long Matched { get; set; }
     public long NotFound { get; set; }
     public long Errors { get; set; }
@@ -38,6 +39,9 @@ public sealed class ImportStats
 
         if (LanguagesSeeded + CountriesSeeded > 0)
             sb.AppendLine($"  reference data: {LanguagesSeeded:N0} languages, {CountriesSeeded:N0} countries");
+
+        if (ServicesRefreshed > 0)
+            sb.AppendLine($"  streaming services refreshed: {ServicesRefreshed:N0}");
 
         if (Matched + NotFound + Errors + Inserted + Updated + Deactivated > 0)
         {

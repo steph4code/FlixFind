@@ -1,6 +1,7 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using FlixFind.Api.Auth;
+using FlixFind.Api.Catalog;
 using FlixFind.Api.Account;
 using FlixFind.Api.OpenApi;
 using FlixFind.Api.Services;
@@ -41,6 +42,7 @@ app.UseAuthorization();
 
 var api = app.MapGroup("/api");
 api.MapTagEndpoints();
+api.MapCatalogEndpoints();
 api.MapAccountEndpoints();
 
 app.Run();

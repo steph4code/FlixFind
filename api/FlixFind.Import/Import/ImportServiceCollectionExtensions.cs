@@ -39,6 +39,7 @@ public static class ImportServiceCollectionExtensions
         services.AddStep<ValidateStagingStep>();
         services.AddStep<BuildCandidatesStep>();
         services.AddStep<SeedReferenceDataStep>();
+        services.AddStep<RefreshStreamingAvailabilityStep>();
         services.AddStep<RefreshImdbDataStep>();
         services.AddStep<MatchNewTitlesStep>();
 

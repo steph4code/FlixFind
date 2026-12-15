@@ -30,6 +30,11 @@ public sealed class TmdbClient(HttpClient http)
     public async Task<IReadOnlyList<TmdbCountry>> GetCountriesAsync(CancellationToken ct) =>
         await GetAsync<List<TmdbCountry>>("configuration/countries", ct) ?? [];
 
+    /// <summary>The streaming providers TMDB lists for one country. <paramref name="kind"/> is "movie" or "tv".</summary>
+    public async Task<IReadOnlyList<TmdbWatchProvider>> GetWatchProvidersAsync(string kind, string region, CancellationToken ct) =>
+        (await GetAsync<TmdbWatchProvidersResponse>(
+            $"watch/providers/{kind}?watch_region={Uri.EscapeDataString(region)}", ct))?.Results ?? [];
+
     private async Task<T?> GetAsync<T>(string url, CancellationToken ct)
     {
         using var response = await http.GetAsync(url, ct);

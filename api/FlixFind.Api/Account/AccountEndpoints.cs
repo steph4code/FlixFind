@@ -28,7 +28,37 @@ public static class AccountEndpoints
             .ProducesValidationProblem()
             .Produces(StatusCodes.Status401Unauthorized);
 
+        account.MapGet("/services", GetServices)
+            .WithName("GetMyServices")
+            .WithSummary("Get my streaming services")
+            .WithDescription("Returns the ids of the streaming services the signed-in person has picked.")
+            .Produces<MyServicesDto>()
+            .Produces(StatusCodes.Status401Unauthorized);
+
+        account.MapPut("/services", SaveServices)
+            .WithName("SaveMyServices")
+            .WithSummary("Save my streaming services")
+            .WithDescription("Replaces the person's home country and streaming services completely, so repeating a request changes nothing. Every service must be offered in that country. Leaves subtitles alone.")
+            .Produces<MyServicesDto>()
+            .ProducesValidationProblem()
+            .Produces(StatusCodes.Status401Unauthorized);
+
         return routes;
+    }
+
+    public static async Task<Ok<MyServicesDto>> GetServices(ClaimsPrincipal principal, AccountService accounts, CancellationToken ct) =>
+        TypedResults.Ok(await accounts.GetServicesAsync(principal.GetSub(), ct));
+
+    public static async Task<Results<Ok<MyServicesDto>, ValidationProblem>> SaveServices(
+        SaveServicesRequest request,
+        ClaimsPrincipal principal,
+        AccountService accounts,
+        CancellationToken ct)
+    {
+        var result = await accounts.SaveServicesAsync(principal.GetSub(), request, ct);
+        return result.Errors is { } errors
+            ? TypedResults.ValidationProblem(errors)
+            : TypedResults.Ok(result.Services!);
     }
 
     public static async Task<Ok<AccountDto>> GetAccount(ClaimsPrincipal principal, AccountService accounts, CancellationToken ct) =>

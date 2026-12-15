@@ -45,6 +45,66 @@ public sealed class AccountService(FlixFindDbContext db)
         return SavePreferencesResult.Saved(await LoadAsync(userId, ct));
     }
 
+    /// <summary>Returns the ids of the services the person has picked.</summary>
+    public async Task<MyServicesDto> GetServicesAsync(string sub, CancellationToken ct)
+    {
+        var userId = await GetOrCreateUserIdAsync(sub, ct);
+        var ids = await db.UserServices.AsNoTracking()
+            .Where(s => s.UserId == userId)
+            .OrderBy(s => s.ServiceId)
+            .Select(s => s.ServiceId)
+            .ToArrayAsync(ct);
+        return new MyServicesDto(ids);
+    }
+
+    /// <summary>
+    /// Validates, then replaces the person's home country and services together. Every service must be
+    /// offered in that country. Nothing is written when validation fails.
+    /// </summary>
+    public async Task<SaveServicesResult> SaveServicesAsync(string sub, SaveServicesRequest request, CancellationToken ct)
+    {
+        var homeCountry = request.HomeCountry?.Trim().ToUpperInvariant();
+        var wanted = (request.ServiceIds ?? []).Distinct().ToArray();
+
+        var errors = new Dictionary<string, string[]>();
+        if (string.IsNullOrEmpty(homeCountry) || !await db.Countries.AsNoTracking().AnyAsync(c => c.Code == homeCountry, ct))
+        {
+            errors["homeCountry"] = [$"Not a known country code: {request.HomeCountry}."];
+        }
+        else if (wanted.Length > 0)
+        {
+            var offered = await db.StreamingServices.AsNoTracking()
+                .Where(s => wanted.Contains(s.ServiceId) && s.CountryCodes.Contains(homeCountry))
+                .Select(s => s.ServiceId)
+                .ToListAsync(ct);
+            var unavailable = wanted.Except(offered).ToArray();
+            if (unavailable.Length > 0)
+                errors["serviceIds"] = [$"Not offered in {homeCountry}: {string.Join(", ", unavailable)}."];
+        }
+
+        if (errors.Count > 0) return SaveServicesResult.Invalid(errors);
+
+        var userId = await GetOrCreateUserIdAsync(sub, ct);
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        // Lock the person's row so overlapping saves take turns instead of fighting over the same keys.
+        await db.Database.ExecuteSqlInterpolatedAsync($"""SELECT 1 FROM account."user" WHERE user_id = {userId} FOR UPDATE""", ct);
+
+        await db.UserServices.Where(s => s.UserId == userId).ExecuteDeleteAsync(ct);
+        // Raw insert, so the context never tracks these rows and a later save on the same context can't collide.
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""INSERT INTO account.user_service (user_id, service_id) SELECT {userId}, unnest({wanted}::smallint[])""", ct);
+
+        var now = DateTimeOffset.UtcNow;
+        await db.Users.Where(u => u.UserId == userId)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.HomeCountry, homeCountry)
+                .SetProperty(u => u.UpdatedAt, now), ct);
+        await tx.CommitAsync(ct);
+
+        return SaveServicesResult.Saved(new MyServicesDto(wanted.Order().ToArray()));
+    }
+
     /// <summary>
     /// Returns the user id for a Cognito sub, creating the row if needed. Safe under concurrency:
     /// the unique index on cognito_sub decides, and the loser of a race just reads the winner's row.
@@ -65,6 +125,13 @@ public sealed class AccountService(FlixFindDbContext db)
             .Where(u => u.UserId == userId)
             .Select(u => new AccountDto(u.Subtitles, u.HomeCountry, u.PreferencesSavedAt != null))
             .SingleAsync(ct);
+}
+
+/// <summary>Either the saved services or the field errors that stopped the save.</summary>
+public sealed record SaveServicesResult(MyServicesDto? Services, Dictionary<string, string[]>? Errors)
+{
+    public static SaveServicesResult Saved(MyServicesDto services) => new(services, null);
+    public static SaveServicesResult Invalid(Dictionary<string, string[]> errors) => new(null, errors);
 }
 
 /// <summary>Either the saved profile or the field errors that stopped the save.</summary>

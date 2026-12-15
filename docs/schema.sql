@@ -103,3 +103,29 @@ CREATE TABLE account."user" (
   CONSTRAINT fk_user_home_country FOREIGN KEY (home_country) REFERENCES catalog.country (code)
 );
 CREATE INDEX ix_user_home_country ON account."user" (home_country);
+
+-- Streaming services people pick as "where I watch". Populated by hand (the migration seeds the starter set);
+-- the import's availability step fills country_codes and logo_path from TMDB's watch-provider lists.
+CREATE TABLE avail.streaming_service (
+  service_id        smallint PRIMARY KEY,           -- assigned by hand
+  slug              text NOT NULL,                  -- 'prime-video'; key translations and saved choices on this
+  name              text NOT NULL,
+  access_model      text NOT NULL,                  -- 'subscription' | 'free_with_ads' | 'free_or_subscription' | 'library_card' | 'rent_or_buy'
+  logo_path         text,                           -- TMDB image path
+  tmdb_provider_ids integer[] NOT NULL,             -- every TMDB provider id that counts as this service
+  country_codes     text[] NOT NULL DEFAULT '{}',   -- ISO 3166-1 alpha-2 codes where it streams; no index, the table is tiny
+  sort_order        smallint NOT NULL,              -- display order, lowest first, numbered in tens
+  CONSTRAINT uq_streaming_service_slug UNIQUE (slug),   -- EF creates this as a unique index
+  CONSTRAINT ck_streaming_service_access_model CHECK (
+    access_model IN ('subscription','free_with_ads','free_or_subscription','library_card','rent_or_buy'))
+);
+
+-- Streaming services the person subscribes to.
+CREATE TABLE account.user_service (
+  user_id    integer  NOT NULL,
+  service_id smallint NOT NULL,
+  CONSTRAINT pk_user_service PRIMARY KEY (user_id, service_id),
+  CONSTRAINT fk_user_service_user    FOREIGN KEY (user_id)    REFERENCES account."user" (user_id) ON DELETE CASCADE,
+  CONSTRAINT fk_user_service_service FOREIGN KEY (service_id) REFERENCES avail.streaming_service (service_id)
+);
+CREATE INDEX ix_user_service_service ON account.user_service (service_id);   -- alert fan-out

@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetAccountData, GetAccountErrors, GetAccountResponses, GetTagsData, GetTagsErrors, GetTagsResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses } from './types.gen';
+import type { GetAccountData, GetAccountErrors, GetAccountResponses, GetCountriesData, GetCountriesResponses, GetMyServicesData, GetMyServicesErrors, GetMyServicesResponses, GetStreamingServicesData, GetStreamingServicesErrors, GetStreamingServicesResponses, GetTagsData, GetTagsErrors, GetTagsResponses, SaveMyServicesData, SaveMyServicesErrors, SaveMyServicesResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -26,6 +26,20 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 export const getTags = <ThrowOnError extends boolean = false>(options?: Options<GetTagsData, ThrowOnError>): RequestResult<GetTagsResponses, GetTagsErrors, ThrowOnError> => (options?.client ?? client).get<GetTagsResponses, GetTagsErrors, ThrowOnError>({ url: '/api/tags', ...options });
 
 /**
+ * List countries
+ *
+ * Returns every country a person can pick, sorted by name.
+ */
+export const getCountries = <ThrowOnError extends boolean = false>(options?: Options<GetCountriesData, ThrowOnError>): RequestResult<GetCountriesResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetCountriesResponses, unknown, ThrowOnError>({ url: '/api/countries', ...options });
+
+/**
+ * List streaming services in a country
+ *
+ * Returns the streaming services offered in the given country, in display order. Small enough to return whole, so clients filter it themselves.
+ */
+export const getStreamingServices = <ThrowOnError extends boolean = false>(options?: Options<GetStreamingServicesData, ThrowOnError>): RequestResult<GetStreamingServicesResponses, GetStreamingServicesErrors, ThrowOnError> => (options?.client ?? client).get<GetStreamingServicesResponses, GetStreamingServicesErrors, ThrowOnError>({ url: '/api/streaming-services', ...options });
+
+/**
  * Get my profile
  *
  * Returns the signed-in person's saved preferences. Creates their account record on the first request.
@@ -44,6 +58,32 @@ export const getAccount = <ThrowOnError extends boolean = false>(options?: Optio
 export const savePreferences = <ThrowOnError extends boolean = false>(options: Options<SavePreferencesData, ThrowOnError>): RequestResult<SavePreferencesResponses, SavePreferencesErrors, ThrowOnError> => (options.client ?? client).put<SavePreferencesResponses, SavePreferencesErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/account/preferences',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get my streaming services
+ *
+ * Returns the ids of the streaming services the signed-in person has picked.
+ */
+export const getMyServices = <ThrowOnError extends boolean = false>(options?: Options<GetMyServicesData, ThrowOnError>): RequestResult<GetMyServicesResponses, GetMyServicesErrors, ThrowOnError> => (options?.client ?? client).get<GetMyServicesResponses, GetMyServicesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/account/services',
+    ...options
+});
+
+/**
+ * Save my streaming services
+ *
+ * Replaces the person's home country and streaming services completely, so repeating a request changes nothing. Every service must be offered in that country. Leaves subtitles alone.
+ */
+export const saveMyServices = <ThrowOnError extends boolean = false>(options: Options<SaveMyServicesData, ThrowOnError>): RequestResult<SaveMyServicesResponses, SaveMyServicesErrors, ThrowOnError> => (options.client ?? client).put<SaveMyServicesResponses, SaveMyServicesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/account/services',
     ...options,
     headers: {
         'Content-Type': 'application/json',
