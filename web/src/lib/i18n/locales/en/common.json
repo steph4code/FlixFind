@@ -98,6 +98,58 @@
       "errors": {
         "countryRequired": "Choose your country."
       }
+    },
+    "filters": {
+      "title": "Set your filters",
+      "intro": "All optional. Leave anything as it is and we'll use sensible defaults. You can change these any time.",
+      "back": "Back",
+      "loading": "Loading…",
+      "loadError": "We couldn't load the filter choices.",
+      "continue": "Continue",
+      "skip": "Skip and use defaults",
+      "errorSummaryTitle": "Fix these before you continue",
+      "any": "Any",
+      "kindLabel": "What are you up for?",
+      "kind": {
+        "either": "Either",
+        "tv": "TV shows",
+        "movie": "Movies"
+      },
+      "viewersLabel": "Who's watching?",
+      "viewer": {
+        "solo": "Just me",
+        "partner": "With a partner",
+        "friends": "With friends",
+        "kids": "With kids"
+      },
+      "youngestLabel": "Youngest viewer",
+      "youngestPlaceholder": "Choose an age",
+      "youngestHint": "We'll only pick things rated for this age in your country.",
+      "age": {
+        "under-7": "Under 7",
+        "7-9": "7 to 9",
+        "10-12": "10 to 12",
+        "13-15": "13 to 15",
+        "16-plus": "16 and over"
+      },
+      "qualityHeading": "Quality bar",
+      "qualityIntro": "Ratings from IMDb.",
+      "ratingLabel": "Lowest rating you'd watch",
+      "ratingOption": "{{value}}+",
+      "votesLabel": "Fewest ratings",
+      "votesOption": "{{value}}+",
+      "votesHint": "Hidden gems from smaller countries often have fewer ratings. Set this low to keep them in.",
+      "episodesLabel": "Shortest series you'd start",
+      "episodesOption": "{{count}}+ eps",
+      "episodesMoviesHint": "This only applies to TV shows.",
+      "imdbCredit": "Information courtesy of <imdb>IMDb (https://www.imdb.com)<sr> (opens in a new tab)</sr></imdb>. Used with permission.",
+      "leaveOutHeading": "Leave out anything with",
+      "leaveOutHint": "Based on content warnings from viewers, so treat this as a strong filter, not a guarantee.",
+      "leftOutNone": "Nothing left out",
+      "leftOutCount": "{{count}} left out",
+      "errors": {
+        "ageRequired": "Choose the youngest viewer's age."
+      }
     }
   },
   "signUp": {

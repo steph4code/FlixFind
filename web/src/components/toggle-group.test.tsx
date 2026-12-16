@@ -103,6 +103,34 @@ describe('ToggleGroup single (segmented)', () => {
   })
 })
 
+describe('ToggleGroup single (pill)', () => {
+  function Pills() {
+    const [value, setValue] = useState<'any' | 'tv'>('any')
+    return (
+      <ToggleGroup<'any' | 'tv'>
+        type="single"
+        variant="pill"
+        aria-label="Kind"
+        options={[
+          { value: 'any', label: 'Either' },
+          { value: 'tv', label: 'TV shows' },
+        ]}
+        value={value}
+        onValueChange={setValue}
+      />
+    )
+  }
+
+  it('selects one option and shows no tick', async () => {
+    render(<Pills />)
+    await userEvent.click(screen.getByRole('radio', { name: 'TV shows' }))
+    expect(screen.getByRole('radio', { name: 'TV shows' })).toBeChecked()
+    expect(
+      screen.getByRole('radio', { name: 'TV shows' }).querySelector('svg'),
+    ).toBeNull()
+  })
+})
+
 describe('ToggleGroup tile', () => {
   const services = [
     { value: 'netflix', label: 'Netflix', description: 'Subscription' },

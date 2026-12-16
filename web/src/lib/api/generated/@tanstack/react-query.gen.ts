@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { getAccount, getCountries, getMyServices, getStreamingServices, getTags, type Options, saveMyServices, savePreferences } from '../sdk.gen';
-import type { GetAccountData, GetAccountResponse, GetCountriesData, GetCountriesResponse, GetMyServicesData, GetMyServicesResponse, GetStreamingServicesData, GetStreamingServicesError, GetStreamingServicesResponse, GetTagsData, GetTagsError, GetTagsResponse, SaveMyServicesData, SaveMyServicesError, SaveMyServicesResponse, SavePreferencesData, SavePreferencesError, SavePreferencesResponse } from '../types.gen';
+import { getAccount, getCountries, getFilterOptions, getMyServices, getStreamingServices, getTags, type Options, saveMyServices, savePreferences } from '../sdk.gen';
+import type { GetAccountData, GetAccountResponse, GetCountriesData, GetCountriesResponse, GetFilterOptionsData, GetFilterOptionsResponse, GetMyServicesData, GetMyServicesResponse, GetStreamingServicesData, GetStreamingServicesError, GetStreamingServicesResponse, GetTagsData, GetTagsError, GetTagsResponse, SaveMyServicesData, SaveMyServicesError, SaveMyServicesResponse, SavePreferencesData, SavePreferencesError, SavePreferencesResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -97,6 +97,26 @@ export const getStreamingServicesOptions = (options?: Options<GetStreamingServic
         return data;
     },
     queryKey: getStreamingServicesQueryKey(options)
+});
+
+export const getFilterOptionsQueryKey = (options?: Options<GetFilterOptionsData>) => createQueryKey('getFilterOptions', options);
+
+/**
+ * List the choices for the filters form
+ *
+ * Returns the age bands, rating, vote and episode thresholds, and content warnings the filters form offers, so one request fills the whole form.
+ */
+export const getFilterOptionsOptions = (options?: Options<GetFilterOptionsData>) => queryOptions<GetFilterOptionsResponse, DefaultError, GetFilterOptionsResponse, ReturnType<typeof getFilterOptionsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getFilterOptions({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getFilterOptionsQueryKey(options)
 });
 
 export const getAccountQueryKey = (options?: Options<GetAccountData>) => createQueryKey('getAccount', options);

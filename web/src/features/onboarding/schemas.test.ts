@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { findPicksSchema, whereYouWatchSchema } from './schemas'
+import { filtersSchema, findPicksSchema, whereYouWatchSchema } from './schemas'
 
 const valid = { moods: ['cozy'], subtitles: 'any' } as const
 
@@ -73,5 +73,58 @@ describe('whereYouWatchSchema', () => {
     expect(result.error?.issues[0].message).toBe(
       'onboarding.where.errors.countryRequired',
     )
+  })
+})
+
+describe('filtersSchema', () => {
+  const filters = {
+    kind: 'either',
+    viewers: [],
+    youngestViewer: '',
+    minRating: 'any',
+    minVotes: 'any',
+    minEpisodes: 'any',
+    leaveOut: [],
+  } as const
+
+  it('accepts the defaults', () => {
+    expect(filtersSchema.safeParse(filters).success).toBe(true)
+  })
+
+  it('needs no age when nobody young is watching', () => {
+    expect(
+      filtersSchema.safeParse({ ...filters, viewers: ['partner'] }).success,
+    ).toBe(true)
+  })
+
+  it('needs the youngest viewer when kids are watching, with an i18n key on that field', () => {
+    const result = filtersSchema.safeParse({
+      ...filters,
+      viewers: ['partner', 'kids'],
+    })
+    expect(result.success).toBe(false)
+    expect(result.error?.issues[0].path).toEqual(['youngestViewer'])
+    expect(result.error?.issues[0].message).toBe(
+      'onboarding.filters.errors.ageRequired',
+    )
+  })
+
+  it('accepts kids with an age', () => {
+    expect(
+      filtersSchema.safeParse({
+        ...filters,
+        viewers: ['kids'],
+        youngestViewer: '7-9',
+      }).success,
+    ).toBe(true)
+  })
+
+  it('rejects an unknown kind or viewer', () => {
+    expect(filtersSchema.safeParse({ ...filters, kind: 'game' }).success).toBe(
+      false,
+    )
+    expect(
+      filtersSchema.safeParse({ ...filters, viewers: ['pets'] }).success,
+    ).toBe(false)
   })
 })

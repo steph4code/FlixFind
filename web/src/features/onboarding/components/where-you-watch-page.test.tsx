@@ -123,8 +123,8 @@ function renderPage() {
     routeTree: root.addChildren([
       createRoute({
         getParentRoute: () => root,
-        path: '/',
-        component: () => <p>Home page</p>,
+        path: '/onboarding/filters',
+        component: () => <p>Filters page</p>,
       }),
       createRoute({
         getParentRoute: () => root,
@@ -298,7 +298,7 @@ describe('WhereYouWatchPage', () => {
     await userEvent.click(tile('Mubi'))
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
 
-    await screen.findByText('Home page')
+    await screen.findByText('Filters page')
     expect(saves).toHaveLength(1)
     expect(saves[0].homeCountry).toBe('US')
     expect([...saves[0].serviceIds].sort((a, b) => a - b)).toEqual([2, 16])
@@ -312,7 +312,7 @@ describe('WhereYouWatchPage', () => {
       screen.getByRole('button', { name: "I'll add these later" }),
     )
 
-    await screen.findByText('Home page')
+    await screen.findByText('Filters page')
     expect(saves).toEqual([{ homeCountry: 'US', serviceIds: [] }])
   })
 
@@ -339,7 +339,7 @@ describe('WhereYouWatchPage', () => {
       await screen.findByText(/We don't have any streaming services/),
     ).toBeInTheDocument()
     await userEvent.click(screen.getByRole('button', { name: 'Continue' }))
-    await screen.findByText('Home page')
+    await screen.findByText('Filters page')
     expect(saves).toEqual([{ homeCountry: 'FR', serviceIds: [] }])
   })
 
@@ -385,7 +385,7 @@ describe('WhereYouWatchPage', () => {
     await userEvent.click(
       within(alert).getByRole('button', { name: 'Try again' }),
     )
-    await screen.findByText('Home page')
+    await screen.findByText('Filters page')
     expect(saves).toEqual([{ homeCountry: 'US', serviceIds: [2] }])
   })
 

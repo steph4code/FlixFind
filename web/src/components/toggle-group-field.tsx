@@ -4,11 +4,17 @@ import { splitFieldProps } from '@/components/field-props'
 import { ToggleGroup, type ToggleGroupOption } from '@/components/toggle-group'
 
 type CommonProps = {
-  variant?: 'chip' | 'segmented' | 'tile'
+  variant?: 'chip' | 'pill' | 'segmented' | 'tile'
   disabled?: boolean
   /** Classes for the group, for example `sm:w-fit`. The field's own `className` styles the wrapper. */
   controlClassName?: string
 }
+
+/** Also called with the new value, after the form value is set. Use it to adjust a choice (for example, make one option exclusive). */
+type ChangeProps<
+  TValues extends FieldValues,
+  TName extends FieldPath<TValues>,
+> = { onValueChange?: (value: FieldPathValue<TValues, TName>) => void }
 
 /** The option value type, taken from the form field: the value itself, or an array's element type. */
 type SingleValue<
@@ -33,6 +39,7 @@ type ToggleGroupFieldProps<
   TName extends FieldPath<TValues>,
 > = FormFieldBaseProps<TValues, TName> &
   CommonProps &
+  ChangeProps<TValues, TName> &
   (
     | {
         type: 'single'
@@ -70,6 +77,11 @@ export function ToggleGroupField<
           className: rest.controlClassName,
           'aria-labelledby': control.labelId,
         }
+        // The group reports option values, which are the form value (single) or its elements (multiple).
+        const change = (next: unknown) => {
+          field.onChange(next)
+          rest.onValueChange?.(next as FieldPathValue<TValues, TName>)
+        }
         // `rest.type` ties `options` to the form value's type, so `field.value` matches the options.
         return rest.type === 'multiple' ? (
           <ToggleGroup<MultipleValue<TValues, TName>>
@@ -77,7 +89,7 @@ export function ToggleGroupField<
             type="multiple"
             options={rest.options}
             value={field.value}
-            onValueChange={field.onChange}
+            onValueChange={change}
           />
         ) : (
           <ToggleGroup<SingleValue<TValues, TName>>
@@ -85,7 +97,7 @@ export function ToggleGroupField<
             type="single"
             options={rest.options}
             value={field.value}
-            onValueChange={field.onChange}
+            onValueChange={change}
           />
         )
       }}

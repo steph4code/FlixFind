@@ -17,9 +17,11 @@ const subtitles = [
 function Demo({
   type,
   loading,
+  variant,
 }: {
   type: 'multiple' | 'single'
   loading?: boolean
+  variant?: 'chip' | 'pill'
 }) {
   const form = useForm<Values>({
     defaultValues: { moods: ['cozy'], subtitles: 'any' },
@@ -32,6 +34,7 @@ function Demo({
           name="moods"
           label="Moods"
           type="multiple"
+          variant={variant}
           options={moods}
           fallback={
             loading ? (
@@ -66,5 +69,7 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Multiple: Story = { args: { type: 'multiple' } }
+/** Chips without the tick, for short choices such as "Who's watching". */
+export const Pill: Story = { args: { type: 'multiple', variant: 'pill' } }
 export const Loading: Story = { args: { type: 'multiple', loading: true } }
 export const Single: Story = { args: { type: 'single' } }

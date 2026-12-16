@@ -1,6 +1,7 @@
 import {
   getAccountOptions,
   getCountriesOptions,
+  getFilterOptionsOptions,
   getMyServicesOptions,
   getStreamingServicesOptions,
   getTagsOptions,
@@ -35,3 +36,9 @@ export const accountQueryOptions = () => getAccountOptions()
 
 /** The streaming services the signed-in person saved. */
 export const myServicesQueryOptions = () => getMyServicesOptions()
+
+/** Every choice on the filters form (age bands, thresholds, content warnings) in one request. */
+export const filterOptionsQueryOptions = () => ({
+  ...getFilterOptionsOptions(),
+  staleTime: LONG_STALE_TIME,
+})

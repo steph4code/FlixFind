@@ -12,9 +12,23 @@ export type AccountDto = {
     hasPreferences: boolean;
 };
 
+export type AgeBandDto = {
+    slug: string;
+    minAge: number | string;
+    maxAge: null | number | string;
+};
+
 export type CountryDto = {
     code: string;
     name: string;
+};
+
+export type FilterOptionsDto = {
+    ageBands: Array<AgeBandDto>;
+    minRatings: Array<number | string>;
+    minVotes: Array<number | string>;
+    minEpisodes: Array<number | string>;
+    contentWarnings: Array<TagDto>;
 };
 
 export type HttpValidationProblemDetails = {
@@ -129,6 +143,22 @@ export type GetStreamingServicesResponses = {
 };
 
 export type GetStreamingServicesResponse = GetStreamingServicesResponses[keyof GetStreamingServicesResponses];
+
+export type GetFilterOptionsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/filter-options';
+};
+
+export type GetFilterOptionsResponses = {
+    /**
+     * OK
+     */
+    200: FilterOptionsDto;
+};
+
+export type GetFilterOptionsResponse = GetFilterOptionsResponses[keyof GetFilterOptionsResponses];
 
 export type GetAccountData = {
     body?: never;

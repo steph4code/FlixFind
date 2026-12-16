@@ -15,10 +15,11 @@ export type ToggleGroupOption<T extends string> = {
 type CommonProps<T extends string> = {
   options: readonly ToggleGroupOption<T>[]
   /**
-   * "chip": wrapping pill chips with a tick. "segmented": one bordered track, white selected segment.
+   * "chip": wrapping pill chips with a tick. "pill": the same chips without the tick.
+   * "segmented": one bordered track, marigold selected segment.
    * "tile": a responsive grid of bordered tiles, label over description, round check on the right.
    */
-  variant?: 'chip' | 'segmented' | 'tile'
+  variant?: 'chip' | 'pill' | 'segmented' | 'tile'
   disabled?: boolean
   className?: string
   'aria-label'?: string
@@ -41,18 +42,21 @@ type SingleProps<T extends string> = CommonProps<T> & {
 export type ToggleGroupProps<T extends string> =
   MultipleProps<T> | SingleProps<T>
 
+const chipItemStyles = cn(
+  'group/chip h-touch gap-2 rounded-full border-[1.5px] border-control bg-transparent px-4 text-[15px] text-white',
+  'not-data-[state=on]:hover:bg-ink-selected not-data-[state=on]:hover:text-white',
+  'data-[state=on]:border-marigold data-[state=on]:bg-marigold data-[state=on]:font-medium data-[state=on]:text-ink',
+  'data-[state=on]:hover:bg-marigold data-[state=on]:hover:text-ink',
+)
+
 const itemStyles = {
-  chip: cn(
-    'group/chip h-touch gap-2 rounded-full border-[1.5px] border-control bg-transparent px-4 text-[15px] text-white',
-    'not-data-[state=on]:hover:bg-ink-selected not-data-[state=on]:hover:text-white',
-    'data-[state=on]:border-marigold data-[state=on]:bg-marigold data-[state=on]:font-medium data-[state=on]:text-ink',
-    'data-[state=on]:hover:bg-marigold data-[state=on]:hover:text-ink',
-  ),
+  chip: chipItemStyles,
+  pill: chipItemStyles,
   segmented: cn(
     'h-touch flex-1 rounded-full bg-transparent px-3 text-sm text-white',
     'not-data-[state=on]:hover:bg-ink-selected not-data-[state=on]:hover:text-white',
-    'data-[state=on]:bg-white data-[state=on]:font-medium data-[state=on]:text-ink',
-    'data-[state=on]:hover:bg-white data-[state=on]:hover:text-ink',
+    'data-[state=on]:bg-marigold data-[state=on]:font-medium data-[state=on]:text-ink',
+    'data-[state=on]:hover:bg-marigold data-[state=on]:hover:text-ink',
   ),
   // min-h (not h) and whitespace-normal so long names and descriptions wrap and the tile grows.
   tile: cn(
@@ -65,12 +69,13 @@ const itemStyles = {
 
 const groupStyles = {
   chip: 'w-full flex-wrap',
+  pill: 'w-full flex-wrap',
   segmented: 'w-full gap-1 rounded-full border border-line-strong p-1',
   // Later `grid` wins over the shadcn root's `flex w-fit` (tailwind-merge). The gap comes from `spacing`.
   tile: 'grid w-full grid-cols-1 sm:grid-cols-2 lg:grid-cols-3',
 }
 
-const spacings = { chip: 2, segmented: 1, tile: 3 } as const
+const spacings = { chip: 2, pill: 2, segmented: 1, tile: 3 } as const
 
 export function ToggleGroup<T extends string>(props: ToggleGroupProps<T>) {
   const { options, variant = 'chip', className, disabled } = props

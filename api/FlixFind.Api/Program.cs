@@ -3,6 +3,7 @@ using System.Text.Json.Serialization;
 using FlixFind.Api.Auth;
 using FlixFind.Api.Catalog;
 using FlixFind.Api.Account;
+using FlixFind.Api.FilterOptions;
 using FlixFind.Api.OpenApi;
 using FlixFind.Api.Common;
 using FlixFind.Api.Tags;
@@ -48,6 +49,7 @@ app.UseAuthorization();
 var api = app.MapGroup("/api");
 api.MapTagEndpoints();
 api.MapCatalogEndpoints();
+api.MapFilterOptionsEndpoints();
 api.MapAccountEndpoints();
 
 app.Run();

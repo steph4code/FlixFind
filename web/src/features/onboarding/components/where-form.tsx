@@ -75,7 +75,7 @@ export function WhereForm({ defaults }: WhereFormProps) {
   const saveServices = (request: WhereYouWatchValues) =>
     save.mutate(
       { body: request },
-      { onSuccess: () => void navigate({ to: '/' }) },
+      { onSuccess: () => void navigate({ to: '/onboarding/filters' }) },
     )
 
   const submitting = save.isPending
@@ -163,7 +163,8 @@ export function WhereForm({ defaults }: WhereFormProps) {
                 disabled={submitting}
                 onClick={() =>
                   save.mutate(save.variables, {
-                    onSuccess: () => void navigate({ to: '/' }),
+                    onSuccess: () =>
+                      void navigate({ to: '/onboarding/filters' }),
                   })
                 }
               >

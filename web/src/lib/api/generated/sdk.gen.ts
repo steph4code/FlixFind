@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetAccountData, GetAccountErrors, GetAccountResponses, GetCountriesData, GetCountriesResponses, GetMyServicesData, GetMyServicesErrors, GetMyServicesResponses, GetStreamingServicesData, GetStreamingServicesErrors, GetStreamingServicesResponses, GetTagsData, GetTagsErrors, GetTagsResponses, SaveMyServicesData, SaveMyServicesErrors, SaveMyServicesResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses } from './types.gen';
+import type { GetAccountData, GetAccountErrors, GetAccountResponses, GetCountriesData, GetCountriesResponses, GetFilterOptionsData, GetFilterOptionsResponses, GetMyServicesData, GetMyServicesErrors, GetMyServicesResponses, GetStreamingServicesData, GetStreamingServicesErrors, GetStreamingServicesResponses, GetTagsData, GetTagsErrors, GetTagsResponses, SaveMyServicesData, SaveMyServicesErrors, SaveMyServicesResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -38,6 +38,13 @@ export const getCountries = <ThrowOnError extends boolean = false>(options?: Opt
  * Returns the streaming services offered in the given country, in display order. Small enough to return whole, so clients filter it themselves.
  */
 export const getStreamingServices = <ThrowOnError extends boolean = false>(options?: Options<GetStreamingServicesData, ThrowOnError>): RequestResult<GetStreamingServicesResponses, GetStreamingServicesErrors, ThrowOnError> => (options?.client ?? client).get<GetStreamingServicesResponses, GetStreamingServicesErrors, ThrowOnError>({ url: '/api/streaming-services', ...options });
+
+/**
+ * List the choices for the filters form
+ *
+ * Returns the age bands, rating, vote and episode thresholds, and content warnings the filters form offers, so one request fills the whole form.
+ */
+export const getFilterOptions = <ThrowOnError extends boolean = false>(options?: Options<GetFilterOptionsData, ThrowOnError>): RequestResult<GetFilterOptionsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetFilterOptionsResponses, unknown, ThrowOnError>({ url: '/api/filter-options', ...options });
 
 /**
  * Get my profile

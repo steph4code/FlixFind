@@ -10,7 +10,7 @@ const moods = [
 ] as const
 
 type Mood = (typeof moods)[number]['value']
-type DemoProps = { variant: 'chip' | 'segmented'; disabled?: boolean }
+type DemoProps = { variant: 'chip' | 'pill' | 'segmented'; disabled?: boolean }
 
 function Multiple({ variant, disabled }: DemoProps) {
   const [value, setValue] = useState<Mood[]>(['cosy'])
@@ -107,6 +107,7 @@ export const ChipMultiple: Story = {
   render: () => <Multiple variant="chip" />,
 }
 export const ChipSingle: Story = { render: () => <Single variant="chip" /> }
+export const PillSingle: Story = { render: () => <Single variant="pill" /> }
 export const SegmentedSingle: Story = {
   render: () => <Single variant="segmented" />,
 }

@@ -118,4 +118,36 @@ describe('ToggleGroupField', () => {
     expect(screen.getByText('Moods')).toBeInTheDocument()
     expect(screen.queryByRole('toolbar')).not.toBeInTheDocument()
   })
+
+  it('reports the new value after setting it, so a choice can be adjusted', async () => {
+    function Adjusting() {
+      const form = useForm<Values>({
+        defaultValues: { moods: [], subtitles: 'any' },
+      })
+      const values = useWatch({ control: form.control })
+      return (
+        <form>
+          <ToggleGroupField
+            control={form.control}
+            name="moods"
+            label="Moods"
+            type="multiple"
+            variant="pill"
+            options={options}
+            // Cozy is exclusive.
+            onValueChange={(next) =>
+              next.includes('cozy') && next.length > 1
+                ? form.setValue('moods', ['cozy'])
+                : undefined
+            }
+          />
+          <output>{JSON.stringify(values.moods)}</output>
+        </form>
+      )
+    }
+    render(<Adjusting />)
+    await userEvent.click(screen.getByRole('button', { name: 'Tense' }))
+    await userEvent.click(screen.getByRole('button', { name: 'Cozy' }))
+    expect(screen.getByRole('status')).toHaveTextContent('["cozy"]')
+  })
 })

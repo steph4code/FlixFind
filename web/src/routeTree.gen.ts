@@ -15,6 +15,7 @@ import { Route as SignUpRouteImport } from './routes/sign-up'
 import { Route as AuthCallbackRouteImport } from './routes/auth/callback'
 import { Route as OnboardingSignedInRouteRouteImport } from './routes/onboarding/_signed-in/route'
 import { Route as OnboardingAccountRouteImport } from './routes/onboarding/account'
+import { Route as OnboardingSignedInFiltersRouteImport } from './routes/onboarding/_signed-in/filters'
 import { Route as OnboardingSignedInWhereYouWatchRouteImport } from './routes/onboarding/_signed-in/where-you-watch'
 
 const IndexRoute = IndexRouteImport.update({
@@ -47,6 +48,12 @@ const OnboardingAccountRoute = OnboardingAccountRouteImport.update({
   path: '/onboarding/account',
   getParentRoute: () => rootRouteImport,
 } as any)
+const OnboardingSignedInFiltersRoute =
+  OnboardingSignedInFiltersRouteImport.update({
+    id: '/filters',
+    path: '/filters',
+    getParentRoute: () => OnboardingSignedInRouteRoute,
+  } as any)
 const OnboardingSignedInWhereYouWatchRoute =
   OnboardingSignedInWhereYouWatchRouteImport.update({
     id: '/where-you-watch',
@@ -61,6 +68,7 @@ export interface FileRoutesByFullPath {
   '/onboarding': typeof OnboardingSignedInRouteRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/onboarding/account': typeof OnboardingAccountRoute
+  '/onboarding/filters': typeof OnboardingSignedInFiltersRoute
   '/onboarding/where-you-watch': typeof OnboardingSignedInWhereYouWatchRoute
 }
 export interface FileRoutesByTo {
@@ -70,6 +78,7 @@ export interface FileRoutesByTo {
   '/onboarding': typeof OnboardingSignedInRouteRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/onboarding/account': typeof OnboardingAccountRoute
+  '/onboarding/filters': typeof OnboardingSignedInFiltersRoute
   '/onboarding/where-you-watch': typeof OnboardingSignedInWhereYouWatchRoute
 }
 export interface FileRoutesById {
@@ -80,6 +89,7 @@ export interface FileRoutesById {
   '/onboarding/_signed-in': typeof OnboardingSignedInRouteRouteWithChildren
   '/auth/callback': typeof AuthCallbackRoute
   '/onboarding/account': typeof OnboardingAccountRoute
+  '/onboarding/_signed-in/filters': typeof OnboardingSignedInFiltersRoute
   '/onboarding/_signed-in/where-you-watch': typeof OnboardingSignedInWhereYouWatchRoute
 }
 export interface FileRouteTypes {
@@ -91,6 +101,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/auth/callback'
     | '/onboarding/account'
+    | '/onboarding/filters'
     | '/onboarding/where-you-watch'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -100,6 +111,7 @@ export interface FileRouteTypes {
     | '/onboarding'
     | '/auth/callback'
     | '/onboarding/account'
+    | '/onboarding/filters'
     | '/onboarding/where-you-watch'
   id:
     | '__root__'
@@ -109,6 +121,7 @@ export interface FileRouteTypes {
     | '/onboarding/_signed-in'
     | '/auth/callback'
     | '/onboarding/account'
+    | '/onboarding/_signed-in/filters'
     | '/onboarding/_signed-in/where-you-watch'
   fileRoutesById: FileRoutesById
 }
@@ -165,6 +178,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof OnboardingAccountRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/onboarding/_signed-in/filters': {
+      id: '/onboarding/_signed-in/filters'
+      path: '/filters'
+      fullPath: '/onboarding/filters'
+      preLoaderRoute: typeof OnboardingSignedInFiltersRouteImport
+      parentRoute: typeof OnboardingSignedInRouteRoute
+    }
     '/onboarding/_signed-in/where-you-watch': {
       id: '/onboarding/_signed-in/where-you-watch'
       path: '/where-you-watch'
@@ -176,11 +196,13 @@ declare module '@tanstack/react-router' {
 }
 
 interface OnboardingSignedInRouteRouteChildren {
+  OnboardingSignedInFiltersRoute: typeof OnboardingSignedInFiltersRoute
   OnboardingSignedInWhereYouWatchRoute: typeof OnboardingSignedInWhereYouWatchRoute
 }
 
 const OnboardingSignedInRouteRouteChildren: OnboardingSignedInRouteRouteChildren =
   {
+    OnboardingSignedInFiltersRoute: OnboardingSignedInFiltersRoute,
     OnboardingSignedInWhereYouWatchRoute: OnboardingSignedInWhereYouWatchRoute,
   }
 
