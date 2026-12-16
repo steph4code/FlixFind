@@ -1,8 +1,9 @@
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/button'
-import { FormErrorSummary, FormField } from '@/components/field'
-import { Input } from '@/components/input'
+import { FormErrorSummary } from '@/components/field'
+import { FormAlert } from '@/components/form-alert'
+import { InputField } from '@/components/input-field'
 import { useTranslatedResolver } from '../hooks/use-translated-resolver'
 import {
   CONFIRM_CODE_LENGTH,
@@ -56,38 +57,22 @@ export function ConfirmCodeForm({
         className="flex flex-col gap-5"
         onSubmit={form.handleSubmit(onSubmit)}
       >
-        <FormField
+        <InputField
           control={form.control}
           name="code"
           label={t('signUp.confirm.code')}
           description={t('signUp.confirm.codeHint')}
-        >
-          {({ field, control }) => (
-            <Input
-              {...field}
-              id={control.id}
-              inputMode="numeric"
-              autoComplete="one-time-code"
-              maxLength={CONFIRM_CODE_LENGTH}
-              aria-invalid={control['aria-invalid']}
-              aria-describedby={control['aria-describedby']}
-            />
-          )}
-        </FormField>
+          inputMode="numeric"
+          autoComplete="one-time-code"
+          maxLength={CONFIRM_CODE_LENGTH}
+        />
 
         <FormErrorSummary
           errors={form.formState.errors}
           title={t('signUp.form.errorSummaryTitle')}
         />
 
-        {error ? (
-          <p
-            role="alert"
-            className="rounded-field border border-error bg-error-panel p-4 text-sm text-error-text"
-          >
-            {error}
-          </p>
-        ) : null}
+        {error ? <FormAlert>{error}</FormAlert> : null}
 
         <Button type="submit" size="cta" fullWidth disabled={isPending}>
           {isPending ? t('signUp.confirm.pending') : t('signUp.confirm.submit')}

@@ -6,8 +6,9 @@ import { Button } from '@/components/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/card'
 import { FormErrorSummary, FormField } from '@/components/field'
 import { Link } from '@/components/link'
-import { Textarea } from '@/components/textarea'
+import { TextareaField } from '@/components/textarea-field'
 import { ToggleGroup } from '@/components/toggle-group'
+import { ToggleGroupField } from '@/components/toggle-group-field'
 import { useMoods } from '../hooks/use-moods'
 import { useTranslatedResolver } from '../hooks/use-translated-resolver'
 import {
@@ -106,46 +107,25 @@ export function FindPicksForm({ onSubmit }: FindPicksFormProps) {
             }}
           </FormField>
 
-          <FormField
+          <ToggleGroupField
             control={form.control}
             name="subtitles"
             label={t('onboarding.subtitlesLabel')}
             description={t(`onboarding.subtitlesHint.${subtitles}`)}
-          >
-            {({ field, control }) => (
-              <ToggleGroup
-                type="single"
-                variant="segmented"
-                options={subtitleOptions}
-                value={field.value}
-                onValueChange={field.onChange}
-                aria-labelledby={control.labelId}
-                className="sm:w-fit"
-              />
-            )}
-          </FormField>
+            type="single"
+            variant="segmented"
+            options={subtitleOptions}
+            groupClassName="sm:w-fit"
+          />
 
-          <FormField
+          <TextareaField
             control={form.control}
             name="notes"
             label={t('onboarding.notesLabel')}
             optionalText={t('onboarding.optional')}
-          >
-            {({ field, control }) => (
-              <Textarea
-                name={field.name}
-                ref={field.ref}
-                onBlur={field.onBlur}
-                onChange={field.onChange}
-                value={field.value ?? ''}
-                id={control.id}
-                aria-invalid={control['aria-invalid']}
-                aria-describedby={control['aria-describedby']}
-                maxLength={NOTES_MAX_LENGTH}
-                placeholder={t('onboarding.notesPlaceholder')}
-              />
-            )}
-          </FormField>
+            maxLength={NOTES_MAX_LENGTH}
+            placeholder={t('onboarding.notesPlaceholder')}
+          />
 
           <p className="flex gap-3 rounded-field bg-ink-deep p-4 text-sm text-haze">
             <Info

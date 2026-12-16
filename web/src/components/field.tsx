@@ -25,7 +25,8 @@ export type FieldControlProps = {
   labelId: string
 }
 
-type FormFieldProps<
+/** What every form field takes: which form field it is and the text around the control. */
+export type FormFieldBaseProps<
   TValues extends FieldValues,
   TName extends FieldPath<TValues>,
 > = {
@@ -37,6 +38,12 @@ type FormFieldProps<
   /** Helper text under the control. */
   description?: ReactNode
   className?: string
+}
+
+type FormFieldProps<
+  TValues extends FieldValues,
+  TName extends FieldPath<TValues>,
+> = FormFieldBaseProps<TValues, TName> & {
   children: (args: {
     field: ControllerRenderProps<TValues, TName>
     control: FieldControlProps

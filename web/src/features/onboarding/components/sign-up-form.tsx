@@ -1,9 +1,9 @@
 import { useForm } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/button'
-import { FormErrorSummary, FormField } from '@/components/field'
-import { Input } from '@/components/input'
-import { PasswordInput } from '@/components/password-input'
+import { FormErrorSummary } from '@/components/field'
+import { FormAlert } from '@/components/form-alert'
+import { InputField } from '@/components/input-field'
 import { useTranslatedResolver } from '../hooks/use-translated-resolver'
 import { signUpSchema, type SignUpValues } from '../schemas'
 
@@ -28,54 +28,30 @@ export function SignUpForm({ onSubmit, isPending, error }: SignUpFormProps) {
       className="flex flex-col gap-5"
       onSubmit={form.handleSubmit(onSubmit)}
     >
-      <FormField
+      <InputField
         control={form.control}
         name="email"
         label={t('signUp.form.email')}
-      >
-        {({ field, control }) => (
-          <Input
-            {...field}
-            id={control.id}
-            type="email"
-            autoComplete="email"
-            aria-invalid={control['aria-invalid']}
-            aria-describedby={control['aria-describedby']}
-            placeholder={t('signUp.form.emailPlaceholder')}
-          />
-        )}
-      </FormField>
+        type="email"
+        autoComplete="email"
+        placeholder={t('signUp.form.emailPlaceholder')}
+      />
 
-      <FormField
+      <InputField
         control={form.control}
         name="password"
         label={t('signUp.form.password')}
         description={t('signUp.form.passwordHint')}
-      >
-        {({ field, control }) => (
-          <PasswordInput
-            {...field}
-            id={control.id}
-            autoComplete="new-password"
-            aria-invalid={control['aria-invalid']}
-            aria-describedby={control['aria-describedby']}
-          />
-        )}
-      </FormField>
+        type="password"
+        autoComplete="new-password"
+      />
 
       <FormErrorSummary
         errors={form.formState.errors}
         title={t('signUp.form.errorSummaryTitle')}
       />
 
-      {error ? (
-        <p
-          role="alert"
-          className="rounded-field border border-error bg-error-panel p-4 text-sm text-error-text"
-        >
-          {error}
-        </p>
-      ) : null}
+      {error ? <FormAlert>{error}</FormAlert> : null}
 
       <Button type="submit" size="cta" fullWidth disabled={isPending}>
         {isPending ? t('signUp.form.pending') : t('signUp.form.submit')}
