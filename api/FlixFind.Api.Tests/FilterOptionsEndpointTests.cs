@@ -1,6 +1,5 @@
 using FlixFind.Api.FilterOptions;
 using FlixFind.Data;
-using FlixFind.Data.Entities;
 using FlixFind.Tests.Shared;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
@@ -10,11 +9,11 @@ namespace FlixFind.Api.Tests;
 [Collection(PostgresCollection.Name)]
 public sealed class FilterOptionsEndpointTests(PostgresFixture db) : IAsyncLifetime
 {
-    // The migration seeds content warnings 21-28. Tests add their own tags from 100 up and remove them after.
+    // The migration seeds the content warnings (ids 1-36). Tests add their own from 10000 up and remove them after.
     public Task InitializeAsync() => Cleanup();
     public Task DisposeAsync() => Cleanup();
 
-    private Task Cleanup() => db.ExecAsync("DELETE FROM catalog.tag WHERE tag_id >= 100");
+    private Task Cleanup() => db.ExecAsync("DELETE FROM catalog.content_warning WHERE content_warning_id >= 10000");
 
     private async Task<FilterOptionsDto> GetAsync()
     {
@@ -50,37 +49,31 @@ public sealed class FilterOptionsEndpointTests(PostgresFixture db) : IAsyncLifet
     {
         var warnings = (await GetAsync()).ContentWarnings;
 
-        Assert.Equal(
-            ["sexual-violence", "child-abuse", "graphic-violence", "animal-harm", "self-harm-suicide", "drug-use", "jump-scares", "strong-language"],
-            warnings.Select(w => w.Slug));
-        Assert.All(warnings, w => Assert.Equal(TagType.ContentWarning, w.TagType));
+        Assert.Equal(36, warnings.Length);
+        Assert.Equal(["sexual_violence", "child_abuse", "graphic_violence"], warnings.Select(w => w.Slug).Take(3));
     }
 
     [Fact]
-    public async Task Retired_warnings_and_other_tag_types_are_left_out()
+    public async Task Retired_warnings_are_left_out()
     {
         await db.ExecAsync("""
-            INSERT INTO catalog.tag (tag_id, slug, tag_type, label, description, sort_order, is_active) VALUES
-              (100, 'retired-warning', 'content_warning', 'Retired', 'x', 5, false),
-              (101, 'a-mood', 'mood', 'A mood', 'x', 5, true)
+            INSERT INTO catalog.content_warning (content_warning_id, slug, label, description, sort_order, is_active)
+            VALUES (10000, 'retired-warning', 'Retired', 'x', 5, false)
             """);
 
-        var slugs = (await GetAsync()).ContentWarnings.Select(w => w.Slug).ToArray();
-
-        Assert.DoesNotContain("retired-warning", slugs);
-        Assert.DoesNotContain("a-mood", slugs);
+        Assert.DoesNotContain((await GetAsync()).ContentWarnings, w => w.Slug == "retired-warning");
     }
 
     [Fact]
     public async Task A_new_warning_appears_where_sort_order_puts_it()
     {
         await db.ExecAsync("""
-            INSERT INTO catalog.tag (tag_id, slug, tag_type, label, description, sort_order)
-            VALUES (102, 'flashing-lights', 'content_warning', 'Flashing lights', 'x', 15)
+            INSERT INTO catalog.content_warning (content_warning_id, slug, label, description, sort_order)
+            VALUES (10001, 'a-new-warning', 'A new warning', 'x', 15)
             """);
 
         var slugs = (await GetAsync()).ContentWarnings.Select(w => w.Slug).ToArray();
 
-        Assert.Equal(["sexual-violence", "flashing-lights", "child-abuse"], slugs.Take(3));
+        Assert.Equal(["sexual_violence", "a-new-warning", "child_abuse"], slugs.Take(3));
     }
 }

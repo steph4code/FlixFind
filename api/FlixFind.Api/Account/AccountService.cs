@@ -1,4 +1,5 @@
 using FlixFind.Api.Common;
+using FlixFind.Api.FilterOptions;
 using FlixFind.Data;
 using FlixFind.Data.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -105,7 +106,76 @@ public sealed class AccountService(FlixFindDbContext db)
         return ServiceResult<MyServicesDto>.Ok(new MyServicesDto(wanted.Order().ToArray()));
     }
 
-    /// <summary>Trims and upper-cases a country code. Null when nothing was given.</summary>
+    /// <summary>Returns the person's default filters. Warnings that have since been retired are left out.</summary>
+    public async Task<MyFiltersDto> GetFiltersAsync(string sub, CancellationToken ct)
+    {
+        var userId = await GetOrCreateUserIdAsync(sub, ct);
+
+        var limits = await db.Users.AsNoTracking()
+            .Where(u => u.UserId == userId)
+            .Select(u => new { u.DefaultMinRating, u.DefaultMinVotes })
+            .SingleAsync(ct);
+        var leaveOut = await db.UserDefaultExclusions.AsNoTracking()
+            .Where(e => e.UserId == userId)
+            .Join(db.ContentWarnings.Where(w => w.IsActive), e => e.ContentWarningId, w => w.Id, (e, w) => w)
+            .OrderBy(w => w.SortOrder)
+            .ThenBy(w => w.Id)
+            .Select(w => w.Slug)
+            .ToArrayAsync(ct);
+
+        return new MyFiltersDto(limits.DefaultMinRating, limits.DefaultMinVotes, leaveOut);
+    }
+
+    /// <summary>
+    /// Validates, then replaces the person's default filters completely. Every warning must be an active
+    /// content warning, and the rating and votes must be ones the filters offer. Nothing is written when
+    /// validation fails. Leaves subtitles and home country alone.
+    /// </summary>
+    public async Task<ServiceResult<MyFiltersDto>> SaveFiltersAsync(string sub, SaveFiltersRequest request, CancellationToken ct)
+    {
+        var wanted = (request.LeaveOut ?? []).Distinct().ToArray();
+
+        var errors = new Dictionary<string, string[]>();
+        if (request.MinRating is { } rating && !FilterLimits.MinRatings.Contains(rating))
+            errors["minRating"] = [$"Use one of: {string.Join(", ", FilterLimits.MinRatings)}."];
+        if (request.MinVotes is { } votes && !FilterLimits.MinVotes.Contains(votes))
+            errors["minVotes"] = [$"Use one of: {string.Join(", ", FilterLimits.MinVotes)}."];
+
+        var warnings = await db.ContentWarnings.AsNoTracking()
+            .Where(w => w.IsActive && wanted.Contains(w.Slug))
+            .Select(w => new { w.Id, w.Slug })
+            .ToListAsync(ct);
+        var unknown = wanted.Except(warnings.Select(w => w.Slug)).ToArray();
+        if (unknown.Length > 0)
+            errors["leaveOut"] = [$"Not a content warning: {string.Join(", ", unknown)}."];
+
+        if (errors.Count > 0) return ServiceResult<MyFiltersDto>.Invalid(errors);
+
+        var userId = await GetOrCreateUserIdAsync(sub, ct);
+        var ids = warnings.Select(w => w.Id).ToArray();
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+        // Lock the person's row so overlapping saves take turns instead of fighting over the same keys.
+        await db.Database.ExecuteSqlInterpolatedAsync($"""SELECT 1 FROM account."user" WHERE user_id = {userId} FOR UPDATE""", ct);
+
+        await db.UserDefaultExclusions.Where(e => e.UserId == userId).ExecuteDeleteAsync(ct);
+        // Raw insert, so the context never tracks these rows and a later save on the same context can't collide.
+        await db.Database.ExecuteSqlInterpolatedAsync(
+            $"""INSERT INTO account.user_default_exclusion (user_id, content_warning_id) SELECT {userId}, unnest({ids}::smallint[])""", ct);
+
+        short? minRating = request.MinRating is { } r ? (short)r : null;
+        var now = DateTimeOffset.UtcNow;
+        await db.Users.Where(u => u.UserId == userId)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.DefaultMinRating, minRating)
+                .SetProperty(u => u.DefaultMinVotes, request.MinVotes)
+                .SetProperty(u => u.UpdatedAt, now), ct);
+        await tx.CommitAsync(ct);
+
+        return ServiceResult<MyFiltersDto>.Ok(await GetFiltersAsync(sub, ct));
+    }
+
+    /// <summary>Trims and upper-cases a country code. Null when nothing was given.
     private static string? NormalizeCountry(string? code) =>
         string.IsNullOrWhiteSpace(code) ? null : code.Trim().ToUpperInvariant();
 

@@ -1,5 +1,3 @@
-using FlixFind.Api.Tags;
-
 namespace FlixFind.Api.FilterOptions;
 
 /// <summary>An age range a viewer can fall into, such as 7 to 9.</summary>
@@ -7,6 +5,11 @@ namespace FlixFind.Api.FilterOptions;
 /// <param name="MinAge">Youngest age in the band.</param>
 /// <param name="MaxAge">Oldest age in the band, or null when the band has no upper limit.</param>
 public sealed record AgeBandDto(string Slug, int MinAge, int? MaxAge);
+
+/// <summary>A content warning a person can leave out, such as "graphic_violence".</summary>
+/// <param name="Slug">Stable code. Key translations and saved choices on this.</param>
+/// <param name="Label">English display name; clients may translate the slug instead.</param>
+public sealed record ContentWarningDto(string Slug, string Label);
 
 /// <summary>Everything the "Your filters" form offers as choices. Choices a person can leave unset ("Any") are not listed.</summary>
 /// <param name="AgeBands">Age bands for the youngest viewer, youngest first.</param>
@@ -19,4 +22,4 @@ public sealed record FilterOptionsDto(
     int[] MinRatings,
     int[] MinVotes,
     int[] MinEpisodes,
-    TagDto[] ContentWarnings);
+    ContentWarningDto[] ContentWarnings);

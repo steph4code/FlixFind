@@ -17,6 +17,8 @@ export const DEFAULT_FILTERS: FiltersValues = {
 export const FILTERS_STORAGE_KEY = 'flixfind-onboarding-filters'
 
 type FiltersState = FiltersValues & {
+  /** True once the form has written answers this session, so they win over the account's saved defaults. */
+  touched: boolean
   setFilters: (patch: Partial<FiltersValues>) => void
   clearFilters: () => void
 }
@@ -25,15 +27,17 @@ export const useFiltersStore = create<FiltersState>()(
   persist(
     (set) => ({
       ...DEFAULT_FILTERS,
-      setFilters: (patch) => set(patch),
-      clearFilters: () => set(DEFAULT_FILTERS),
+      touched: false,
+      setFilters: (patch) => set({ ...patch, touched: true }),
+      clearFilters: () => set({ ...DEFAULT_FILTERS, touched: false }),
     }),
     {
       name: FILTERS_STORAGE_KEY,
       version: 1,
       // Session storage: survives a refresh, ends with the tab.
       storage: createJSONStorage(() => sessionStorage),
-      partialize: (state): FiltersValues => ({
+      partialize: (state): FiltersValues & { touched: boolean } => ({
+        touched: state.touched,
         kind: state.kind,
         viewers: state.viewers,
         youngestViewer: state.youngestViewer,

@@ -17,6 +17,18 @@ public sealed record MyServicesDto(short[] ServiceIds);
 /// <param name="ServiceIds">Services offered in that country. May be empty (the person skipped the step).</param>
 public sealed record SaveServicesRequest(string HomeCountry, short[] ServiceIds);
 
+/// <summary>The person's default filters. A single run can adjust them.</summary>
+/// <param name="MinRating">Lowest IMDb rating (out of 10), or null for no limit.</param>
+/// <param name="MinVotes">Fewest IMDb votes a title needs, or null for no limit.</param>
+/// <param name="LeaveOut">Slugs of the content warnings to leave out. Empty when there are none.</param>
+public sealed record MyFiltersDto(int? MinRating, int? MinVotes, string[] LeaveOut);
+
+/// <summary>The person's default filters. Saving replaces all three completely.</summary>
+/// <param name="MinRating">One of the offered ratings, or null for no limit.</param>
+/// <param name="MinVotes">One of the offered vote counts, or null for no limit.</param>
+/// <param name="LeaveOut">Slugs of active content warnings. May be empty.</param>
+public sealed record SaveFiltersRequest(int? MinRating, int? MinVotes, string[] LeaveOut);
+
 /// <summary>The person's standing preferences. Saving replaces them completely.</summary>
 /// <param name="Subtitles">"any" or "english".</param>
 /// <param name="HomeCountry">Optional ISO 3166-1 alpha-2 code, such as "GB". Null or blank clears it.</param>

@@ -1,7 +1,9 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import {
   getAccountQueryKey,
+  getMyFiltersQueryKey,
   getMyServicesQueryKey,
+  saveMyFiltersMutation,
   savePreferencesMutation,
   saveMyServicesMutation,
 } from '@/lib/api/generated/@tanstack/react-query.gen'
@@ -22,5 +24,15 @@ export function useSaveServices() {
         queryClient.invalidateQueries({ queryKey: getAccountQueryKey() }),
       ])
     },
+  })
+}
+
+/** Save the default rating, votes and content warnings. Replaces what was saved before, so repeating it is safe. */
+export function useSaveFilters() {
+  const queryClient = useQueryClient()
+  return useMutation({
+    ...saveMyFiltersMutation(),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: getMyFiltersQueryKey() }),
   })
 }

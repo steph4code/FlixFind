@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { Trans, useTranslation } from 'react-i18next'
 import { useNavigate } from '@tanstack/react-router'
@@ -12,8 +12,13 @@ import { Separator } from '@/components/separator'
 import type { ToggleGroupOption } from '@/components/toggle-group'
 import { ToggleGroupField } from '@/components/toggle-group-field'
 import { useTranslatedResolver } from '@/lib/forms/use-translated-resolver'
-import { cleanFilters, normalizeViewers } from '../filters-rules'
-import { readFilters, useFiltersStore } from '../filters-store'
+import { useSaveFilters } from '../api/mutations'
+import {
+  cleanFilters,
+  filtersToRequest,
+  normalizeViewers,
+} from '../filters-rules'
+import { useFiltersStore } from '../filters-store'
 import type { FilterChoices } from '../hooks/use-filter-options'
 import {
   filtersSchema,
@@ -24,18 +29,21 @@ import {
   type Viewer,
 } from '../schemas'
 
-type FiltersFormProps = { choices: FilterChoices }
+type FiltersFormProps = {
+  choices: FilterChoices
+  /** Where the form starts: this session's answers, or the saved defaults. */
+  defaults: FiltersValues
+}
 
-export function FiltersForm({ choices }: FiltersFormProps) {
+export function FiltersForm({ choices, defaults }: FiltersFormProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
   const setFilters = useFiltersStore((state) => state.setFilters)
   const clearFilters = useFiltersStore((state) => state.clearFilters)
   const resolver = useTranslatedResolver<FiltersValues>(filtersSchema)
-  // A snapshot, not a subscription: the form writes the store on every change.
-  const [initial] = useState(readFilters)
+  const save = useSaveFilters()
 
-  const form = useForm<FiltersValues>({ resolver, defaultValues: initial })
+  const form = useForm<FiltersValues>({ resolver, defaultValues: defaults })
   const values = useWatch({ control: form.control }) as FiltersValues
 
   // Keep the answers so they survive a refresh or a trip to the previous step.
@@ -55,10 +63,18 @@ export function FiltersForm({ choices }: FiltersFormProps) {
   const kidsWatching = values.viewers.includes('kids')
   const moviesOnly = values.kind === 'movie'
   const leftOut = values.leaveOut.length
+  const submitting = save.isPending
 
+  // Kind, viewers and episodes stay in this session; only the rating, votes and warnings are saved.
+  const saveFilters = (answers: FiltersValues) =>
+    save.mutate(
+      { body: filtersToRequest(answers) },
+      { onSuccess: () => void navigate({ to: '/' }) },
+    )
   const onSubmit = form.handleSubmit((submitted) => {
-    setFilters(cleanFilters(submitted))
-    void navigate({ to: '/' })
+    const cleaned = cleanFilters(submitted)
+    setFilters(cleaned)
+    saveFilters(cleaned)
   })
   const onSkip = () => {
     clearFilters()
@@ -95,18 +111,36 @@ export function FiltersForm({ choices }: FiltersFormProps) {
             errors={form.formState.errors}
             title={t('onboarding.filters.errorSummaryTitle')}
           />
-          <Button type="submit" size="cta" fullWidth>
-            {t('onboarding.filters.continue')}
+          <Button type="submit" size="cta" fullWidth disabled={submitting}>
+            {submitting
+              ? t('onboarding.filters.saving')
+              : t('onboarding.filters.continue')}
           </Button>
           <Button
             type="button"
             variant="secondary"
             size="cta"
             fullWidth
+            disabled={submitting}
             onClick={onSkip}
           >
             {t('onboarding.filters.skip')}
           </Button>
+          {save.isError ? (
+            <div className="flex flex-wrap items-center gap-3" role="alert">
+              <p className="text-sm text-error-text">
+                {t('onboarding.filters.saveError')}
+              </p>
+              <Button
+                type="button"
+                variant="secondary"
+                disabled={submitting}
+                onClick={() => saveFilters(cleanFilters(values))}
+              >
+                {t('onboarding.filters.saveRetry')}
+              </Button>
+            </div>
+          ) : null}
         </div>
       </div>
 
@@ -119,6 +153,7 @@ export function FiltersForm({ choices }: FiltersFormProps) {
             type="single"
             variant="pill"
             options={kindOptions}
+            disabled={submitting}
           />
           <ToggleGroupField
             control={form.control}
@@ -127,6 +162,7 @@ export function FiltersForm({ choices }: FiltersFormProps) {
             type="multiple"
             variant="pill"
             options={viewerOptions}
+            disabled={submitting}
             onValueChange={(next) =>
               form.setValue('viewers', normalizeViewers(next, values.viewers), {
                 shouldValidate: form.formState.isSubmitted,
@@ -142,6 +178,7 @@ export function FiltersForm({ choices }: FiltersFormProps) {
                 description={t('onboarding.filters.youngestHint')}
                 placeholder={t('onboarding.filters.youngestPlaceholder')}
                 options={choices.ageBands}
+                disabled={submitting}
               />
             </div>
           ) : null}
@@ -172,6 +209,7 @@ export function FiltersForm({ choices }: FiltersFormProps) {
             type="single"
             variant="segmented"
             options={choices.ratings}
+            disabled={submitting}
           />
           <ToggleGroupField
             control={form.control}
@@ -181,6 +219,7 @@ export function FiltersForm({ choices }: FiltersFormProps) {
             type="single"
             variant="segmented"
             options={choices.votes}
+            disabled={submitting}
           />
           <ToggleGroupField
             control={form.control}
@@ -194,7 +233,7 @@ export function FiltersForm({ choices }: FiltersFormProps) {
             type="single"
             variant="segmented"
             options={choices.episodes}
-            disabled={moviesOnly}
+            disabled={moviesOnly || submitting}
           />
           <p className="text-sm text-haze">
             <Trans
@@ -229,6 +268,7 @@ export function FiltersForm({ choices }: FiltersFormProps) {
             type="multiple"
             variant="chip"
             options={choices.contentWarnings}
+            disabled={submitting}
           />
           <p aria-live="polite" className="text-sm font-medium text-white">
             {leftOut === 0

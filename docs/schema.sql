@@ -79,6 +79,138 @@ CREATE INDEX ix_title_origin   ON catalog.title USING gin (origin_countries);
 CREATE INDEX ix_title_display_trgm  ON catalog.title USING gin (lower(display_title)  gin_trgm_ops);
 CREATE INDEX ix_title_original_trgm ON catalog.title USING gin (lower(original_title) gin_trgm_ops);
 
+-- Vocabularies the LLM classifies titles with (seeded from docs/flixfind_vocabularies.json; the database is the
+-- source of truth after that). Every lookup has the same shape:
+CREATE TABLE catalog.format (                   -- what the title is made of: live action, anime, documentary
+  format_id           smallint PRIMARY KEY,   -- assigned by hand
+  slug       text NOT NULL,             -- the vocabulary id the LLM returns ('sci_fi', '1980s')
+  label      text NOT NULL,
+  description text NOT NULL,            -- LLM guidance, never sent to clients
+  sort_order smallint NOT NULL DEFAULT 0,
+  is_active  boolean NOT NULL DEFAULT true,   -- false retires it; references keep resolving
+  CONSTRAINT uq_format_slug UNIQUE (slug)
+);
+CREATE TABLE catalog.audience (                   -- who it is made for: preschool to adult
+  audience_id         smallint PRIMARY KEY,   -- assigned by hand
+  slug       text NOT NULL,             -- the vocabulary id the LLM returns ('sci_fi', '1980s')
+  label      text NOT NULL,
+  description text NOT NULL,            -- LLM guidance, never sent to clients
+  sort_order smallint NOT NULL DEFAULT 0,
+  is_active  boolean NOT NULL DEFAULT true,   -- false retires it; references keep resolving
+  CONSTRAINT uq_audience_slug UNIQUE (slug)
+);
+CREATE TABLE catalog.based_on (                   -- what it is adapted from
+  based_on_id         smallint PRIMARY KEY,   -- assigned by hand
+  slug       text NOT NULL,             -- the vocabulary id the LLM returns ('sci_fi', '1980s')
+  label      text NOT NULL,
+  description text NOT NULL,            -- LLM guidance, never sent to clients
+  sort_order smallint NOT NULL DEFAULT 0,
+  is_active  boolean NOT NULL DEFAULT true,   -- false retires it; references keep resolving
+  CONSTRAINT uq_based_on_slug UNIQUE (slug)
+);
+CREATE TABLE catalog.protagonist_age (                   -- how old the main characters are
+  protagonist_age_id  smallint PRIMARY KEY,   -- assigned by hand
+  slug       text NOT NULL,             -- the vocabulary id the LLM returns ('sci_fi', '1980s')
+  label      text NOT NULL,
+  description text NOT NULL,            -- LLM guidance, never sent to clients
+  sort_order smallint NOT NULL DEFAULT 0,
+  is_active  boolean NOT NULL DEFAULT true,   -- false retires it; references keep resolving
+  CONSTRAINT uq_protagonist_age_slug UNIQUE (slug)
+);
+CREATE TABLE catalog.ending (                   -- how the story ends
+  ending_id           smallint PRIMARY KEY,   -- assigned by hand
+  slug       text NOT NULL,             -- the vocabulary id the LLM returns ('sci_fi', '1980s')
+  label      text NOT NULL,
+  description text NOT NULL,            -- LLM guidance, never sent to clients
+  sort_order smallint NOT NULL DEFAULT 0,
+  is_active  boolean NOT NULL DEFAULT true,   -- false retires it; references keep resolving
+  CONSTRAINT uq_ending_slug UNIQUE (slug)
+);
+CREATE TABLE catalog.time_period (                   -- when the story is set; sort_order is chronological
+  time_period_id      smallint PRIMARY KEY,   -- assigned by hand
+  slug       text NOT NULL,             -- the vocabulary id the LLM returns ('sci_fi', '1980s')
+  label      text NOT NULL,
+  description text NOT NULL,            -- LLM guidance, never sent to clients
+  sort_order smallint NOT NULL DEFAULT 0,
+  is_active  boolean NOT NULL DEFAULT true,   -- false retires it; references keep resolving
+  CONSTRAINT uq_time_period_slug UNIQUE (slug)
+);
+CREATE TABLE catalog.genre (                   -- several per title, see title_genre
+  genre_id            smallint PRIMARY KEY,   -- assigned by hand
+  slug       text NOT NULL,             -- the vocabulary id the LLM returns ('sci_fi', '1980s')
+  label      text NOT NULL,
+  description text NOT NULL,            -- LLM guidance, never sent to clients
+  sort_order smallint NOT NULL DEFAULT 0,
+  is_active  boolean NOT NULL DEFAULT true,   -- false retires it; references keep resolving
+  CONSTRAINT uq_genre_slug UNIQUE (slug)
+);
+CREATE TABLE catalog.content_warning (                   -- several per title, see title_content_warning
+  content_warning_id  smallint PRIMARY KEY,   -- assigned by hand
+  slug       text NOT NULL,             -- the vocabulary id the LLM returns ('sci_fi', '1980s')
+  label      text NOT NULL,
+  description text NOT NULL,            -- LLM guidance, never sent to clients
+  sort_order smallint NOT NULL DEFAULT 0,
+  is_active  boolean NOT NULL DEFAULT true,   -- false retires it; references keep resolving
+  CONSTRAINT uq_content_warning_slug UNIQUE (slug)
+);
+CREATE TABLE catalog.tag_category (                   -- groups tags: themes, settings, emotional register...
+  tag_category_id     smallint PRIMARY KEY,   -- assigned by hand
+  slug       text NOT NULL,             -- the vocabulary id the LLM returns ('sci_fi', '1980s')
+  label      text NOT NULL,
+  description text NOT NULL,            -- LLM guidance, never sent to clients
+  sort_order smallint NOT NULL DEFAULT 0,
+  is_active  boolean NOT NULL DEFAULT true,   -- false retires it; references keep resolving
+  CONSTRAINT uq_tag_category_slug UNIQUE (slug)
+);
+
+-- Tags. tag_category replaces the old tag_type enum.
+CREATE TABLE catalog.tag (
+  tag_id          smallint PRIMARY KEY,         -- assigned by hand
+  tag_category_id smallint NOT NULL,
+  slug            text NOT NULL,
+  label           text NOT NULL,
+  description     text NOT NULL,
+  sort_order      smallint NOT NULL DEFAULT 0,
+  is_active       boolean NOT NULL DEFAULT true,
+  CONSTRAINT uq_tag_slug UNIQUE (slug),
+  CONSTRAINT fk_tag_tag_category FOREIGN KEY (tag_category_id) REFERENCES catalog.tag_category (tag_category_id)
+);
+CREATE INDEX ix_tag_category_sort ON catalog.tag (tag_category_id, sort_order);
+
+-- title also has (all nullable smallint, null = not classified yet; each FK restricts and is indexed):
+--   format_id, audience_id, based_on_id, protagonist_age_id, ending_id, time_period_id
+
+CREATE TABLE catalog.title_genre (
+  title_id   bigint   NOT NULL,
+  genre_id   smallint NOT NULL,
+  is_central boolean  NOT NULL DEFAULT false,    -- the title is mainly this genre
+  CONSTRAINT pk_title_genre PRIMARY KEY (title_id, genre_id),
+  CONSTRAINT fk_title_genre_title FOREIGN KEY (title_id) REFERENCES catalog.title (title_id) ON DELETE CASCADE,
+  CONSTRAINT fk_title_genre_genre FOREIGN KEY (genre_id) REFERENCES catalog.genre (genre_id)
+);
+CREATE INDEX ix_title_genre_genre ON catalog.title_genre (genre_id);
+
+CREATE TABLE catalog.title_tag (
+  title_id   bigint   NOT NULL,
+  tag_id     smallint NOT NULL,
+  is_central boolean  NOT NULL DEFAULT false,    -- core to the plot, not incidental
+  CONSTRAINT pk_title_tag PRIMARY KEY (title_id, tag_id),
+  CONSTRAINT fk_title_tag_title FOREIGN KEY (title_id) REFERENCES catalog.title (title_id) ON DELETE CASCADE,
+  CONSTRAINT fk_title_tag_tag   FOREIGN KEY (tag_id)   REFERENCES catalog.tag (tag_id)
+);
+CREATE INDEX ix_title_tag_tag ON catalog.title_tag (tag_id);
+
+-- One row per warning the LLM judged. is_present = false means "checked and absent"; no row means never assessed.
+CREATE TABLE catalog.title_content_warning (
+  title_id           bigint   NOT NULL,
+  content_warning_id smallint NOT NULL,
+  is_present         boolean  NOT NULL,
+  CONSTRAINT pk_title_content_warning PRIMARY KEY (title_id, content_warning_id),
+  CONSTRAINT fk_title_content_warning_title   FOREIGN KEY (title_id) REFERENCES catalog.title (title_id) ON DELETE CASCADE,
+  CONSTRAINT fk_title_content_warning_warning FOREIGN KEY (content_warning_id) REFERENCES catalog.content_warning (content_warning_id)
+);
+CREATE INDEX ix_title_content_warning_present ON catalog.title_content_warning (content_warning_id) WHERE is_present;
+
 -- Titles TMDB could not match. Skipped until the retry window passes.
 CREATE TABLE catalog.tmdb_match_failure (
   imdb_id      text PRIMARY KEY,
@@ -89,17 +221,22 @@ CREATE INDEX ix_tmdb_match_failure_attempted_at ON catalog.tmdb_match_failure (a
 
 -- Account data. Cognito owns identity (email, name, password); we keep only its `sub`.
 -- Rows are created on a person's first authenticated API request.
--- Moods and notes are per-run answers, so they belong to a saved run, not to the person.
+-- Moods, notes, kind, who is watching and minimum episodes are per-run answers, so they belong to a saved run,
+-- not to the person. The quality bar and content warnings to leave out are standing defaults a run can adjust.
 CREATE TABLE account."user" (
   user_id              integer GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   cognito_sub          text NOT NULL,                       -- the Cognito `sub` claim, the same for every sign-in method
   subtitles            text NOT NULL DEFAULT 'any',         -- 'any' | 'english'; default for a run, which can override it
   home_country         char(2),                             -- whose streaming services to show; null until chosen
+  default_min_rating   smallint,                            -- default lowest IMDb rating (one of the offered ratings); null = no limit
+  default_min_votes    integer,                             -- default fewest IMDb votes (one of the offered counts); null = no limit
   preferences_saved_at timestamptz,                         -- null until the person first saves preferences
   created_at           timestamptz NOT NULL DEFAULT now(),
   updated_at           timestamptz NOT NULL DEFAULT now(),
   CONSTRAINT uq_user_cognito_sub UNIQUE (cognito_sub),      -- EF creates this as a unique index
   CONSTRAINT ck_user_subtitles CHECK (subtitles IN ('any','english')),
+  CONSTRAINT ck_user_default_min_rating CHECK (default_min_rating BETWEEN 1 AND 10),
+  CONSTRAINT ck_user_default_min_votes CHECK (default_min_votes > 0),
   CONSTRAINT fk_user_home_country FOREIGN KEY (home_country) REFERENCES catalog.country (code)
 );
 CREATE INDEX ix_user_home_country ON account."user" (home_country);
@@ -129,3 +266,14 @@ CREATE TABLE account.user_service (
   CONSTRAINT fk_user_service_service FOREIGN KEY (service_id) REFERENCES avail.streaming_service (service_id)
 );
 CREATE INDEX ix_user_service_service ON account.user_service (service_id);   -- alert fan-out
+
+-- Content warnings the person leaves out by default. A run starts from these and can adjust them.
+-- Sensitive: never log or send to monitoring. Warnings retire (is_active = false), they are not deleted.
+CREATE TABLE account.user_default_exclusion (
+  user_id            integer  NOT NULL,
+  content_warning_id smallint NOT NULL,
+  CONSTRAINT pk_user_default_exclusion PRIMARY KEY (user_id, content_warning_id),
+  CONSTRAINT fk_user_default_exclusion_user    FOREIGN KEY (user_id) REFERENCES account."user" (user_id) ON DELETE CASCADE,
+  CONSTRAINT fk_user_default_exclusion_warning FOREIGN KEY (content_warning_id) REFERENCES catalog.content_warning (content_warning_id)
+);
+CREATE INDEX ix_user_default_exclusion_warning ON account.user_default_exclusion (content_warning_id);

@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { getAccount, getCountries, getFilterOptions, getMyServices, getStreamingServices, getTags, type Options, saveMyServices, savePreferences } from '../sdk.gen';
-import type { GetAccountData, GetAccountResponse, GetCountriesData, GetCountriesResponse, GetFilterOptionsData, GetFilterOptionsResponse, GetMyServicesData, GetMyServicesResponse, GetStreamingServicesData, GetStreamingServicesError, GetStreamingServicesResponse, GetTagsData, GetTagsError, GetTagsResponse, SaveMyServicesData, SaveMyServicesError, SaveMyServicesResponse, SavePreferencesData, SavePreferencesError, SavePreferencesResponse } from '../types.gen';
+import { getAccount, getCountries, getFilterOptions, getMyFilters, getMyServices, getStreamingServices, getTags, type Options, saveMyFilters, saveMyServices, savePreferences } from '../sdk.gen';
+import type { GetAccountData, GetAccountResponse, GetCountriesData, GetCountriesResponse, GetFilterOptionsData, GetFilterOptionsResponse, GetMyFiltersData, GetMyFiltersResponse, GetMyServicesData, GetMyServicesResponse, GetStreamingServicesData, GetStreamingServicesError, GetStreamingServicesResponse, GetTagsData, GetTagsError, GetTagsResponse, SaveMyFiltersData, SaveMyFiltersError, SaveMyFiltersResponse, SaveMyServicesData, SaveMyServicesError, SaveMyServicesResponse, SavePreferencesData, SavePreferencesError, SavePreferencesResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -44,7 +44,7 @@ export const getTagsQueryKey = (options?: Options<GetTagsData>) => createQueryKe
 /**
  * List active tags
  *
- * Returns active tags in display order, optionally limited to one type (mood, theme, setting, era, pace, contentWarning, format or reception).
+ * Returns active tags in display order, optionally limited to one category by slug (for example emotional_register, settings or themes).
  */
 export const getTagsOptions = (options?: Options<GetTagsData>) => queryOptions<GetTagsResponse, GetTagsError, GetTagsResponse, ReturnType<typeof getTagsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -187,6 +187,45 @@ export const saveMyServicesMutation = (options?: Partial<Options<SaveMyServicesD
     const mutationOptions: UseMutationOptions<SaveMyServicesResponse, SaveMyServicesError, Options<SaveMyServicesData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await saveMyServices({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getMyFiltersQueryKey = (options?: Options<GetMyFiltersData>) => createQueryKey('getMyFilters', options);
+
+/**
+ * Get my default filters
+ *
+ * Returns the signed-in person's default lowest rating, fewest votes and content warnings to leave out. Null means no limit.
+ */
+export const getMyFiltersOptions = (options?: Options<GetMyFiltersData>) => queryOptions<GetMyFiltersResponse, DefaultError, GetMyFiltersResponse, ReturnType<typeof getMyFiltersQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getMyFilters({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getMyFiltersQueryKey(options)
+});
+
+/**
+ * Save my default filters
+ *
+ * Replaces the person's default rating, votes and content warnings completely, so repeating a request changes nothing. The rating and votes must be ones the filter options offer, and every warning must be an active content warning. Leaves subtitles and home country alone.
+ */
+export const saveMyFiltersMutation = (options?: Partial<Options<SaveMyFiltersData>>): UseMutationOptions<SaveMyFiltersResponse, SaveMyFiltersError, Options<SaveMyFiltersData>> => {
+    const mutationOptions: UseMutationOptions<SaveMyFiltersResponse, SaveMyFiltersError, Options<SaveMyFiltersData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await saveMyFilters({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

@@ -1,0 +1,2216 @@
+{
+  "format": [
+    {
+      "id": "live_action",
+      "label": "Live action",
+      "definition": "Scripted fiction performed by real actors, including puppetry and effects-heavy productions. Use this when no other format applies."
+    },
+    {
+      "id": "animation",
+      "label": "Animation",
+      "definition": "Animated fiction made with 2D or CGI techniques that is not anime and not stop-motion, such as western cartoons, CGI features and Chinese donghua."
+    },
+    {
+      "id": "anime",
+      "label": "Anime",
+      "definition": "Animation produced in Japan, or by Japanese anime studios, in the anime tradition."
+    },
+    {
+      "id": "stop_motion",
+      "label": "Stop-motion",
+      "definition": "Animation made by photographing physical models, clay or puppets frame by frame. Takes precedence over animation and anime."
+    },
+    {
+      "id": "mixed_live_action_animation",
+      "label": "Live action and animation",
+      "definition": "Real actors and animated characters share the screen as a core feature of the production. Takes precedence over live action and animation."
+    },
+    {
+      "id": "documentary",
+      "label": "Documentary",
+      "definition": "Non-fiction film or series about real people, events or subjects, including docuseries and animated documentaries. Dramatised biopics with actors are live action, not documentary. Takes precedence over every other format."
+    },
+    {
+      "id": "reality",
+      "label": "Reality",
+      "definition": "Unscripted TV built around real people in constructed situations: competitions, game shows, dating shows, makeovers and docusoaps."
+    },
+    {
+      "id": "stand_up_special",
+      "label": "Stand-up special",
+      "definition": "A recorded stand-up comedy performance by one or more comedians."
+    },
+    {
+      "id": "live_performance",
+      "label": "Live performance recording",
+      "definition": "A recording of a concert, stage play, stage musical, opera, ballet or other live performance."
+    },
+    {
+      "id": "talk_and_variety",
+      "label": "Talk and variety",
+      "definition": "Talk shows, late-night shows, variety shows, panel shows and news or current-affairs programmes."
+    }
+  ],
+  "audience": [
+    {
+      "id": "preschool",
+      "label": "Preschool",
+      "definition": "Made primarily for children aged about 2 to 6."
+    },
+    {
+      "id": "kids",
+      "label": "Kids",
+      "definition": "Made primarily for children aged about 6 to 12; adults are not the main target."
+    },
+    {
+      "id": "family",
+      "label": "Family",
+      "definition": "Made to be enjoyed together by children and adults, with something for both."
+    },
+    {
+      "id": "teen",
+      "label": "Teen",
+      "definition": "Made primarily for teenagers aged about 13 to 17."
+    },
+    {
+      "id": "adult",
+      "label": "Adult",
+      "definition": "Made for adults; may contain mature themes or content."
+    }
+  ],
+  "based_on": [
+    {
+      "id": "original",
+      "label": "Original",
+      "definition": "An original story not adapted from earlier material. Also used for non-fiction formats (documentary, reality, stand-up, talk) that are not adaptations, and for sequels or spin-offs of original franchises."
+    },
+    {
+      "id": "true_story",
+      "label": "True story",
+      "definition": "A scripted, dramatised account of real events or real people, including adaptations of memoirs, biographies and journalism. Takes precedence over book."
+    },
+    {
+      "id": "book",
+      "label": "Book",
+      "definition": "Adapted from fictional prose: novels, novellas, short stories, light novels or web novels."
+    },
+    {
+      "id": "comic",
+      "label": "Comic",
+      "definition": "Adapted from comics, manga, manhwa, manhua, webtoons or graphic novels."
+    },
+    {
+      "id": "game",
+      "label": "Game",
+      "definition": "Adapted from a video game, board game, or tabletop or card game."
+    },
+    {
+      "id": "play_or_musical",
+      "label": "Play or musical",
+      "definition": "Adapted from a stage play, stage musical or opera."
+    },
+    {
+      "id": "folklore_or_myth",
+      "label": "Folklore or myth",
+      "definition": "Retells traditional material: myths, legends, fairy tales, folk tales, epics or religious texts. Takes precedence over book."
+    },
+    {
+      "id": "remake",
+      "label": "Remake",
+      "definition": "A new version of an earlier film or series, including reboots and remakes in another country or language. A fresh adaptation of a book counts as book. Sequels, prequels and spin-offs are not remakes: they take the source of their franchise."
+    },
+    {
+      "id": "other",
+      "label": "Other source",
+      "definition": "Any other source: songs, podcasts, toys, short films expanded into features, or other material."
+    }
+  ],
+  "protagonist_age": [
+    {
+      "id": "child",
+      "label": "Child",
+      "definition": "The main character or characters are children aged 12 or under (or the equivalent life stage for non-human characters)."
+    },
+    {
+      "id": "teen",
+      "label": "Teen",
+      "definition": "The main characters are teenagers aged about 13 to 18, or in secondary school."
+    },
+    {
+      "id": "young_adult",
+      "label": "Young adult",
+      "definition": "The main characters are out of secondary school and aged about 18 to 29."
+    },
+    {
+      "id": "adult",
+      "label": "Adult",
+      "definition": "The main characters are aged about 30 to 59."
+    },
+    {
+      "id": "older_adult",
+      "label": "Older adult",
+      "definition": "The main characters are aged 60 or older."
+    },
+    {
+      "id": "mixed",
+      "label": "Mixed ages",
+      "definition": "The main characters span two or more of these age groups, with no single dominant group."
+    },
+    {
+      "id": "not_applicable",
+      "label": "No protagonist",
+      "definition": "No central characters: topic, nature or science documentaries, compilations, talk shows."
+    }
+  ],
+  "ending": [
+    {
+      "id": "happy",
+      "label": "Happy",
+      "definition": "The main conflict is resolved and the main characters end clearly better off; earlier losses are not the note the story ends on. If two seem to fit, judge by the emotional note of the final scenes for the main characters."
+    },
+    {
+      "id": "bittersweet",
+      "label": "Bittersweet",
+      "definition": "The main goal is achieved or the conflict resolved, but at a significant cost the story asks you to mourn, such as a death, a separation or a sacrifice. If two seem to fit, judge by the emotional note of the final scenes for the main characters."
+    },
+    {
+      "id": "sad",
+      "label": "Sad",
+      "definition": "Ends in defeat, death, separation or tragedy for the main characters, with no triumph that outweighs it. If two seem to fit, judge by the emotional note of the final scenes for the main characters."
+    },
+    {
+      "id": "ambiguous",
+      "label": "Ambiguous",
+      "definition": "The story is complete, but what really happened or what the ending means is deliberately left to interpretation. If two seem to fit, judge by the emotional note of the final scenes for the main characters."
+    },
+    {
+      "id": "open",
+      "label": "Open",
+      "definition": "Main plot threads are left unresolved: a cliffhanger, an ongoing or cancelled series, or a deliberate stop before resolution. What happened is clear; what comes next is not. If two seem to fit, judge by the emotional note of the final scenes for the main characters."
+    },
+    {
+      "id": "not_applicable",
+      "label": "No story ending",
+      "definition": "Non-narrative titles with no story to end: topic documentaries, stand-up, talk shows, performance recordings."
+    }
+  ],
+  "time_period": [
+    {
+      "id": "prehistoric",
+      "label": "Prehistoric",
+      "definition": "Before written history: the Stone Age, cave dwellers, or the age of dinosaurs. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "ancient",
+      "label": "Ancient",
+      "definition": "From the first civilisations up to about 500 CE: ancient Egypt, Greece, Rome, China, India and similar. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "medieval",
+      "label": "Medieval",
+      "definition": "About 500 to 1499: the Middle Ages and its equivalents worldwide, such as Goryeo, Heian Japan and Tang or Song China. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "early_modern",
+      "label": "1500s–1700s",
+      "definition": "About 1500 to 1799: Renaissance, Tudor and Elizabethan England, Mughal India, Joseon Korea, Edo Japan, early Qing China, the age of sail. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "1800s",
+      "label": "1800s",
+      "definition": "1800 to 1899: Regency, Victorian, Meiji and the American frontier. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "1900s",
+      "label": "1900s",
+      "definition": "1900 to 1909, the Edwardian era. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "1910s",
+      "label": "1910s",
+      "definition": "1910 to 1919, including the First World War. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "1920s",
+      "label": "1920s",
+      "definition": "1920 to 1929. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "1930s",
+      "label": "1930s",
+      "definition": "1930 to 1939, including the Great Depression. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "1940s",
+      "label": "1940s",
+      "definition": "1940 to 1949, including the Second World War. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "1950s",
+      "label": "1950s",
+      "definition": "1950 to 1959. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "1960s",
+      "label": "1960s",
+      "definition": "1960 to 1969. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "1970s",
+      "label": "1970s",
+      "definition": "1970 to 1979. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "1980s",
+      "label": "1980s",
+      "definition": "1980 to 1989. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "1990s",
+      "label": "1990s",
+      "definition": "1990 to 1999. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "2000s",
+      "label": "2000s",
+      "definition": "2000 to 2009. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "2010s",
+      "label": "2010s",
+      "definition": "2010 to 2019. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "present_day",
+      "label": "Present day",
+      "definition": "2020 or later, in a world like ours today. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "near_future",
+      "label": "Near future",
+      "definition": "A recognisable future within roughly a century from now. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "far_future",
+      "label": "Far future",
+      "definition": "A distant future far removed from today's world. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    },
+    {
+      "id": "timeless_or_secondary_world",
+      "label": "Timeless or invented world",
+      "definition": "An invented fantasy world with no link to real history, or a setting with no identifiable era. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
+    }
+  ],
+  "genres": [
+    {
+      "id": "action",
+      "label": "Action",
+      "definition": "Driven by physical conflict: fights, chases, shootouts, stunts and explosions."
+    },
+    {
+      "id": "adventure",
+      "label": "Adventure",
+      "definition": "Characters set out on an exciting journey or expedition into the unknown."
+    },
+    {
+      "id": "biography",
+      "label": "Biography",
+      "definition": "Centred on the life, or a defining period, of a real person."
+    },
+    {
+      "id": "comedy",
+      "label": "Comedy",
+      "definition": "Made primarily to make the audience laugh."
+    },
+    {
+      "id": "crime",
+      "label": "Crime",
+      "definition": "Centred on criminals, crimes or those who investigate and fight them."
+    },
+    {
+      "id": "drama",
+      "label": "Drama",
+      "definition": "Serious, character-driven storytelling built on emotional and interpersonal conflict."
+    },
+    {
+      "id": "fantasy",
+      "label": "Fantasy",
+      "definition": "Features magic, supernatural forces or invented worlds that cannot exist in reality."
+    },
+    {
+      "id": "history",
+      "label": "History",
+      "definition": "Dramatises or explores real historical periods and events as its central focus."
+    },
+    {
+      "id": "horror",
+      "label": "Horror",
+      "definition": "Made primarily to frighten, disturb or create dread."
+    },
+    {
+      "id": "martial_arts",
+      "label": "Martial arts",
+      "definition": "Hand-to-hand fighting skill is central, including kung fu, wuxia, karate and similar traditions."
+    },
+    {
+      "id": "music",
+      "label": "Music",
+      "definition": "About musicians, bands or making music, where songs are performed as part of the world rather than as musical numbers."
+    },
+    {
+      "id": "musical",
+      "label": "Musical",
+      "definition": "Characters express the story through song, and often dance, as a core storytelling device."
+    },
+    {
+      "id": "mystery",
+      "label": "Mystery",
+      "definition": "Driven by a puzzle, crime or secret that the characters and audience try to solve."
+    },
+    {
+      "id": "romance",
+      "label": "Romance",
+      "definition": "A romantic relationship is a central storyline."
+    },
+    {
+      "id": "sci_fi",
+      "label": "Sci-fi",
+      "definition": "Built on speculative science or technology: space, futures, aliens, time travel, advanced tech."
+    },
+    {
+      "id": "sports",
+      "label": "Sports",
+      "definition": "A sport, athletes or a competition in a sport is central to the story."
+    },
+    {
+      "id": "superhero",
+      "label": "Superhero",
+      "definition": "Costumed or super-powered heroes and villains in the superhero tradition."
+    },
+    {
+      "id": "thriller",
+      "label": "Thriller",
+      "definition": "Built to create suspense and excitement through danger, threat and high stakes."
+    },
+    {
+      "id": "war",
+      "label": "War",
+      "definition": "Warfare, soldiers or life during war is central."
+    },
+    {
+      "id": "western",
+      "label": "Western",
+      "definition": "Set in the American frontier or its equivalents, with cowboys, outlaws and lawmen."
+    }
+  ],
+  "content_warnings": [
+    {
+      "id": "sexual_violence",
+      "label": "Sexual violence",
+      "definition": "Rape, sexual assault or sexual coercion, shown or clearly described."
+    },
+    {
+      "id": "child_abuse",
+      "label": "Child abuse",
+      "definition": "Physical, sexual or emotional abuse or serious neglect of a child."
+    },
+    {
+      "id": "graphic_violence",
+      "label": "Graphic violence",
+      "definition": "Violent acts shown explicitly and in detail on screen."
+    },
+    {
+      "id": "animal_harm",
+      "label": "Animal harm",
+      "definition": "An animal is hurt, killed or dies, including the death of a pet."
+    },
+    {
+      "id": "self_harm_or_suicide",
+      "label": "Self-harm or suicide",
+      "definition": "Self-harm, suicide or suicide attempts, shown or discussed."
+    },
+    {
+      "id": "drug_use",
+      "label": "Drug use",
+      "definition": "Characters take illegal or recreational drugs on screen."
+    },
+    {
+      "id": "jump_scares",
+      "label": "Jump scares",
+      "definition": "Sudden, loud scares designed to startle."
+    },
+    {
+      "id": "strong_language",
+      "label": "Strong language",
+      "definition": "Frequent swearing or strong profanity."
+    },
+    {
+      "id": "gore",
+      "label": "Gore",
+      "definition": "Blood, wounds, mutilation or viscera shown in detail."
+    },
+    {
+      "id": "body_horror",
+      "label": "Body horror",
+      "definition": "Grotesque transformation, mutation or violation of the body."
+    },
+    {
+      "id": "eating_disorders",
+      "label": "Eating disorders",
+      "definition": "Anorexia, bulimia, binge eating or other disordered eating."
+    },
+    {
+      "id": "pregnancy_loss",
+      "label": "Pregnancy loss",
+      "definition": "Miscarriage, stillbirth or the loss of a pregnancy."
+    },
+    {
+      "id": "abortion",
+      "label": "Abortion",
+      "definition": "An abortion is depicted or is a significant plot point."
+    },
+    {
+      "id": "needles",
+      "label": "Needles",
+      "definition": "Injections, syringes or needles shown on screen."
+    },
+    {
+      "id": "flashing_lights",
+      "label": "Flashing lights",
+      "definition": "Strobing or rapidly flashing light that may affect photosensitive viewers."
+    },
+    {
+      "id": "domestic_abuse",
+      "label": "Domestic abuse",
+      "definition": "Physical or emotional abuse between partners or within a household."
+    },
+    {
+      "id": "death_of_a_parent",
+      "label": "Death of a parent",
+      "definition": "A main character's parent dies during the story."
+    },
+    {
+      "id": "death_of_a_child",
+      "label": "Death of a child",
+      "definition": "A child dies during the story."
+    },
+    {
+      "id": "sexual_content",
+      "label": "Sexual content",
+      "definition": "Explicit or prolonged sex scenes."
+    },
+    {
+      "id": "nudity",
+      "label": "Nudity",
+      "definition": "Full or partial nudity on screen."
+    },
+    {
+      "id": "alcohol_abuse",
+      "label": "Alcohol abuse",
+      "definition": "Heavy drinking or alcoholism shown as a problem."
+    },
+    {
+      "id": "torture",
+      "label": "Torture",
+      "definition": "A character is deliberately tortured on screen."
+    },
+    {
+      "id": "mass_violence_or_terrorism",
+      "label": "Mass violence or terrorism",
+      "definition": "Mass shootings, bombings or terrorist attacks."
+    },
+    {
+      "id": "kidnapping",
+      "label": "Kidnapping",
+      "definition": "A character is abducted or held hostage."
+    },
+    {
+      "id": "human_trafficking",
+      "label": "Human trafficking",
+      "definition": "People are trafficked, sold or held in forced labour or sexual exploitation."
+    },
+    {
+      "id": "terminal_illness",
+      "label": "Terminal illness",
+      "definition": "A character is dying of an illness such as cancer."
+    },
+    {
+      "id": "racist_abuse",
+      "label": "Racist abuse",
+      "definition": "Racial slurs, racist violence or racist harassment shown on screen."
+    },
+    {
+      "id": "homophobia_or_transphobia",
+      "label": "Homophobia or transphobia",
+      "definition": "Homophobic or transphobic slurs, harassment or violence."
+    },
+    {
+      "id": "bullying",
+      "label": "Bullying",
+      "definition": "Sustained bullying or harassment of a character."
+    },
+    {
+      "id": "infidelity",
+      "label": "Infidelity",
+      "definition": "A character cheats on a partner or has an affair."
+    },
+    {
+      "id": "incest",
+      "label": "Incest",
+      "definition": "Sexual or romantic relationships between close relatives."
+    },
+    {
+      "id": "stalking",
+      "label": "Stalking",
+      "definition": "A character is stalked or obsessively watched."
+    },
+    {
+      "id": "spiders_and_insects",
+      "label": "Spiders and insects",
+      "definition": "Spiders, insects or swarms shown prominently."
+    },
+    {
+      "id": "drowning",
+      "label": "Drowning",
+      "definition": "Drowning or near-drowning shown on screen."
+    },
+    {
+      "id": "claustrophobia",
+      "label": "Claustrophobia",
+      "definition": "Characters trapped in tight, enclosed spaces such as being buried alive."
+    },
+    {
+      "id": "vomiting",
+      "label": "Vomiting",
+      "definition": "Vomiting shown on screen."
+    }
+  ],
+  "tags": [
+    {
+      "id": "love_triangle",
+      "label": "Love triangle",
+      "definition": "Three characters are romantically entangled, with one torn between two others.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "enemies_to_lovers",
+      "label": "Enemies to lovers",
+      "definition": "Two characters who start as rivals or enemies fall in love over the course of the story.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "friends_to_lovers",
+      "label": "Friends to lovers",
+      "definition": "Close friends gradually become a couple.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "second_chance_romance",
+      "label": "Second chance romance",
+      "definition": "A former couple reconnect and try again.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "fake_relationship",
+      "label": "Fake relationship",
+      "definition": "Two people fake a relationship or enter a marriage of convenience, and real feelings develop.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "arranged_marriage",
+      "label": "Arranged marriage",
+      "definition": "Families arrange a marriage between the main characters.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "forbidden_love",
+      "label": "Forbidden love",
+      "definition": "A romance opposed by family, society, religion or rules.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "cinderella_romance",
+      "label": "Cinderella romance",
+      "definition": "A romance between someone ordinary or poor and someone rich or powerful.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "age_gap_romance",
+      "label": "Age-gap romance",
+      "definition": "A romance with a significant age difference between the partners.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "workplace_romance",
+      "label": "Workplace romance",
+      "definition": "Coworkers, or a boss and employee, fall in love.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "holiday_romance",
+      "label": "Holiday romance",
+      "definition": "A romance that starts on a trip or vacation.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "first_love",
+      "label": "First love",
+      "definition": "A character experiences their first love.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "unrequited_love",
+      "label": "Unrequited love",
+      "definition": "One character loves someone who does not love them back.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "modern_dating",
+      "label": "Modern dating",
+      "definition": "The ups and downs of dating today, including dating apps and singles life.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "wedding",
+      "label": "Wedding",
+      "definition": "A wedding, or the run-up to one, is central to the story.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "marriage_in_crisis",
+      "label": "Marriage in crisis",
+      "definition": "A married couple struggles, separates or divorces.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "unexpected_pregnancy",
+      "label": "Unexpected pregnancy",
+      "definition": "An unplanned pregnancy drives the story.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "secret_identity",
+      "label": "Secret identity",
+      "definition": "A character hides who they really are from others.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "undercover",
+      "label": "Undercover",
+      "definition": "A character infiltrates a group while pretending to be someone else.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "mistaken_identity",
+      "label": "Mistaken identity",
+      "definition": "A character is mistaken for someone else, driving the plot.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "body_swap",
+      "label": "Body swap",
+      "definition": "Characters wake up in each other's bodies.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "twins",
+      "label": "Twins",
+      "definition": "Twins or look-alikes are central, including double roles.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "long_lost_relative",
+      "label": "Long-lost relative",
+      "definition": "A hidden or lost family member is revealed or reunited.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "family_secrets",
+      "label": "Family secrets",
+      "definition": "Hidden truths in a family drive the story.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "inheritance_battle",
+      "label": "Inheritance battle",
+      "definition": "Relatives or rivals fight over a fortune, company or succession.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "memory_loss",
+      "label": "Memory loss",
+      "definition": "A character loses, erases or recovers memories.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "time_travel",
+      "label": "Time travel",
+      "definition": "Characters travel to the past or future.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "time_loop",
+      "label": "Time loop",
+      "definition": "A character relives the same stretch of time again and again.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "parallel_worlds",
+      "label": "Parallel worlds",
+      "definition": "Characters encounter alternate versions of reality.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "transported_to_another_world",
+      "label": "Transported to another world",
+      "definition": "A character is pulled from our world into a fantasy or game world.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "reincarnation",
+      "label": "Reincarnation",
+      "definition": "A character is reborn or remembers past lives.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "alternate_history",
+      "label": "Alternate history",
+      "definition": "History plays out differently from how it really happened.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "heists_and_cons",
+      "label": "Heists and cons",
+      "definition": "A crew or schemer plans an elaborate theft, scam or con.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "one_last_job",
+      "label": "One last job",
+      "definition": "A retired professional is pulled back for a final mission.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "revenge",
+      "label": "Revenge",
+      "definition": "A character seeks vengeance for a wrong.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "quest",
+      "label": "Quest",
+      "definition": "Characters journey to find or achieve something, including treasure hunts and searches for lost artifacts.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "survival",
+      "label": "Survival",
+      "definition": "Characters struggle to stay alive against nature or circumstance.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "escape",
+      "label": "Escape",
+      "definition": "Characters try to break out of captivity or a trap.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "on_the_run",
+      "label": "On the run",
+      "definition": "A character flees from pursuers or the law.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "framed_for_a_crime",
+      "label": "Framed for a crime",
+      "definition": "A character is wrongly accused and must clear their name.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "whodunit",
+      "label": "Whodunit",
+      "definition": "Characters work out which of several suspects committed a crime.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "serial_killer",
+      "label": "Serial killer",
+      "definition": "A serial killer is hunted, or is a central character.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "cold_case",
+      "label": "Cold case",
+      "definition": "An old unsolved case is reopened.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "courtroom_trial",
+      "label": "Courtroom trial",
+      "definition": "A trial or legal battle is central.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "conspiracy",
+      "label": "Conspiracy",
+      "definition": "Characters uncover a hidden plot or a shadowy organization pulling the strings.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "power_struggle",
+      "label": "Power struggle",
+      "definition": "Factions scheme and fight for control of a throne, family, company or state.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "espionage",
+      "label": "Espionage",
+      "definition": "Spies, secret agents and intelligence operations.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "organized_crime_and_drugs",
+      "label": "Organized crime and drugs",
+      "definition": "Mafia families, gangs, cartels or the drug trade are central.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "vigilante_justice",
+      "label": "Vigilante justice",
+      "definition": "A character takes the law into their own hands.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "rebellion_and_oppression",
+      "label": "Rebellion and oppression",
+      "definition": "People live under tyranny or a ruling power and fight back against it.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "alien_invasion",
+      "label": "Alien invasion",
+      "definition": "Aliens attack or invade Earth.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "first_contact",
+      "label": "First contact",
+      "definition": "Humans meet alien life for the first time.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "zombies",
+      "label": "Zombies",
+      "definition": "The dead rise and spread.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "pandemic",
+      "label": "Pandemic",
+      "definition": "A deadly disease outbreak threatens society.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "natural_disaster",
+      "label": "Natural disaster",
+      "definition": "An earthquake, flood, storm, volcano or other disaster drives the story.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "giant_monsters",
+      "label": "Giant monsters",
+      "definition": "Huge creatures threaten cities or the world.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "animal_attack",
+      "label": "Animal attack",
+      "definition": "Dangerous animals hunt or attack people.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "dinosaurs",
+      "label": "Dinosaurs",
+      "definition": "Dinosaurs appear as a central element.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "ghosts",
+      "label": "Ghosts",
+      "definition": "Ghosts, spirits or hauntings.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "demonic_possession",
+      "label": "Demonic possession",
+      "definition": "A person is possessed by a demon or evil spirit.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "vampires",
+      "label": "Vampires",
+      "definition": "Vampires are central characters or threats.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "werewolves",
+      "label": "Werewolves",
+      "definition": "Werewolves or human-animal shapeshifters.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "magic",
+      "label": "Magic",
+      "definition": "Characters use magic, spells or witchcraft.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "mythical_creatures",
+      "label": "Mythical creatures",
+      "definition": "Dragons, fairies, gumiho, yokai and other creatures of legend.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "gods_and_deities",
+      "label": "Gods and deities",
+      "definition": "Gods, demigods or divine beings are characters.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "afterlife",
+      "label": "Afterlife",
+      "definition": "Stories set in or about life after death.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "curse",
+      "label": "Curse",
+      "definition": "A character or place is under a curse.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "cult",
+      "label": "Cult",
+      "definition": "A cult or sect is central to the story.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "slasher",
+      "label": "Slasher",
+      "definition": "A masked or relentless killer stalks and kills a group of victims.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "home_invasion",
+      "label": "Home invasion",
+      "definition": "Intruders break into a home and terrorise its occupants.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "folk_horror",
+      "label": "Folk horror",
+      "definition": "Horror rooted in rural communities, rituals and old beliefs.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "chosen_one",
+      "label": "Chosen one",
+      "definition": "A character is destined or prophesied to save the world.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "cultivation",
+      "label": "Cultivation",
+      "definition": "Characters train to gain spiritual power or immortality, as in xianxia dramas.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "superpowers",
+      "label": "Superpowers",
+      "definition": "Characters have extraordinary abilities, outside or inside the superhero tradition.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "mecha",
+      "label": "Mecha",
+      "definition": "Giant piloted robots.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "magical_girl",
+      "label": "Magical girl",
+      "definition": "Girls transform to fight evil with magical powers.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "ai_and_robots",
+      "label": "AI and robots",
+      "definition": "Artificial intelligence, robots or androids are central.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "virtual_worlds",
+      "label": "Virtual worlds",
+      "definition": "Characters live in or enter a simulation, game world or virtual reality.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "experiment_gone_wrong",
+      "label": "Experiment gone wrong",
+      "definition": "A scientific experiment creates danger.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "competition",
+      "label": "Competition",
+      "definition": "A contest or tournament structures the story.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "underdog",
+      "label": "Underdog",
+      "definition": "An unlikely competitor or team fights against the odds.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "rags_to_riches",
+      "label": "Rags to riches",
+      "definition": "A character rises from poverty to wealth or success.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "rise_to_fame",
+      "label": "Rise to fame",
+      "definition": "A character pursues or achieves fame and celebrity.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "fish_out_of_water",
+      "label": "Fish out of water",
+      "definition": "A character is thrown into an unfamiliar world.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "found_family",
+      "label": "Found family",
+      "definition": "Unrelated people form a family-like bond.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "mismatched_partners",
+      "label": "Mismatched partners",
+      "definition": "Two very different people must work together.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "team_on_a_mission",
+      "label": "Team on a mission",
+      "definition": "A team is assembled for a dangerous mission.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "bucket_list",
+      "label": "Bucket list",
+      "definition": "A character sets out to do things before they die or before time runs out.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "investigative_journalism",
+      "label": "Investigative journalism",
+      "definition": "Reporters dig into a story.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "food_and_cooking",
+      "label": "Food and cooking",
+      "definition": "Cooking, chefs, restaurants or food culture are central.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "dance",
+      "label": "Dance",
+      "definition": "Dancing, dancers or a dance competition is central.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "artists",
+      "label": "Artists",
+      "definition": "Painters, writers or other artists and their creative work.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "show_business",
+      "label": "Show business",
+      "definition": "The film, TV or theater industry behind the scenes.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "idols_and_pop_stars",
+      "label": "Idols and pop stars",
+      "definition": "Pop idols, K-pop or J-pop groups and the idol industry.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "fashion_world",
+      "label": "Fashion world",
+      "definition": "The fashion industry, designers and models.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "business_and_finance",
+      "label": "Business and finance",
+      "definition": "Companies, founders, banks, stock markets and corporate battles.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "gambling",
+      "label": "Gambling",
+      "definition": "Casinos, poker or high-stakes betting.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "street_racing",
+      "label": "Street racing",
+      "definition": "Fast cars, illegal races and car culture.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "makeovers_and_renovation",
+      "label": "Makeovers and renovation",
+      "definition": "Transforming a person, home or business.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "animal_companion",
+      "label": "Animal companion",
+      "definition": "A bond between a person and an animal, such as a dog or horse, is central.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "samurai_and_ninjas",
+      "label": "Samurai and ninjas",
+      "definition": "Samurai, ronin or ninja are central characters.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "pirates",
+      "label": "Pirates",
+      "definition": "Pirates and life at sea outside the law.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "missing_person",
+      "label": "Missing person",
+      "definition": "The search for someone who has vanished drives the story.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "deadly_game",
+      "label": "Deadly game",
+      "definition": "Characters are forced into a game or contest where losers die.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "monster_hunters",
+      "label": "Monster hunters",
+      "definition": "Characters hunt demons, monsters or supernatural threats.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "hackers",
+      "label": "Hackers",
+      "definition": "Hacking or cybercrime is central.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "school_club",
+      "label": "School club",
+      "definition": "Members of a school club or team pursue a shared activity.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "betrayal",
+      "label": "Betrayal",
+      "definition": "A trusted ally turns against a character.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "strong_female_lead",
+      "label": "Strong female lead",
+      "definition": "A capable, determined woman drives the story.",
+      "category": "character types"
+    },
+    {
+      "id": "antihero",
+      "label": "Antihero",
+      "definition": "The protagonist is morally grey or lacks conventional heroic qualities, but we still root for them.",
+      "category": "character types"
+    },
+    {
+      "id": "villain_protagonist",
+      "label": "Villain protagonist",
+      "definition": "The main character is the bad guy.",
+      "category": "character types"
+    },
+    {
+      "id": "sympathetic_villain",
+      "label": "Sympathetic villain",
+      "definition": "The antagonist has understandable motives or a tragic backstory.",
+      "category": "character types"
+    },
+    {
+      "id": "ensemble_cast",
+      "label": "Ensemble cast",
+      "definition": "A large group of characters share the spotlight.",
+      "category": "character types"
+    },
+    {
+      "id": "reluctant_hero",
+      "label": "Reluctant hero",
+      "definition": "An ordinary person is pulled into extraordinary events and has to rise to them.",
+      "category": "character types"
+    },
+    {
+      "id": "one_man_army",
+      "label": "One-man army",
+      "definition": "A lone, highly skilled fighter takes on overwhelming numbers.",
+      "category": "character types"
+    },
+    {
+      "id": "genius",
+      "label": "Genius",
+      "definition": "A character with exceptional intellect or talent.",
+      "category": "character types"
+    },
+    {
+      "id": "detectives_and_police",
+      "label": "Detectives and police",
+      "definition": "Detectives, police officers or private investigators lead the story.",
+      "category": "character types"
+    },
+    {
+      "id": "assassin",
+      "label": "Assassin",
+      "definition": "A professional killer is a central character.",
+      "category": "character types"
+    },
+    {
+      "id": "military_veteran",
+      "label": "Military veteran",
+      "definition": "A former soldier adjusting to life after service.",
+      "category": "character types"
+    },
+    {
+      "id": "teacher",
+      "label": "Teacher",
+      "definition": "A teacher and their students are central.",
+      "category": "character types"
+    },
+    {
+      "id": "mentor_and_protege",
+      "label": "Mentor and protégé",
+      "definition": "An experienced guide trains a student.",
+      "category": "character types"
+    },
+    {
+      "id": "rich_heir",
+      "label": "Rich heir",
+      "definition": "A wealthy heir or heiress, such as a chaebol heir.",
+      "category": "character types"
+    },
+    {
+      "id": "bad_boy",
+      "label": "Bad boy",
+      "definition": "A rebellious, dangerous love interest.",
+      "category": "character types"
+    },
+    {
+      "id": "grumpy_and_sunshine",
+      "label": "Grumpy and sunshine",
+      "definition": "A grumpy, cold or aloof character is paired with a warm, cheerful one and slowly thaws.",
+      "category": "character types"
+    },
+    {
+      "id": "mean_girls",
+      "label": "Mean girls",
+      "definition": "A clique of popular, cruel girls.",
+      "category": "character types"
+    },
+    {
+      "id": "misfits_and_outcasts",
+      "label": "Misfits and outcasts",
+      "definition": "Outsiders who do not fit in.",
+      "category": "character types"
+    },
+    {
+      "id": "single_parent",
+      "label": "Single parent",
+      "definition": "A single mother or father raising children.",
+      "category": "character types"
+    },
+    {
+      "id": "parent_and_child",
+      "label": "Parent and child",
+      "definition": "The relationship between parents and children, including the joys and struggles of raising kids.",
+      "category": "character types"
+    },
+    {
+      "id": "siblings",
+      "label": "Siblings",
+      "definition": "The bond or rivalry between siblings is central.",
+      "category": "character types"
+    },
+    {
+      "id": "orphan",
+      "label": "Orphan",
+      "definition": "A main character is an orphan.",
+      "category": "character types"
+    },
+    {
+      "id": "talking_animals",
+      "label": "Talking animals",
+      "definition": "Animals who talk and act as characters.",
+      "category": "character types"
+    },
+    {
+      "id": "femme_fatale",
+      "label": "Femme fatale",
+      "definition": "A seductive, dangerous woman who leads others into trouble.",
+      "category": "character types"
+    },
+    {
+      "id": "lovable_rogue",
+      "label": "Lovable rogue",
+      "definition": "A charming scoundrel with a good heart underneath.",
+      "category": "character types"
+    },
+    {
+      "id": "criminal_protagonist",
+      "label": "Criminal protagonist",
+      "definition": "The protagonist is a criminal.",
+      "category": "character types"
+    },
+    {
+      "id": "high_school",
+      "label": "High school",
+      "definition": "Set mainly in or around a high school or secondary school.",
+      "category": "settings"
+    },
+    {
+      "id": "primary_school",
+      "label": "Primary school",
+      "definition": "Set in an elementary, primary or middle school.",
+      "category": "settings"
+    },
+    {
+      "id": "university",
+      "label": "University",
+      "definition": "Set at a college or university.",
+      "category": "settings"
+    },
+    {
+      "id": "boarding_school",
+      "label": "Boarding school",
+      "definition": "Set at a boarding school.",
+      "category": "settings"
+    },
+    {
+      "id": "magic_school",
+      "label": "Magic school",
+      "definition": "Set at a school for magic or special abilities.",
+      "category": "settings"
+    },
+    {
+      "id": "summer_camp",
+      "label": "Summer camp",
+      "definition": "Set at a summer camp.",
+      "category": "settings"
+    },
+    {
+      "id": "small_town_or_countryside",
+      "label": "Small town or countryside",
+      "definition": "Set in a small town, village or rural area where everyone knows everyone.",
+      "category": "settings"
+    },
+    {
+      "id": "big_city",
+      "label": "Big city",
+      "definition": "Set in a large, busy city.",
+      "category": "settings"
+    },
+    {
+      "id": "suburbs",
+      "label": "Suburbs",
+      "definition": "Set in suburban neighborhoods.",
+      "category": "settings"
+    },
+    {
+      "id": "inner_city",
+      "label": "Inner city",
+      "definition": "Set in poor urban neighborhoods.",
+      "category": "settings"
+    },
+    {
+      "id": "workplace",
+      "label": "Workplace",
+      "definition": "Set mainly at a place of work such as an office.",
+      "category": "settings"
+    },
+    {
+      "id": "hospital",
+      "label": "Hospital",
+      "definition": "Set in a hospital or clinic, or centred on doctors and nurses.",
+      "category": "settings"
+    },
+    {
+      "id": "prison",
+      "label": "Prison",
+      "definition": "Set in a prison or detention facility.",
+      "category": "settings"
+    },
+    {
+      "id": "military_life",
+      "label": "Military life",
+      "definition": "Set in the armed forces: bases, units, training or deployments.",
+      "category": "settings"
+    },
+    {
+      "id": "royalty",
+      "label": "Royalty",
+      "definition": "Kings, queens, princes or princesses, or life in a palace or royal court.",
+      "category": "settings"
+    },
+    {
+      "id": "country_house",
+      "label": "Country house",
+      "definition": "Set in a grand estate, manor or mansion.",
+      "category": "settings"
+    },
+    {
+      "id": "hotel",
+      "label": "Hotel",
+      "definition": "Set in a hotel, resort or cruise ship.",
+      "category": "settings"
+    },
+    {
+      "id": "apartment_building",
+      "label": "Apartment building",
+      "definition": "Set among the residents of an apartment building.",
+      "category": "settings"
+    },
+    {
+      "id": "outer_space",
+      "label": "Outer space",
+      "definition": "Set in space or on other planets, or about space travel and astronomy.",
+      "category": "settings"
+    },
+    {
+      "id": "post_apocalyptic_world",
+      "label": "Post-apocalyptic world",
+      "definition": "Set after the collapse of civilization.",
+      "category": "settings"
+    },
+    {
+      "id": "dystopian_society",
+      "label": "Dystopian society",
+      "definition": "Set in an oppressive, controlled society.",
+      "category": "settings"
+    },
+    {
+      "id": "cyberpunk",
+      "label": "Cyberpunk",
+      "definition": "High-tech, low-life cities ruled by corporations and hackers.",
+      "category": "settings"
+    },
+    {
+      "id": "road_trip",
+      "label": "Road trip",
+      "definition": "Characters travel together by road.",
+      "category": "settings"
+    },
+    {
+      "id": "travel_abroad",
+      "label": "Travel abroad",
+      "definition": "Characters travel to or live in a foreign country.",
+      "category": "settings"
+    },
+    {
+      "id": "wilderness",
+      "label": "Wilderness",
+      "definition": "Set in forests, mountains or remote wild places.",
+      "category": "settings"
+    },
+    {
+      "id": "frozen_landscape",
+      "label": "Frozen landscape",
+      "definition": "Set in snow, ice, arctic or antarctic conditions.",
+      "category": "settings"
+    },
+    {
+      "id": "on_a_train",
+      "label": "On a train",
+      "definition": "Set mainly aboard a train.",
+      "category": "settings"
+    },
+    {
+      "id": "desert",
+      "label": "Desert",
+      "definition": "Set in a desert.",
+      "category": "settings"
+    },
+    {
+      "id": "jungle",
+      "label": "Jungle",
+      "definition": "Set in a jungle or rainforest.",
+      "category": "settings"
+    },
+    {
+      "id": "at_sea",
+      "label": "At sea",
+      "definition": "Set on ships, boats or submarines, or in the ocean.",
+      "category": "settings"
+    },
+    {
+      "id": "island",
+      "label": "Island",
+      "definition": "Set on an island.",
+      "category": "settings"
+    },
+    {
+      "id": "beach",
+      "label": "Beach",
+      "definition": "Set at a beach or seaside town.",
+      "category": "settings"
+    },
+    {
+      "id": "grief",
+      "label": "Grief",
+      "definition": "Characters cope with the loss of someone they love.",
+      "category": "themes"
+    },
+    {
+      "id": "class_divide",
+      "label": "Class divide",
+      "definition": "The gap between rich and poor, or between castes or classes.",
+      "category": "themes"
+    },
+    {
+      "id": "immigration_and_cultural_identity",
+      "label": "Immigration and cultural identity",
+      "definition": "Migrants, refugees or diaspora communities, and characters caught between cultures.",
+      "category": "themes"
+    },
+    {
+      "id": "coming_of_age",
+      "label": "Coming of age",
+      "definition": "A young person grows up and finds their place in the world.",
+      "category": "themes"
+    },
+    {
+      "id": "addiction",
+      "label": "Addiction",
+      "definition": "A character struggles with addiction of any kind.",
+      "category": "themes"
+    },
+    {
+      "id": "faith",
+      "label": "Faith",
+      "definition": "Religion, belief or spirituality is a central theme.",
+      "category": "themes"
+    },
+    {
+      "id": "family_relationships",
+      "label": "Family relationships",
+      "definition": "Family relationships are the heart of the story.",
+      "category": "themes"
+    },
+    {
+      "id": "friendship",
+      "label": "Friendship",
+      "definition": "Friendship is the heart of the story.",
+      "category": "themes"
+    },
+    {
+      "id": "loneliness",
+      "label": "Loneliness",
+      "definition": "Characters struggle with isolation and loneliness.",
+      "category": "themes"
+    },
+    {
+      "id": "mental_health_and_trauma",
+      "label": "Mental health and trauma",
+      "definition": "Mental illness, trauma, PTSD or survivor's guilt are central.",
+      "category": "themes"
+    },
+    {
+      "id": "aging_and_mortality",
+      "label": "Aging and mortality",
+      "definition": "Growing old and facing death.",
+      "category": "themes"
+    },
+    {
+      "id": "midlife_crisis",
+      "label": "Midlife crisis",
+      "definition": "A middle-aged character questions their life.",
+      "category": "themes"
+    },
+    {
+      "id": "adulting",
+      "label": "Adulting",
+      "definition": "Young adults figuring out jobs, money and independence.",
+      "category": "themes"
+    },
+    {
+      "id": "starting_over",
+      "label": "Starting over",
+      "definition": "A character rebuilds their life, often by moving back to their hometown.",
+      "category": "themes"
+    },
+    {
+      "id": "redemption_and_forgiveness",
+      "label": "Redemption and forgiveness",
+      "definition": "A character tries to make up for past wrongs, or characters learn to forgive.",
+      "category": "themes"
+    },
+    {
+      "id": "justice",
+      "label": "Justice",
+      "definition": "Characters fight injustice or seek justice.",
+      "category": "themes"
+    },
+    {
+      "id": "corruption",
+      "label": "Corruption",
+      "definition": "Corrupt police, politicians or institutions.",
+      "category": "themes"
+    },
+    {
+      "id": "politics",
+      "label": "Politics",
+      "definition": "Government, elections and political power.",
+      "category": "themes"
+    },
+    {
+      "id": "colonialism",
+      "label": "Colonialism",
+      "definition": "Colonial rule and its aftermath.",
+      "category": "themes"
+    },
+    {
+      "id": "racial_injustice",
+      "label": "Racial injustice",
+      "definition": "Racism and the fight for racial equality as a subject.",
+      "category": "themes"
+    },
+    {
+      "id": "feminism",
+      "label": "Feminism",
+      "definition": "Women's rights, sexism and gender equality.",
+      "category": "themes"
+    },
+    {
+      "id": "lgbtq",
+      "label": "LGBTQ+",
+      "definition": "LGBTQ+ characters, relationships or experiences are central.",
+      "category": "themes"
+    },
+    {
+      "id": "disability",
+      "label": "Disability",
+      "definition": "Disability or neurodivergence is central to a main character's story.",
+      "category": "themes"
+    },
+    {
+      "id": "indigenous_peoples",
+      "label": "Indigenous peoples",
+      "definition": "Indigenous characters, communities or histories.",
+      "category": "themes"
+    },
+    {
+      "id": "nature_and_environment",
+      "label": "Nature and environment",
+      "definition": "Animals, the natural world, conservation or climate change as a subject.",
+      "category": "themes"
+    },
+    {
+      "id": "science_and_discovery",
+      "label": "Science and discovery",
+      "definition": "Science, invention and discovery as a subject.",
+      "category": "themes"
+    },
+    {
+      "id": "technology_and_society",
+      "label": "Technology and society",
+      "definition": "How technology, social media or surveillance shapes people.",
+      "category": "themes"
+    },
+    {
+      "id": "media_and_propaganda",
+      "label": "Media and propaganda",
+      "definition": "News, propaganda and manipulation of public opinion.",
+      "category": "themes"
+    },
+    {
+      "id": "greed_and_ambition",
+      "label": "Greed and ambition",
+      "definition": "Money, greed or ruthless ambition drive and corrupt the characters.",
+      "category": "themes"
+    },
+    {
+      "id": "chasing_a_dream",
+      "label": "Chasing a dream",
+      "definition": "A character pursues a passion or dream against the odds.",
+      "category": "themes"
+    },
+    {
+      "id": "work_life_balance",
+      "label": "Work-life balance",
+      "definition": "Career pressures clash with personal life.",
+      "category": "themes"
+    },
+    {
+      "id": "academic_pressure",
+      "label": "Academic pressure",
+      "definition": "Exam stress and the pressure to get into top schools.",
+      "category": "themes"
+    },
+    {
+      "id": "tradition_and_expectations",
+      "label": "Tradition and expectations",
+      "definition": "Characters push against what family, society or older generations expect of them.",
+      "category": "themes"
+    },
+    {
+      "id": "honor_and_duty",
+      "label": "Honor and duty",
+      "definition": "Loyalty, honor and obligation drive the characters.",
+      "category": "themes"
+    },
+    {
+      "id": "moral_dilemmas",
+      "label": "Moral dilemmas",
+      "definition": "Characters face hard choices between right and wrong.",
+      "category": "themes"
+    },
+    {
+      "id": "meaning_of_life",
+      "label": "Meaning of life",
+      "definition": "Characters grapple with purpose and existence.",
+      "category": "themes"
+    },
+    {
+      "id": "fate_and_destiny",
+      "label": "Fate and destiny",
+      "definition": "Characters are bound by fate, or soulmates are destined to meet.",
+      "category": "themes"
+    },
+    {
+      "id": "toxic_relationships",
+      "label": "Toxic relationships",
+      "definition": "Manipulative or unhealthy relationships are central.",
+      "category": "themes"
+    },
+    {
+      "id": "obsession",
+      "label": "Obsession",
+      "definition": "A character becomes dangerously obsessed with someone or something.",
+      "category": "themes"
+    },
+    {
+      "id": "self_discovery",
+      "label": "Self-discovery",
+      "definition": "A character figures out who they are and learns to accept themselves.",
+      "category": "themes"
+    },
+    {
+      "id": "anti_war",
+      "label": "Anti-war",
+      "definition": "Shows the futility and human cost of war.",
+      "category": "themes"
+    },
+    {
+      "id": "feel_good",
+      "label": "Feel-good",
+      "definition": "Leaves you happy and uplifted.",
+      "category": "emotional register"
+    },
+    {
+      "id": "cozy",
+      "label": "Cozy",
+      "definition": "Gentle, kind-hearted, low-stakes and soothing to watch.",
+      "category": "emotional register"
+    },
+    {
+      "id": "lighthearted",
+      "label": "Lighthearted",
+      "definition": "Breezy and easy, nothing too heavy.",
+      "category": "emotional register"
+    },
+    {
+      "id": "whimsical",
+      "label": "Whimsical",
+      "definition": "Playful, quirky and magical in tone.",
+      "category": "emotional register"
+    },
+    {
+      "id": "silly",
+      "label": "Silly",
+      "definition": "Goofy, over-the-top humor.",
+      "category": "emotional register"
+    },
+    {
+      "id": "popcorn_entertainment",
+      "label": "Popcorn entertainment",
+      "definition": "Big, fun, high-energy, crowd-pleasing entertainment.",
+      "category": "emotional register"
+    },
+    {
+      "id": "inspiring",
+      "label": "Inspiring",
+      "definition": "Characters overcome adversity in a way that motivates you.",
+      "category": "emotional register"
+    },
+    {
+      "id": "nostalgic",
+      "label": "Nostalgic",
+      "definition": "Evokes longing for the past or for childhood.",
+      "category": "emotional register"
+    },
+    {
+      "id": "tearjerker",
+      "label": "Tearjerker",
+      "definition": "Made to move you to tears.",
+      "category": "emotional register"
+    },
+    {
+      "id": "melancholic",
+      "label": "Melancholic",
+      "definition": "Quietly sad and wistful.",
+      "category": "emotional register"
+    },
+    {
+      "id": "angst",
+      "label": "Angst",
+      "definition": "Emotional pain, heartbreak and longing between characters.",
+      "category": "emotional register"
+    },
+    {
+      "id": "bleak",
+      "label": "Bleak",
+      "definition": "Dark, grim and hard to watch, with little hope.",
+      "category": "emotional register"
+    },
+    {
+      "id": "gritty",
+      "label": "Gritty",
+      "definition": "Raw and realistic, with a rough edge.",
+      "category": "emotional register"
+    },
+    {
+      "id": "tense",
+      "label": "Tense",
+      "definition": "Keeps you on the edge of your seat.",
+      "category": "emotional register"
+    },
+    {
+      "id": "scary",
+      "label": "Scary",
+      "definition": "Genuinely frightening.",
+      "category": "emotional register"
+    },
+    {
+      "id": "creepy",
+      "label": "Creepy",
+      "definition": "Eerie, unsettling dread rather than outright fright.",
+      "category": "emotional register"
+    },
+    {
+      "id": "disturbing",
+      "label": "Disturbing",
+      "definition": "Deeply upsetting or messed up.",
+      "category": "emotional register"
+    },
+    {
+      "id": "dark_humor",
+      "label": "Dark humor",
+      "definition": "Finds comedy in death, cruelty or taboo.",
+      "category": "emotional register"
+    },
+    {
+      "id": "cringe_comedy",
+      "label": "Cringe comedy",
+      "definition": "Humor from awkward, embarrassing situations.",
+      "category": "emotional register"
+    },
+    {
+      "id": "thought_provoking",
+      "label": "Thought-provoking",
+      "definition": "Leaves you thinking about big ideas.",
+      "category": "emotional register"
+    },
+    {
+      "id": "epic",
+      "label": "Epic",
+      "definition": "Grand in scale and ambition.",
+      "category": "emotional register"
+    },
+    {
+      "id": "swoon_worthy",
+      "label": "Swoon-worthy",
+      "definition": "Romantic moments built to give you butterflies.",
+      "category": "emotional register"
+    },
+    {
+      "id": "mind_bending",
+      "label": "Mind-bending",
+      "definition": "Plays with reality, perception or logic so that you have to piece it together.",
+      "category": "structure and style"
+    },
+    {
+      "id": "psychological",
+      "label": "Psychological",
+      "definition": "Focuses on characters' minds, perceptions and manipulation.",
+      "category": "structure and style"
+    },
+    {
+      "id": "nonlinear",
+      "label": "Nonlinear",
+      "definition": "The story jumps around in time, including parallel storylines set in different eras.",
+      "category": "structure and style"
+    },
+    {
+      "id": "multiple_perspectives",
+      "label": "Multiple perspectives",
+      "definition": "The same events are shown from different characters' points of view.",
+      "category": "structure and style"
+    },
+    {
+      "id": "interconnected_stories",
+      "label": "Interconnected stories",
+      "definition": "Separate storylines that intertwine.",
+      "category": "structure and style"
+    },
+    {
+      "id": "anthology",
+      "label": "Anthology",
+      "definition": "Separate self-contained stories under one title.",
+      "category": "structure and style"
+    },
+    {
+      "id": "episodic",
+      "label": "Episodic",
+      "definition": "Mostly self-contained episodes you can watch in any order.",
+      "category": "structure and style"
+    },
+    {
+      "id": "case_of_the_week",
+      "label": "Case of the week",
+      "definition": "Each episode solves a new case within an ongoing series.",
+      "category": "structure and style"
+    },
+    {
+      "id": "limited_series",
+      "label": "Limited series",
+      "definition": "A complete story told in one season with no planned continuation.",
+      "category": "structure and style"
+    },
+    {
+      "id": "sitcom",
+      "label": "Sitcom",
+      "definition": "A situation comedy built around recurring characters and settings.",
+      "category": "structure and style"
+    },
+    {
+      "id": "sketch_comedy",
+      "label": "Sketch comedy",
+      "definition": "Series of short comic sketches.",
+      "category": "structure and style"
+    },
+    {
+      "id": "slow_burn",
+      "label": "Slow burn",
+      "definition": "Builds tension or romance gradually.",
+      "category": "structure and style"
+    },
+    {
+      "id": "fast_paced",
+      "label": "Fast-paced",
+      "definition": "Moves quickly with little downtime.",
+      "category": "structure and style"
+    },
+    {
+      "id": "real_time",
+      "label": "Real time",
+      "definition": "Events unfold in real time.",
+      "category": "structure and style"
+    },
+    {
+      "id": "single_location",
+      "label": "Single location",
+      "definition": "Takes place almost entirely in one place.",
+      "category": "structure and style"
+    },
+    {
+      "id": "mockumentary",
+      "label": "Mockumentary",
+      "definition": "Fiction filmed in the style of a documentary.",
+      "category": "structure and style"
+    },
+    {
+      "id": "found_footage",
+      "label": "Found footage",
+      "definition": "Presented as footage recorded by the characters, or told through their phone and computer screens.",
+      "category": "structure and style"
+    },
+    {
+      "id": "breaking_the_fourth_wall",
+      "label": "Breaking the fourth wall",
+      "definition": "Characters speak directly to the audience.",
+      "category": "structure and style"
+    },
+    {
+      "id": "musical_numbers",
+      "label": "Musical numbers",
+      "definition": "Includes song-and-dance sequences, as in many Bollywood films.",
+      "category": "structure and style"
+    },
+    {
+      "id": "satire",
+      "label": "Satire",
+      "definition": "Mocks people, institutions or society to make a point.",
+      "category": "structure and style"
+    },
+    {
+      "id": "parody",
+      "label": "Parody",
+      "definition": "Spoofs a specific genre or work.",
+      "category": "structure and style"
+    },
+    {
+      "id": "social_commentary",
+      "label": "Social commentary",
+      "definition": "Uses its story, sometimes as an allegory, to critique society.",
+      "category": "structure and style"
+    },
+    {
+      "id": "noir",
+      "label": "Noir",
+      "definition": "Moody crime with cynical characters, shadowy morality and fatalism.",
+      "category": "structure and style"
+    },
+    {
+      "id": "gothic",
+      "label": "Gothic",
+      "definition": "Dark, romantic atmosphere with decaying mansions and secrets.",
+      "category": "structure and style"
+    },
+    {
+      "id": "melodrama",
+      "label": "Melodrama",
+      "definition": "Heightened emotion, dramatic reversals and big confrontations.",
+      "category": "structure and style"
+    },
+    {
+      "id": "slice_of_life",
+      "label": "Slice of life",
+      "definition": "Everyday life with little plot.",
+      "category": "structure and style"
+    },
+    {
+      "id": "character_study",
+      "label": "Character study",
+      "definition": "Focused on the inner life of one character.",
+      "category": "structure and style"
+    },
+    {
+      "id": "genre_bending",
+      "label": "Genre-bending",
+      "definition": "Mixes several genres in unexpected ways.",
+      "category": "structure and style"
+    },
+    {
+      "id": "absurdist",
+      "label": "Absurdist",
+      "definition": "Surreal, illogical or bizarre in style.",
+      "category": "structure and style"
+    },
+    {
+      "id": "campy",
+      "label": "Campy",
+      "definition": "Deliberately or entertainingly over-the-top.",
+      "category": "structure and style"
+    },
+    {
+      "id": "arthouse",
+      "label": "Arthouse",
+      "definition": "Artistic, experimental filmmaking, often from the festival circuit.",
+      "category": "structure and style"
+    },
+    {
+      "id": "date_night",
+      "label": "Date night",
+      "definition": "Works well for a couple to watch together.",
+      "category": "viewing context"
+    },
+    {
+      "id": "good_with_friends",
+      "label": "Good with friends",
+      "definition": "Fun to watch and react to as a group.",
+      "category": "viewing context"
+    },
+    {
+      "id": "background_watching",
+      "label": "Background watching",
+      "definition": "Easy to follow while doing something else.",
+      "category": "viewing context"
+    },
+    {
+      "id": "needs_full_attention",
+      "label": "Needs full attention",
+      "definition": "Complex enough that you need to focus.",
+      "category": "viewing context"
+    },
+    {
+      "id": "bingeable",
+      "label": "Bingeable",
+      "definition": "One continuous story across episodes, with hooks that make you want the next one.",
+      "category": "viewing context"
+    },
+    {
+      "id": "christmas_watch",
+      "label": "Christmas watch",
+      "definition": "Set at or centered on Christmas or the holiday season.",
+      "category": "viewing context"
+    },
+    {
+      "id": "halloween_watch",
+      "label": "Halloween watch",
+      "definition": "Spooky fun suited to Halloween.",
+      "category": "viewing context"
+    },
+    {
+      "id": "major_character_dies",
+      "label": "Major character dies",
+      "definition": "The protagonist, their love interest or another major character dies.",
+      "category": "spoilers"
+    },
+    {
+      "id": "villain_wins",
+      "label": "Villain wins",
+      "definition": "The antagonist succeeds by the end.",
+      "category": "spoilers"
+    },
+    {
+      "id": "unreliable_narrator",
+      "label": "Unreliable narrator",
+      "definition": "The story is told by a narrator whose account turns out to be misleading.",
+      "category": "spoilers"
+    },
+    {
+      "id": "twist_ending",
+      "label": "Twist ending",
+      "definition": "The ending reveals something that changes your understanding of the story.",
+      "category": "spoilers"
+    }
+  ]
+}

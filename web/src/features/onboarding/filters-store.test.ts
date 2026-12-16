@@ -8,7 +8,7 @@ import {
 
 beforeEach(() => {
   sessionStorage.clear()
-  useFiltersStore.setState(DEFAULT_FILTERS)
+  useFiltersStore.setState({ ...DEFAULT_FILTERS, touched: false })
 })
 
 describe('useFiltersStore', () => {
@@ -32,6 +32,14 @@ describe('useFiltersStore', () => {
     })
   })
 
+  it('remembers that this session has written answers, until they are cleared', () => {
+    expect(useFiltersStore.getState().touched).toBe(false)
+    useFiltersStore.getState().setFilters({ kind: 'tv' })
+    expect(useFiltersStore.getState().touched).toBe(true)
+    useFiltersStore.getState().clearFilters()
+    expect(useFiltersStore.getState().touched).toBe(false)
+  })
+
   it('clearFilters goes back to the defaults', () => {
     useFiltersStore.getState().setFilters({ minRating: '7', viewers: ['kids'] })
     useFiltersStore.getState().clearFilters()
@@ -42,7 +50,7 @@ describe('useFiltersStore', () => {
     useFiltersStore.getState().setFilters({ minVotes: '10000' })
     const saved = JSON.parse(sessionStorage.getItem(FILTERS_STORAGE_KEY)!)
     expect(Object.keys(saved.state).sort()).toEqual(
-      Object.keys(DEFAULT_FILTERS).sort(),
+      [...Object.keys(DEFAULT_FILTERS), 'touched'].sort(),
     )
     expect(saved.state.minVotes).toBe('10000')
   })

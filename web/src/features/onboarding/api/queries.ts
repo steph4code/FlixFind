@@ -2,19 +2,21 @@ import {
   getAccountOptions,
   getCountriesOptions,
   getFilterOptionsOptions,
+  getMyFiltersOptions,
   getMyServicesOptions,
   getStreamingServicesOptions,
   getTagsOptions,
 } from '@/lib/api/generated/@tanstack/react-query.gen'
 
-const MOOD_TAG_TYPE = 'mood'
+/** Moods are the tags in the "emotional register" category. */
+const MOOD_TAG_CATEGORY = 'emotional_register'
 
 // Reference lists change rarely; avoid refetching on every mount.
 const LONG_STALE_TIME = 10 * 60 * 1000
 
 /** The active mood tags, in the order the API says to show them. */
 export const moodsQueryOptions = () => ({
-  ...getTagsOptions({ query: { type: MOOD_TAG_TYPE } }),
+  ...getTagsOptions({ query: { category: MOOD_TAG_CATEGORY } }),
   staleTime: LONG_STALE_TIME,
 })
 
@@ -42,3 +44,6 @@ export const filterOptionsQueryOptions = () => ({
   ...getFilterOptionsOptions(),
   staleTime: LONG_STALE_TIME,
 })
+
+/** The signed-in person's saved default filters: lowest rating, fewest votes and warnings to leave out. */
+export const myFiltersQueryOptions = () => getMyFiltersOptions()

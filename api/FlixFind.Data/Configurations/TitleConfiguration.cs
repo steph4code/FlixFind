@@ -65,5 +65,25 @@ public sealed class TitleConfiguration : IEntityTypeConfiguration<Title>
             .HasForeignKey(x => x.OriginalLanguage)
             .HasConstraintName("fk_title_original_language")
             .OnDelete(DeleteBehavior.Restrict);
+
+        // Classification lookups: nullable until the title is classified. Each is filtered on, so each is indexed.
+        MapLookup<Format>(b, nameof(Title.FormatId), "format_id", "format");
+        MapLookup<Audience>(b, nameof(Title.AudienceId), "audience_id", "audience");
+        MapLookup<BasedOn>(b, nameof(Title.BasedOnId), "based_on_id", "based_on");
+        MapLookup<ProtagonistAge>(b, nameof(Title.ProtagonistAgeId), "protagonist_age_id", "protagonist_age");
+        MapLookup<Ending>(b, nameof(Title.EndingId), "ending_id", "ending");
+        MapLookup<TimePeriod>(b, nameof(Title.TimePeriodId), "time_period_id", "time_period");
+    }
+
+    private static void MapLookup<TLookup>(
+        EntityTypeBuilder<Title> b, string key, string column, string name)
+        where TLookup : LookupEntry
+    {
+        b.Property(key).HasColumnName(column);
+        b.HasIndex(key).HasDatabaseName($"ix_title_{name}");
+        b.HasOne<TLookup>().WithMany()
+            .HasForeignKey(key)
+            .HasConstraintName($"fk_title_{name}")
+            .OnDelete(DeleteBehavior.Restrict);
     }
 }

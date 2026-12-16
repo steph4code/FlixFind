@@ -8,10 +8,11 @@ public sealed class Tag
 {
     public short TagId { get; set; }
 
-    /// <summary>Stable code such as "mind-bending". Clients key translations and saved choices on it.</summary>
+    /// <summary>Stable code such as "mind_bending". Clients key translations and saved choices on it.</summary>
     public required string Slug { get; set; }
 
-    public required TagType TagType { get; set; }
+    /// <summary>The group this tag belongs to (tag_category). Groups tags in pickers and in the LLM prompt.</summary>
+    public short TagCategoryId { get; set; }
 
     /// <summary>English display name. Clients may override it with their own translation of the slug.</summary>
     public required string Label { get; set; }
@@ -19,7 +20,7 @@ public sealed class Tag
     /// <summary>English guidance fed to the LLM so tags are applied consistently. Never sent to clients.</summary>
     public required string Description { get; set; }
 
-    /// <summary>Lower comes first within a tag type.</summary>
+    /// <summary>Lower comes first within a category.</summary>
     public short SortOrder { get; set; }
 
     /// <summary>False retires the tag: hidden from pickers, kept so existing references still resolve.</summary>

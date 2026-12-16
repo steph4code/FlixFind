@@ -36,6 +36,15 @@ public sealed class Title
     public decimal? ImdbRating { get; set; }
     public int? ImdbVotes { get; set; }
     public bool IsActive { get; set; } = true;
+
+    // Classification from the LLM. Null until the title has been classified.
+    public short? FormatId { get; set; }
+    public short? AudienceId { get; set; }
+    public short? BasedOnId { get; set; }
+    public short? ProtagonistAgeId { get; set; }
+    public short? EndingId { get; set; }
+    public short? TimePeriodId { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 

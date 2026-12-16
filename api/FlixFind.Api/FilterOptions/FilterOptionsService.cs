@@ -1,12 +1,10 @@
-using FlixFind.Api.Tags;
 using FlixFind.Data;
-using FlixFind.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 
 namespace FlixFind.Api.FilterOptions;
 
 /// <summary>
-/// The choices on the "Your filters" form. Content warnings are tags, so editors can change them in the
+/// The choices on the "Your filters" form. Content warnings are rows in catalog.content_warning, so editors can change them in the
 /// database; the thresholds and age bands are product choices kept together here. Knows nothing about HTTP.
 /// </summary>
 public sealed class FilterOptionsService(FlixFindDbContext db)
@@ -21,19 +19,15 @@ public sealed class FilterOptionsService(FlixFindDbContext db)
         new("16-plus", 16, null),
     ];
 
-    private static readonly int[] MinRatings = [6, 7, 8];
-    private static readonly int[] MinVotes = [1_000, 10_000, 100_000];
-    private static readonly int[] MinEpisodes = [6, 10, 20];
-
     public async Task<FilterOptionsDto> GetAsync(CancellationToken ct)
     {
-        var warnings = await db.Tags.AsNoTracking()
-            .Where(t => t.IsActive && t.TagType == TagType.ContentWarning)
-            .OrderBy(t => t.SortOrder)
-            .ThenBy(t => t.TagId)
-            .Select(t => new TagDto(t.Slug, t.TagType, t.Label))
+        var warnings = await db.ContentWarnings.AsNoTracking()
+            .Where(w => w.IsActive)
+            .OrderBy(w => w.SortOrder)
+            .ThenBy(w => w.Id)
+            .Select(w => new ContentWarningDto(w.Slug, w.Label))
             .ToArrayAsync(ct);
 
-        return new FilterOptionsDto(AgeBands, MinRatings, MinVotes, MinEpisodes, warnings);
+        return new FilterOptionsDto(AgeBands, FilterLimits.MinRatings, FilterLimits.MinVotes, FilterLimits.MinEpisodes, warnings);
     }
 }

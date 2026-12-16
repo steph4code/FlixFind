@@ -6,7 +6,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { useMoods } from './use-moods'
 
 const tags = vi.hoisted(() => ({
-  current: [] as { slug: string; tagType: string; label: string }[],
+  current: [] as { slug: string; category: string; label: string }[],
 }))
 
 vi.mock('../api/queries', () => ({
@@ -25,8 +25,12 @@ function wrapper({ children }: { children: ReactNode }) {
 
 beforeEach(() => {
   tags.current = [
-    { slug: 'cozy', tagType: 'mood', label: 'Cozy' },
-    { slug: 'heartwarming', tagType: 'mood', label: 'Heartwarming' },
+    { slug: 'cozy', category: 'emotional_register', label: 'Cozy' },
+    {
+      slug: 'heartwarming',
+      category: 'emotional_register',
+      label: 'Heartwarming',
+    },
   ]
 })
 
@@ -49,7 +53,13 @@ describe('useMoods', () => {
       true,
       true,
     )
-    tags.current = [{ slug: 'only-translated', tagType: 'mood', label: 'Cozy' }]
+    tags.current = [
+      {
+        slug: 'only-translated',
+        category: 'emotional_register',
+        label: 'Cozy',
+      },
+    ]
     const { result } = renderHook(() => useMoods(), { wrapper })
     await waitFor(() => expect(result.current.data).toBeDefined())
     expect(result.current.data).toEqual([

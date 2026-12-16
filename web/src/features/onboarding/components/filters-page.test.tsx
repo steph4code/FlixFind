@@ -42,15 +42,20 @@ const OPTIONS = {
   contentWarnings: [
     {
       slug: 'sexual-violence',
-      tagType: 'contentWarning',
       label: 'Sexual violence',
     },
-    { slug: 'drug-use', tagType: 'contentWarning', label: 'Drug use' },
-    { slug: 'jump-scares', tagType: 'contentWarning', label: 'Jump scares' },
+    { slug: 'drug-use', label: 'Drug use' },
+    { slug: 'jump-scares', label: 'Jump scares' },
   ],
 }
 
+const NOTHING_SAVED = { minRating: null, minVotes: null, leaveOut: [] }
+
 let optionsStatus: number
+let saved: unknown
+let savedStatus: number
+let saveStatus: number
+let saveRequests: unknown[]
 
 function respond(body: unknown, status = 200) {
   return new Response(JSON.stringify(body), {
@@ -108,12 +113,25 @@ async function ready() {
 
 beforeEach(() => {
   sessionStorage.clear()
-  useFiltersStore.setState(DEFAULT_FILTERS)
+  useFiltersStore.setState({ ...DEFAULT_FILTERS, touched: false })
   optionsStatus = 200
-  network.handler = async (request) =>
-    new URL(request.url).pathname === '/api/filter-options'
-      ? respond(optionsStatus === 200 ? OPTIONS : {}, optionsStatus)
-      : respond({}, 404)
+  saved = NOTHING_SAVED
+  savedStatus = 200
+  saveStatus = 200
+  saveRequests = []
+  network.handler = async (request) => {
+    const { pathname } = new URL(request.url)
+    if (pathname === '/api/filter-options')
+      return respond(optionsStatus === 200 ? OPTIONS : {}, optionsStatus)
+    if (pathname === '/api/account/filters' && request.method === 'GET')
+      return respond(savedStatus === 200 ? saved : {}, savedStatus)
+    if (pathname === '/api/account/filters' && request.method === 'PUT') {
+      const body = await request.json()
+      saveRequests.push(body)
+      return respond(saveStatus === 200 ? body : {}, saveStatus)
+    }
+    return respond({}, 404)
+  }
 })
 
 describe('FiltersPage', () => {
@@ -265,6 +283,9 @@ describe('FiltersPage', () => {
     await userEvent.click(button('Continue'))
 
     await screen.findByText('Home page')
+    expect(saveRequests).toEqual([
+      { minRating: 7, minVotes: 1000, leaveOut: ['jump-scares'] },
+    ])
     expect(readFilters()).toEqual({
       kind: 'tv',
       viewers: ['kids'],
@@ -306,20 +327,117 @@ describe('FiltersPage', () => {
 
     await screen.findByText('Home page')
     expect(readFilters()).toEqual(DEFAULT_FILTERS)
+    expect(saveRequests).toEqual([])
   })
 
   it('starts from the answers kept earlier in the session', async () => {
     useFiltersStore.setState({
       ...DEFAULT_FILTERS,
+      touched: true,
       minRating: '8',
       leaveOut: ['drug-use'],
     })
+    saved = { minRating: 6, minVotes: 1000, leaveOut: ['jump-scares'] }
     renderPage()
     await ready()
 
+    // This session's answers win over what the account has saved.
     expect(radio('8.0+')).toHaveAttribute('aria-checked', 'true')
     expect(button('Drug use')).toHaveAttribute('aria-pressed', 'true')
+    expect(button('Jump scares')).toHaveAttribute('aria-pressed', 'false')
     expect(screen.getByText('1 left out')).toBeInTheDocument()
+  })
+
+  it('starts from the saved defaults when this session has no answers', async () => {
+    saved = {
+      minRating: 7,
+      minVotes: 10000,
+      leaveOut: ['sexual-violence', 'drug-use'],
+    }
+    renderPage()
+    await ready()
+
+    expect(radio('7.0+')).toHaveAttribute('aria-checked', 'true')
+    expect(radio('10K+')).toHaveAttribute('aria-checked', 'true')
+    expect(button('Sexual violence')).toHaveAttribute('aria-pressed', 'true')
+    expect(button('Drug use')).toHaveAttribute('aria-pressed', 'true')
+    expect(screen.getByText('2 left out')).toBeInTheDocument()
+    // What describes this evening is never taken from the account.
+    expect(radio('Either')).toHaveAttribute('aria-checked', 'true')
+    expect(button('With kids')).toHaveAttribute('aria-pressed', 'false')
+  })
+
+  it('treats a saved limit the filters no longer offer as no limit', async () => {
+    saved = { minRating: 9, minVotes: null, leaveOut: [] }
+    renderPage()
+    await ready()
+
+    for (const name of ['6.0+', '7.0+', '8.0+'])
+      expect(radio(name)).toHaveAttribute('aria-checked', 'false')
+  })
+
+  it('saves only what describes the person, and sends no limit as null', async () => {
+    renderPage()
+    await ready()
+
+    await userEvent.click(radio('TV shows'))
+    await userEvent.click(button('With a partner'))
+    await userEvent.click(radio('10+ eps'))
+    await userEvent.click(button('Drug use'))
+    await userEvent.click(button('Continue'))
+
+    await screen.findByText('Home page')
+    expect(saveRequests).toEqual([
+      { minRating: null, minVotes: null, leaveOut: ['drug-use'] },
+    ])
+  })
+
+  it('saves clearing everything, so a removed default stays removed', async () => {
+    saved = { minRating: 8, minVotes: 1000, leaveOut: ['drug-use'] }
+    renderPage()
+    await ready()
+
+    await userEvent.click(button('Drug use'))
+    // "Any" appears once per quality group; the first is the rating.
+    await userEvent.click(screen.getAllByRole('radio', { name: 'Any' })[0])
+    await userEvent.click(button('Continue'))
+
+    await screen.findByText('Home page')
+    expect(saveRequests[0]).toMatchObject({ minRating: null, leaveOut: [] })
+  })
+
+  it('stays on the page, keeps the answers and offers a retry when saving fails', async () => {
+    saveStatus = 500
+    renderPage()
+    await ready()
+
+    await userEvent.click(button('Drug use'))
+    await userEvent.click(button('Continue'))
+
+    expect(
+      await screen.findByText(
+        "We couldn't save your filters. Check your connection and try again.",
+      ),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Home page')).not.toBeInTheDocument()
+    expect(button('Drug use')).toHaveAttribute('aria-pressed', 'true')
+
+    saveStatus = 200
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await screen.findByText('Home page')
+    expect(saveRequests).toHaveLength(2)
+  })
+
+  it('offers a retry when the saved defaults fail to load', async () => {
+    savedStatus = 500
+    renderPage()
+    expect(
+      await screen.findByText("We couldn't load the filter choices."),
+    ).toBeInTheDocument()
+
+    savedStatus = 200
+    await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
+    await ready()
   })
 
   it('links back to step 2', async () => {

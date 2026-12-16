@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetAccountData, GetAccountErrors, GetAccountResponses, GetCountriesData, GetCountriesResponses, GetFilterOptionsData, GetFilterOptionsResponses, GetMyServicesData, GetMyServicesErrors, GetMyServicesResponses, GetStreamingServicesData, GetStreamingServicesErrors, GetStreamingServicesResponses, GetTagsData, GetTagsErrors, GetTagsResponses, SaveMyServicesData, SaveMyServicesErrors, SaveMyServicesResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses } from './types.gen';
+import type { GetAccountData, GetAccountErrors, GetAccountResponses, GetCountriesData, GetCountriesResponses, GetFilterOptionsData, GetFilterOptionsResponses, GetMyFiltersData, GetMyFiltersErrors, GetMyFiltersResponses, GetMyServicesData, GetMyServicesErrors, GetMyServicesResponses, GetStreamingServicesData, GetStreamingServicesErrors, GetStreamingServicesResponses, GetTagsData, GetTagsErrors, GetTagsResponses, SaveMyFiltersData, SaveMyFiltersErrors, SaveMyFiltersResponses, SaveMyServicesData, SaveMyServicesErrors, SaveMyServicesResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -21,7 +21,7 @@ export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends 
 /**
  * List active tags
  *
- * Returns active tags in display order, optionally limited to one type (mood, theme, setting, era, pace, contentWarning, format or reception).
+ * Returns active tags in display order, optionally limited to one category by slug (for example emotional_register, settings or themes).
  */
 export const getTags = <ThrowOnError extends boolean = false>(options?: Options<GetTagsData, ThrowOnError>): RequestResult<GetTagsResponses, GetTagsErrors, ThrowOnError> => (options?.client ?? client).get<GetTagsResponses, GetTagsErrors, ThrowOnError>({ url: '/api/tags', ...options });
 
@@ -91,6 +91,32 @@ export const getMyServices = <ThrowOnError extends boolean = false>(options?: Op
 export const saveMyServices = <ThrowOnError extends boolean = false>(options: Options<SaveMyServicesData, ThrowOnError>): RequestResult<SaveMyServicesResponses, SaveMyServicesErrors, ThrowOnError> => (options.client ?? client).put<SaveMyServicesResponses, SaveMyServicesErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/account/services',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get my default filters
+ *
+ * Returns the signed-in person's default lowest rating, fewest votes and content warnings to leave out. Null means no limit.
+ */
+export const getMyFilters = <ThrowOnError extends boolean = false>(options?: Options<GetMyFiltersData, ThrowOnError>): RequestResult<GetMyFiltersResponses, GetMyFiltersErrors, ThrowOnError> => (options?.client ?? client).get<GetMyFiltersResponses, GetMyFiltersErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/account/filters',
+    ...options
+});
+
+/**
+ * Save my default filters
+ *
+ * Replaces the person's default rating, votes and content warnings completely, so repeating a request changes nothing. The rating and votes must be ones the filter options offer, and every warning must be an active content warning. Leaves subtitles and home country alone.
+ */
+export const saveMyFilters = <ThrowOnError extends boolean = false>(options: Options<SaveMyFiltersData, ThrowOnError>): RequestResult<SaveMyFiltersResponses, SaveMyFiltersErrors, ThrowOnError> => (options.client ?? client).put<SaveMyFiltersResponses, SaveMyFiltersErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/account/filters',
     ...options,
     headers: {
         'Content-Type': 'application/json',
