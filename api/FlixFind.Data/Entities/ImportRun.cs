@@ -27,10 +27,66 @@ public sealed class ImportRun
     public long Errors { get; set; }
     public long Inserted { get; set; }
     public long Updated { get; set; }
+
+    /// <summary>Titles whose classification was collected and saved in this run.</summary>
+    public long Classified { get; set; }
+
+    /// <summary>Titles whose classification failed when collected in this run.</summary>
+    public long ClassificationFailed { get; set; }
+
+    /// <summary>Titles that got an embedding in this run.</summary>
+    public long Embedded { get; set; }
+
     public string? ErrorMessage { get; set; }
 
     /// <summary>One entry per IMDb file the run handled. Stored as a jsonb column.</summary>
     public List<ImportRunFile> Files { get; set; } = [];
+
+    /// <summary>One entry per classification batch this run submitted. Stored as a jsonb column.</summary>
+    public List<ClassificationBatch> ClassificationBatches { get; set; } = [];
+
+    /// <summary>One entry per title whose classification this run collected. Stored as a jsonb column.</summary>
+    public List<ClassificationResult> ClassificationResults { get; set; } = [];
+}
+
+/// <summary>A Message Batches API batch a run submitted. It is collected by a later run, because the process exits in between.</summary>
+public sealed class ClassificationBatch
+{
+    public static class Statuses
+    {
+        public const string Open = "open";
+        public const string Ended = "ended";
+    }
+
+    /// <summary>The Anthropic batch id.</summary>
+    public required string ExternalId { get; set; }
+
+    public required string Model { get; set; }
+    public long[] TitleIds { get; set; } = [];
+    public required string Status { get; set; }
+    public DateTimeOffset? EndedAt { get; set; }
+}
+
+/// <summary>What happened to one title when its classification was collected.</summary>
+public sealed class ClassificationResult
+{
+    public static class Statuses
+    {
+        public const string Succeeded = "succeeded";
+        public const string Failed = "failed";
+    }
+
+    public long TitleId { get; set; }
+    public required string Status { get; set; }
+    public required string Model { get; set; }
+    public string? Error { get; set; }
+    public string? RefusalCategory { get; set; }
+
+    /// <summary>Concepts the model wanted to tag but the vocabulary lacks.</summary>
+    public string[] MissingVocabulary { get; set; } = [];
+
+    /// <summary>Fields where the model hesitated between two values.</summary>
+    public string[] Uncertain { get; set; } = [];
 }
 
 /// <summary>What a run did with one IMDb dataset file.</summary>

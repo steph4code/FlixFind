@@ -29,8 +29,13 @@ CREATE TABLE catalog.import_run (
   errors        bigint NOT NULL,
   inserted      bigint NOT NULL,
   updated       bigint NOT NULL,
+  classified    bigint NOT NULL DEFAULT 0,         -- titles whose classification this run collected and saved
+  classification_failed bigint NOT NULL DEFAULT 0, -- titles whose classification failed when collected
+  embedded      bigint NOT NULL DEFAULT 0,         -- titles that got an embedding in this run
   error_message text,
   files         jsonb,                             -- [{"file":"title.ratings.tsv.gz","etag":"\"...\"","action":"loaded"|"skipped","rows":1737257}, ...]
+  classification_batches jsonb,                    -- batches this run submitted, collected by a later run: [{"externalId":"msgbatch_...","model":"claude-sonnet-5-5","titleIds":[1,2],"status":"open"|"ended","endedAt":"2026-12-17T01:02:03+00:00"|null}, ...]
+  classification_results jsonb,                    -- one per title collected in this run: [{"titleId":1,"status":"succeeded"|"failed","model":"...","error":null,"refusalCategory":null,"missingVocabulary":["..."],"uncertain":["..."]}, ...]
   CONSTRAINT ck_import_run_status CHECK (status IN ('running','succeeded','failed'))
 );
 CREATE INDEX ix_import_run_started_at ON catalog.import_run (started_at);
@@ -158,6 +163,7 @@ CREATE TABLE catalog.content_warning (                   -- several per title, s
   slug       text NOT NULL,             -- the vocabulary id the LLM returns ('sci_fi', '1980s')
   label      text NOT NULL,
   description text NOT NULL,            -- LLM guidance, never sent to clients
+  does_not_count text,                  -- what does not count as this warning; LLM guidance, never sent to clients
   sort_order smallint NOT NULL DEFAULT 0,
   is_active  boolean NOT NULL DEFAULT true,   -- false retires it; references keep resolving
   CONSTRAINT uq_content_warning_slug UNIQUE (slug)
@@ -311,7 +317,8 @@ CREATE TABLE account.user_service (
 CREATE INDEX ix_user_service_service ON account.user_service (service_id);   -- alert fan-out
 
 -- Content warnings the person leaves out by default. A run starts from these and can adjust them.
--- Sensitive: never log or send to monitoring. Warnings retire (is_active = false), they are not deleted.
+-- Sensitive: never log or send to monitoring. Warnings retire (is_active = false), they are not deleted
+-- (except once, in the SyncVocabulary migration, which moved the choices it could to the new warnings first).
 CREATE TABLE account.user_default_exclusion (
   user_id            integer  NOT NULL,
   content_warning_id smallint NOT NULL,

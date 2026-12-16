@@ -202,6 +202,97 @@ public sealed class ImportRunTests(PostgresFixture db) : IAsyncLifetime
         Assert.Equal((7, 2, 1, 5), (saved.Matched, saved.NotFound, saved.Errors, saved.Inserted));
     }
 
+    private sealed class ClassificationStep(DateTimeOffset endedAt) : IImportStep
+    {
+        public string Name => "Classifies";
+
+        public Task ExecuteAsync(ImportContext ctx, CancellationToken ct)
+        {
+            ctx.ClassificationBatches.Add(new ClassificationBatch
+            {
+                ExternalId = "msgbatch_open",
+                Model = "claude-sonnet-5-5",
+                TitleIds = [11, 12, 13],
+                Status = ClassificationBatch.Statuses.Open,
+            });
+            ctx.ClassificationBatches.Add(new ClassificationBatch
+            {
+                ExternalId = "msgbatch_ended",
+                Model = "claude-sonnet-5-5",
+                TitleIds = [21],
+                Status = ClassificationBatch.Statuses.Ended,
+                EndedAt = endedAt,
+            });
+            ctx.ClassificationResults.Add(new ClassificationResult
+            {
+                TitleId = 21,
+                Status = ClassificationResult.Statuses.Succeeded,
+                Model = "claude-sonnet-5-5",
+                MissingVocabulary = ["heist crews", "k-pop idols"],
+                Uncertain = ["ending: chose sad over bittersweet"],
+            });
+            ctx.ClassificationResults.Add(new ClassificationResult
+            {
+                TitleId = 22,
+                Status = ClassificationResult.Statuses.Failed,
+                Model = "claude-sonnet-5-5",
+                Error = "Model refused.",
+                RefusalCategory = "cyber",
+            });
+            ctx.Stats.Classified = 1;
+            ctx.Stats.ClassificationFailed = 1;
+            ctx.Stats.Embedded = 1;
+            return Task.CompletedTask;
+        }
+    }
+
+    [Fact]
+    public async Task A_run_records_its_classification_batches_results_and_counters()
+    {
+        var endedAt = new DateTimeOffset(2026, 12, 17, 1, 2, 3, TimeSpan.Zero);
+        var run = NewRun();
+
+        await Build(new FakeDownloader(), new ClassificationStep(endedAt)).RunAsync(run, default);
+
+        var saved = await ReadRunAsync(run.RunId);
+        Assert.Equal((1, 1, 1), (saved.Classified, saved.ClassificationFailed, saved.Embedded));
+
+        Assert.Equal(2, saved.ClassificationBatches.Count);
+        var open = saved.ClassificationBatches.Single(b => b.ExternalId == "msgbatch_open");
+        Assert.Equal("claude-sonnet-5-5", open.Model);
+        Assert.Equal([11L, 12L, 13L], open.TitleIds);
+        Assert.Equal(ClassificationBatch.Statuses.Open, open.Status);
+        Assert.Null(open.EndedAt);
+        var ended = saved.ClassificationBatches.Single(b => b.ExternalId == "msgbatch_ended");
+        Assert.Equal(ClassificationBatch.Statuses.Ended, ended.Status);
+        Assert.Equal(endedAt, ended.EndedAt);
+
+        Assert.Equal(2, saved.ClassificationResults.Count);
+        var ok = saved.ClassificationResults.Single(r => r.TitleId == 21);
+        Assert.Equal(ClassificationResult.Statuses.Succeeded, ok.Status);
+        Assert.Equal(["heist crews", "k-pop idols"], ok.MissingVocabulary);
+        Assert.Equal(["ending: chose sad over bittersweet"], ok.Uncertain);
+        Assert.Null(ok.Error);
+        var failed = saved.ClassificationResults.Single(r => r.TitleId == 22);
+        Assert.Equal(ClassificationResult.Statuses.Failed, failed.Status);
+        Assert.Equal("Model refused.", failed.Error);
+        Assert.Equal("cyber", failed.RefusalCategory);
+        Assert.Empty(failed.MissingVocabulary);
+    }
+
+    [Fact]
+    public async Task A_run_with_no_classification_has_empty_lists_and_zero_counters()
+    {
+        var run = NewRun();
+
+        await Build(new FakeDownloader()).RunAsync(run, default);
+
+        var saved = await ReadRunAsync(run.RunId);
+        Assert.Empty(saved.ClassificationBatches);
+        Assert.Empty(saved.ClassificationResults);
+        Assert.Equal((0, 0, 0), (saved.Classified, saved.ClassificationFailed, saved.Embedded));
+    }
+
     [Fact]
     public async Task A_failed_run_records_the_error_and_its_files_still_count_for_the_next_run()
     {

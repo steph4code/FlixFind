@@ -9,7 +9,7 @@ namespace FlixFind.Api.Tests;
 [Collection(PostgresCollection.Name)]
 public sealed class FilterOptionsEndpointTests(PostgresFixture db) : IAsyncLifetime
 {
-    // The migration seeds the content warnings (ids 1-36). Tests add their own from 10000 up and remove them after.
+    // The migration seeds the content warnings (ids 1-5, 15, 36 and 37). Tests add their own from 10000 up and remove them after.
     public Task InitializeAsync() => Cleanup();
     public Task DisposeAsync() => Cleanup();
 
@@ -49,8 +49,8 @@ public sealed class FilterOptionsEndpointTests(PostgresFixture db) : IAsyncLifet
     {
         var warnings = (await GetAsync()).ContentWarnings;
 
-        Assert.Equal(36, warnings.Length);
-        Assert.Equal(["sexual_violence", "child_abuse", "graphic_violence"], warnings.Select(w => w.Slug).Take(3));
+        Assert.Equal(8, warnings.Length);
+        Assert.Equal(["sexual_violence", "vomit", "animal_harm"], warnings.Select(w => w.Slug).Take(3));
     }
 
     [Fact]
@@ -74,6 +74,6 @@ public sealed class FilterOptionsEndpointTests(PostgresFixture db) : IAsyncLifet
 
         var slugs = (await GetAsync()).ContentWarnings.Select(w => w.Slug).ToArray();
 
-        Assert.Equal(["sexual_violence", "a-new-warning", "child_abuse"], slugs.Take(3));
+        Assert.Equal(["sexual_violence", "a-new-warning", "vomit"], slugs.Take(3));
     }
 }

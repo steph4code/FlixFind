@@ -19,6 +19,9 @@ public sealed class ImportStats
     public long Inserted { get; set; }
     public long Updated { get; set; }
     public long Deactivated { get; set; }
+    public long Classified { get; set; }
+    public long ClassificationFailed { get; set; }
+    public long Embedded { get; set; }
 
     public string Describe()
     {
@@ -47,6 +50,12 @@ public sealed class ImportStats
         {
             sb.AppendLine(
                 $"  matched {Matched:N0}, not found {NotFound:N0}, errors {Errors:N0}, inserted {Inserted:N0}, updated {Updated:N0}, deactivated {Deactivated:N0}");
+        }
+
+        if (Classified + ClassificationFailed + Embedded > 0)
+        {
+            sb.AppendLine(
+                $"  classified {Classified:N0}, classification failed {ClassificationFailed:N0}, embedded {Embedded:N0}");
         }
 
         return sb.ToString().TrimEnd();

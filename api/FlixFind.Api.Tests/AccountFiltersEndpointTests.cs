@@ -65,25 +65,25 @@ public sealed class AccountFiltersEndpointTests(PostgresFixture db) : IAsyncLife
     [Fact]
     public async Task Save_returns_what_was_saved_and_reading_it_back_matches()
     {
-        var saved = await SaveOkAsync("test-filters", new SaveFiltersRequest(7, 10_000, ["graphic_violence", "sexual_violence"]));
+        var saved = await SaveOkAsync("test-filters", new SaveFiltersRequest(7, 10_000, ["graphic_violence_or_gore", "sexual_violence"]));
 
         // Warnings come back in display order, not the order they were sent.
         Assert.Equal(7, saved.MinRating);
         Assert.Equal(10_000, saved.MinVotes);
-        Assert.Equal(["sexual_violence", "graphic_violence"], saved.LeaveOut);
+        Assert.Equal(["sexual_violence", "graphic_violence_or_gore"], saved.LeaveOut);
         Assert.Equal(saved, await GetAsync("test-filters"), new MyFiltersComparer());
     }
 
     [Fact]
     public async Task Saving_again_replaces_everything()
     {
-        await SaveOkAsync("test-filters-replace", new SaveFiltersRequest(8, 100_000, ["child_abuse", "graphic_violence"]));
+        await SaveOkAsync("test-filters-replace", new SaveFiltersRequest(8, 100_000, ["child_abuse", "graphic_violence_or_gore"]));
 
-        var saved = await SaveOkAsync("test-filters-replace", new SaveFiltersRequest(null, null, ["graphic_violence"]));
+        var saved = await SaveOkAsync("test-filters-replace", new SaveFiltersRequest(null, null, ["graphic_violence_or_gore"]));
 
         Assert.Null(saved.MinRating);
         Assert.Null(saved.MinVotes);
-        Assert.Equal(["graphic_violence"], saved.LeaveOut);
+        Assert.Equal(["graphic_violence_or_gore"], saved.LeaveOut);
         Assert.Equal(1, await ExclusionCount("test-filters-replace"));
     }
 
@@ -101,7 +101,7 @@ public sealed class AccountFiltersEndpointTests(PostgresFixture db) : IAsyncLife
     [Fact]
     public async Task Saving_the_same_thing_twice_changes_nothing()
     {
-        var request = new SaveFiltersRequest(7, 1_000, ["child_abuse", "graphic_violence", "child_abuse"]);
+        var request = new SaveFiltersRequest(7, 1_000, ["child_abuse", "graphic_violence_or_gore", "child_abuse"]);
         var first = await SaveOkAsync("test-filters-idem", request);
 
         var second = await SaveOkAsync("test-filters-idem", request);
@@ -122,7 +122,7 @@ public sealed class AccountFiltersEndpointTests(PostgresFixture db) : IAsyncLife
     public async Task Concurrent_saves_for_one_person_all_succeed()
     {
         var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ =>
-            SaveAsync("test-filters-race", new SaveFiltersRequest(7, 1_000, ["child_abuse", "graphic_violence"]))));
+            SaveAsync("test-filters-race", new SaveFiltersRequest(7, 1_000, ["child_abuse", "graphic_violence_or_gore"]))));
 
         Assert.All(results, r => Assert.IsType<Ok<MyFiltersDto>>(r.Result));
         Assert.Equal(2, await ExclusionCount("test-filters-race"));
@@ -218,7 +218,7 @@ public sealed class AccountFiltersEndpointTests(PostgresFixture db) : IAsyncLife
     [Fact]
     public async Task Deleting_the_person_deletes_their_exclusions()
     {
-        await SaveOkAsync("test-filters-gone", new SaveFiltersRequest(null, null, ["child_abuse", "graphic_violence"]));
+        await SaveOkAsync("test-filters-gone", new SaveFiltersRequest(null, null, ["child_abuse", "graphic_violence_or_gore"]));
 
         await db.ExecAsync("""DELETE FROM account."user" WHERE cognito_sub = 'test-filters-gone'""");
 

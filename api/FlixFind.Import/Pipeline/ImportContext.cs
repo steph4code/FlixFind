@@ -15,5 +15,11 @@ public sealed class ImportContext
     /// <summary>The IMDb files this run handled, filled in by the download step and saved on the run's audit row.</summary>
     public List<ImportRunFile> Files { get; } = [];
 
+    /// <summary>Classification batches this run submitted, saved on the run's audit row so a later run can collect them.</summary>
+    public List<ClassificationBatch> ClassificationBatches { get; } = [];
+
+    /// <summary>Per-title outcomes of the classifications this run collected, saved on the run's audit row.</summary>
+    public List<ClassificationResult> ClassificationResults { get; } = [];
+
     public ImportStats Stats { get; } = new();
 }

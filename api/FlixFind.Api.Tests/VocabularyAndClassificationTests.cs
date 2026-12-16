@@ -31,9 +31,9 @@ public sealed class VocabularyAndClassificationTests(PostgresFixture db) : IAsyn
     [InlineData("ending", 6)]
     [InlineData("time_period", 21)]
     [InlineData("genre", 20)]
-    [InlineData("content_warning", 36)]
+    [InlineData("content_warning", 8)]
     [InlineData("tag_category", 8)]
-    [InlineData("tag", 271)]
+    [InlineData("tag", 276)]
     public async Task Vocabulary_is_seeded(string table, long expected) =>
         Assert.Equal(expected, await db.ScalarAsync<long>($"SELECT count(*) FROM catalog.{table}"));
 

@@ -23,6 +23,9 @@ public sealed class ImportRunConfiguration : IEntityTypeConfiguration<ImportRun>
         b.Property(x => x.Errors).HasColumnName("errors");
         b.Property(x => x.Inserted).HasColumnName("inserted");
         b.Property(x => x.Updated).HasColumnName("updated");
+        b.Property(x => x.Classified).HasColumnName("classified");
+        b.Property(x => x.ClassificationFailed).HasColumnName("classification_failed");
+        b.Property(x => x.Embedded).HasColumnName("embedded");
         b.Property(x => x.ErrorMessage).HasColumnName("error_message");
 
         b.OwnsMany(x => x.Files, f =>
@@ -32,6 +35,28 @@ public sealed class ImportRunConfiguration : IEntityTypeConfiguration<ImportRun>
             f.Property(x => x.Etag).HasJsonPropertyName("etag");
             f.Property(x => x.Action).HasJsonPropertyName("action");
             f.Property(x => x.Rows).HasJsonPropertyName("rows");
+        });
+
+        b.OwnsMany(x => x.ClassificationBatches, c =>
+        {
+            c.ToJson("classification_batches");
+            c.Property(x => x.ExternalId).HasJsonPropertyName("externalId");
+            c.Property(x => x.Model).HasJsonPropertyName("model");
+            c.Property(x => x.TitleIds).HasJsonPropertyName("titleIds");
+            c.Property(x => x.Status).HasJsonPropertyName("status");
+            c.Property(x => x.EndedAt).HasJsonPropertyName("endedAt");
+        });
+
+        b.OwnsMany(x => x.ClassificationResults, c =>
+        {
+            c.ToJson("classification_results");
+            c.Property(x => x.TitleId).HasJsonPropertyName("titleId");
+            c.Property(x => x.Status).HasJsonPropertyName("status");
+            c.Property(x => x.Model).HasJsonPropertyName("model");
+            c.Property(x => x.Error).HasJsonPropertyName("error");
+            c.Property(x => x.RefusalCategory).HasJsonPropertyName("refusalCategory");
+            c.Property(x => x.MissingVocabulary).HasJsonPropertyName("missingVocabulary");
+            c.Property(x => x.Uncertain).HasJsonPropertyName("uncertain");
         });
 
         b.HasIndex(x => x.StartedAt).HasDatabaseName("ix_import_run_started_at");

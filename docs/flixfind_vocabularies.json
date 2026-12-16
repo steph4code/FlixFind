@@ -186,7 +186,7 @@
     {
       "id": "open",
       "label": "Open",
-      "definition": "Main plot threads are left unresolved: a cliffhanger, an ongoing or cancelled series, or a deliberate stop before resolution. What happened is clear; what comes next is not. If two seem to fit, judge by the emotional note of the final scenes for the main characters."
+      "definition": "Main plot threads are left unresolved: a cliffhanger, or a deliberate stop before resolution. What happened is clear; what comes next is not. A series that was cancelled or is still running counts only if its latest finale leaves the main characters' story unresolved. If two seem to fit, judge by the emotional note of the final scenes for the main characters."
     },
     {
       "id": "not_applicable",
@@ -222,7 +222,7 @@
     },
     {
       "id": "1900s",
-      "label": "1900s",
+      "label": "1900–1909",
       "definition": "1900 to 1909, the Edwardian era. If the story spans several periods, pick the one with the most screen time (and tag nonlinear or time travel). Judge by when the story is set, not when it was made."
     },
     {
@@ -407,182 +407,50 @@
     {
       "id": "sexual_violence",
       "label": "Sexual violence",
-      "definition": "Rape, sexual assault or sexual coercion, shown or clearly described."
+      "definition": "Rape, sexual assault, sexual coercion or sexual slavery, shown or clearly described as having happened to a character.",
+      "does_not_count": "Jokes, accusations or threats that are never carried out; consensual sex scenes."
     },
     {
-      "id": "child_abuse",
-      "label": "Child abuse",
-      "definition": "Physical, sexual or emotional abuse or serious neglect of a child."
-    },
-    {
-      "id": "graphic_violence",
-      "label": "Graphic violence",
-      "definition": "Violent acts shown explicitly and in detail on screen."
+      "id": "vomit",
+      "label": "Vomit",
+      "definition": "A person or creature visibly vomits on screen.",
+      "does_not_count": "Vomiting that is only heard or implied; gagging; superpowers or substances that merely resemble vomit."
     },
     {
       "id": "animal_harm",
       "label": "Animal harm",
-      "definition": "An animal is hurt, killed or dies, including the death of a pet."
+      "definition": "A real or realistic animal is shown being hurt, killed or dying, including the death of a pet.",
+      "does_not_count": "Talking or humanlike animal characters; humans transformed into animals; monsters, dragons and fantasy creatures; animals already dead or served as food; slapstick, or an animal used as a prop or weapon, where it is not shown hurt."
     },
     {
       "id": "self_harm_or_suicide",
       "label": "Self-harm or suicide",
-      "definition": "Self-harm, suicide or suicide attempts, shown or discussed."
+      "definition": "A character deliberately injures themselves as self-harm, attempts or dies by suicide, or seriously considers or discusses suicide.",
+      "does_not_count": "Heroic self-sacrifice to save others; suicide attacks in battle; reckless stunts or threats made as a joke or romantic gesture; self-injury done for another purpose, such as signalling."
     },
     {
-      "id": "drug_use",
-      "label": "Drug use",
-      "definition": "Characters take illegal or recreational drugs on screen."
+      "id": "graphic_violence_or_gore",
+      "label": "Graphic violence or gore",
+      "definition": "Violence with visible blood, wounds or injury detail, or bodies or remains shown in detail.",
+      "does_not_count": "Bloodless action; violence that happens off screen; cartoon slapstick; brief, stylised blood with no wound detail."
     },
     {
-      "id": "jump_scares",
-      "label": "Jump scares",
-      "definition": "Sudden, loud scares designed to startle."
+      "id": "child_abuse",
+      "label": "Child abuse",
+      "definition": "A child (under 18) is physically, sexually or emotionally abused, exploited or seriously neglected by a parent, caregiver or adult with power over them, shown or clearly described, including recalled memories.",
+      "does_not_count": "Strict or controlling parenting; a single angry act such as breaking a child's possession; a child in danger from a villain who is not abusing them; abuse of adults."
     },
     {
-      "id": "strong_language",
-      "label": "Strong language",
-      "definition": "Frequent swearing or strong profanity."
-    },
-    {
-      "id": "gore",
-      "label": "Gore",
-      "definition": "Blood, wounds, mutilation or viscera shown in detail."
-    },
-    {
-      "id": "body_horror",
-      "label": "Body horror",
-      "definition": "Grotesque transformation, mutation or violation of the body."
-    },
-    {
-      "id": "eating_disorders",
-      "label": "Eating disorders",
-      "definition": "Anorexia, bulimia, binge eating or other disordered eating."
-    },
-    {
-      "id": "pregnancy_loss",
-      "label": "Pregnancy loss",
-      "definition": "Miscarriage, stillbirth or the loss of a pregnancy."
-    },
-    {
-      "id": "abortion",
-      "label": "Abortion",
-      "definition": "An abortion is depicted or is a significant plot point."
-    },
-    {
-      "id": "needles",
-      "label": "Needles",
-      "definition": "Injections, syringes or needles shown on screen."
+      "id": "slurs_and_hate_speech",
+      "label": "Slurs and hate speech",
+      "definition": "A slur targeting race, ethnicity, religion, sexuality, gender identity or disability is spoken or written, or a character is harassed for one of these traits.",
+      "does_not_count": "General insults such as 'trash', 'idiot' or 'stupid'; class contempt; rudeness not tied to identity."
     },
     {
       "id": "flashing_lights",
       "label": "Flashing lights",
-      "definition": "Strobing or rapidly flashing light that may affect photosensitive viewers."
-    },
-    {
-      "id": "domestic_abuse",
-      "label": "Domestic abuse",
-      "definition": "Physical or emotional abuse between partners or within a household."
-    },
-    {
-      "id": "death_of_a_parent",
-      "label": "Death of a parent",
-      "definition": "A main character's parent dies during the story."
-    },
-    {
-      "id": "death_of_a_child",
-      "label": "Death of a child",
-      "definition": "A child dies during the story."
-    },
-    {
-      "id": "sexual_content",
-      "label": "Sexual content",
-      "definition": "Explicit or prolonged sex scenes."
-    },
-    {
-      "id": "nudity",
-      "label": "Nudity",
-      "definition": "Full or partial nudity on screen."
-    },
-    {
-      "id": "alcohol_abuse",
-      "label": "Alcohol abuse",
-      "definition": "Heavy drinking or alcoholism shown as a problem."
-    },
-    {
-      "id": "torture",
-      "label": "Torture",
-      "definition": "A character is deliberately tortured on screen."
-    },
-    {
-      "id": "mass_violence_or_terrorism",
-      "label": "Mass violence or terrorism",
-      "definition": "Mass shootings, bombings or terrorist attacks."
-    },
-    {
-      "id": "kidnapping",
-      "label": "Kidnapping",
-      "definition": "A character is abducted or held hostage."
-    },
-    {
-      "id": "human_trafficking",
-      "label": "Human trafficking",
-      "definition": "People are trafficked, sold or held in forced labour or sexual exploitation."
-    },
-    {
-      "id": "terminal_illness",
-      "label": "Terminal illness",
-      "definition": "A character is dying of an illness such as cancer."
-    },
-    {
-      "id": "racist_abuse",
-      "label": "Racist abuse",
-      "definition": "Racial slurs, racist violence or racist harassment shown on screen."
-    },
-    {
-      "id": "homophobia_or_transphobia",
-      "label": "Homophobia or transphobia",
-      "definition": "Homophobic or transphobic slurs, harassment or violence."
-    },
-    {
-      "id": "bullying",
-      "label": "Bullying",
-      "definition": "Sustained bullying or harassment of a character."
-    },
-    {
-      "id": "infidelity",
-      "label": "Infidelity",
-      "definition": "A character cheats on a partner or has an affair."
-    },
-    {
-      "id": "incest",
-      "label": "Incest",
-      "definition": "Sexual or romantic relationships between close relatives."
-    },
-    {
-      "id": "stalking",
-      "label": "Stalking",
-      "definition": "A character is stalked or obsessively watched."
-    },
-    {
-      "id": "spiders_and_insects",
-      "label": "Spiders and insects",
-      "definition": "Spiders, insects or swarms shown prominently."
-    },
-    {
-      "id": "drowning",
-      "label": "Drowning",
-      "definition": "Drowning or near-drowning shown on screen."
-    },
-    {
-      "id": "claustrophobia",
-      "label": "Claustrophobia",
-      "definition": "Characters trapped in tight, enclosed spaces such as being buried alive."
-    },
-    {
-      "id": "vomiting",
-      "label": "Vomiting",
-      "definition": "Vomiting shown on screen."
+      "definition": "Sustained strobing, rapid flashing or rapidly alternating bright images that could affect photosensitive viewers.",
+      "does_not_count": "A single camera flash; a slowly flickering light; ordinary lightning."
     }
   ],
   "tags": [
@@ -619,7 +487,7 @@
     {
       "id": "arranged_marriage",
       "label": "Arranged marriage",
-      "definition": "Families arrange a marriage between the main characters.",
+      "definition": "A marriage between the main characters is formally arranged by their families. Parents merely pushing a child to marry well does not count.",
       "category": "story elements and tropes"
     },
     {
@@ -648,8 +516,8 @@
     },
     {
       "id": "holiday_romance",
-      "label": "Holiday romance",
-      "definition": "A romance that starts on a trip or vacation.",
+      "label": "Holiday or summer romance",
+      "definition": "A romance that starts on a trip, a vacation or during one summer.",
       "category": "story elements and tropes"
     },
     {
@@ -674,6 +542,12 @@
       "id": "wedding",
       "label": "Wedding",
       "definition": "A wedding, or the run-up to one, is central to the story.",
+      "category": "story elements and tropes"
+    },
+    {
+      "id": "meet_the_parents",
+      "label": "Meet the parents",
+      "definition": "A character meets their partner's family for the first time, and the visit drives the story.",
       "category": "story elements and tropes"
     },
     {
@@ -821,6 +695,12 @@
       "category": "story elements and tropes"
     },
     {
+      "id": "chase",
+      "label": "Chase",
+      "definition": "Extended pursuits, such as car, foot or vehicle chases, are a major part of the story.",
+      "category": "story elements and tropes"
+    },
+    {
       "id": "framed_for_a_crime",
       "label": "Framed for a crime",
       "definition": "A character is wrongly accused and must clear their name.",
@@ -889,7 +769,7 @@
     {
       "id": "alien_invasion",
       "label": "Alien invasion",
-      "definition": "Aliens attack or invade Earth.",
+      "definition": "Aliens attack or invade Earth. Aliens living secretly or peacefully among humans do not count.",
       "category": "story elements and tropes"
     },
     {
@@ -1061,6 +941,12 @@
       "category": "story elements and tropes"
     },
     {
+      "id": "hypnosis_or_mind_control",
+      "label": "Hypnosis or mind control",
+      "definition": "Characters are hypnotised, brainwashed or have their minds controlled by someone else.",
+      "category": "story elements and tropes"
+    },
+    {
       "id": "competition",
       "label": "Competition",
       "definition": "A contest or tournament structures the story.",
@@ -1069,7 +955,7 @@
     {
       "id": "underdog",
       "label": "Underdog",
-      "definition": "An unlikely competitor or team fights against the odds.",
+      "definition": "An unlikely, less-skilled or less-favoured competitor or team fights against the odds. Elite or record-setting athletes do not count.",
       "category": "story elements and tropes"
     },
     {
@@ -1649,6 +1535,12 @@
       "category": "themes"
     },
     {
+      "id": "dementia",
+      "label": "Dementia",
+      "definition": "A character lives with dementia or Alzheimer's disease, and its effect on them or their family is central.",
+      "category": "themes"
+    },
+    {
       "id": "midlife_crisis",
       "label": "Midlife crisis",
       "definition": "A middle-aged character questions their life.",
@@ -2011,7 +1903,7 @@
     {
       "id": "limited_series",
       "label": "Limited series",
-      "definition": "A complete story told in one season with no planned continuation.",
+      "definition": "Only one season exists, it tells a complete story, and no more seasons are planned. Shows with two or more seasons never count.",
       "category": "structure and style"
     },
     {
@@ -2173,7 +2065,7 @@
     {
       "id": "bingeable",
       "label": "Bingeable",
-      "definition": "One continuous story across episodes, with hooks that make you want the next one.",
+      "definition": "One continuous story across episodes, with cliffhangers or hooks that make you want the next one. Episodic shows and sitcoms whose episodes stand alone do not count.",
       "category": "viewing context"
     },
     {
@@ -2186,6 +2078,12 @@
       "id": "halloween_watch",
       "label": "Halloween watch",
       "definition": "Spooky fun suited to Halloween.",
+      "category": "viewing context"
+    },
+    {
+      "id": "festivals_and_holidays",
+      "label": "Festivals and holidays",
+      "definition": "Set around a holiday or festival other than Christmas or Halloween, such as Day of the Dead, Diwali, Lunar New Year, Eid or Thanksgiving.",
       "category": "viewing context"
     },
     {

@@ -21,7 +21,12 @@ public abstract class LookupConfiguration<T>(string table, string idColumn) : IE
         b.Property(x => x.IsActive).HasColumnName("is_active").HasDefaultValue(true);
 
         b.HasIndex(x => x.Slug).IsUnique().HasDatabaseName($"uq_{table}_slug");
+
+        ConfigureMore(b);
     }
+
+    /// <summary>Maps the columns only one vocabulary has. The shared columns are already mapped.</summary>
+    protected virtual void ConfigureMore(EntityTypeBuilder<T> b) { }
 }
 
 public sealed class FormatConfiguration() : LookupConfiguration<Format>("format", "format_id");
@@ -31,5 +36,9 @@ public sealed class ProtagonistAgeConfiguration() : LookupConfiguration<Protagon
 public sealed class EndingConfiguration() : LookupConfiguration<Ending>("ending", "ending_id");
 public sealed class TimePeriodConfiguration() : LookupConfiguration<TimePeriod>("time_period", "time_period_id");
 public sealed class GenreConfiguration() : LookupConfiguration<Genre>("genre", "genre_id");
-public sealed class ContentWarningConfiguration() : LookupConfiguration<ContentWarning>("content_warning", "content_warning_id");
+public sealed class ContentWarningConfiguration() : LookupConfiguration<ContentWarning>("content_warning", "content_warning_id")
+{
+    protected override void ConfigureMore(EntityTypeBuilder<ContentWarning> b) =>
+        b.Property(x => x.DoesNotCount).HasColumnName("does_not_count");
+}
 public sealed class TagCategoryConfiguration() : LookupConfiguration<TagCategory>("tag_category", "tag_category_id");

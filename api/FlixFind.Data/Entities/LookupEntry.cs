@@ -47,8 +47,12 @@ public sealed class TimePeriod : LookupEntry;
 /// <summary>A genre a title can have, several per title.</summary>
 public sealed class Genre : LookupEntry;
 
-/// <summary>Something a viewer may want to avoid, such as graphic violence or needles.</summary>
-public sealed class ContentWarning : LookupEntry;
+/// <summary>Something a viewer may want to avoid, such as graphic violence or flashing lights.</summary>
+public sealed class ContentWarning : LookupEntry
+{
+    /// <summary>English guidance on what does not count as this warning, fed to the LLM next to <see cref="LookupEntry.Description"/>. Never sent to clients.</summary>
+    public string? DoesNotCount { get; set; }
+}
 
 /// <summary>A group of tags, such as "themes" or "settings". Groups tags in pickers and in the LLM prompt.</summary>
 public sealed class TagCategory : LookupEntry;

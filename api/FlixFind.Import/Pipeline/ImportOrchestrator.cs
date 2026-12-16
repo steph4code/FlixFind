@@ -71,8 +71,15 @@ public sealed class ImportOrchestrator(
             run.Errors = ctx.Stats.Errors;
             run.Inserted = ctx.Stats.Inserted;
             run.Updated = ctx.Stats.Updated;
+            run.Classified = ctx.Stats.Classified;
+            run.ClassificationFailed = ctx.Stats.ClassificationFailed;
+            run.Embedded = ctx.Stats.Embedded;
             run.Files.Clear();
             run.Files.AddRange(ctx.Files);
+            run.ClassificationBatches.Clear();
+            run.ClassificationBatches.AddRange(ctx.ClassificationBatches);
+            run.ClassificationResults.Clear();
+            run.ClassificationResults.AddRange(ctx.ClassificationResults);
             await db.SaveChangesAsync();
         }
         catch (Exception ex)

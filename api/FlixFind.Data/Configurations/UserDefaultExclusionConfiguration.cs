@@ -18,7 +18,8 @@ public sealed class UserDefaultExclusionConfiguration : IEntityTypeConfiguration
             .HasForeignKey(x => x.UserId)
             .HasConstraintName("fk_user_default_exclusion_user")
             .OnDelete(DeleteBehavior.Cascade);
-        // Warnings retire (is_active = false), they are never deleted, so a saved choice always resolves.
+        // Warnings retire (is_active = false) rather than being deleted, so a saved choice always resolves. They were
+        // deleted once, in the SyncVocabulary migration, which first moved the choices it could to the new warnings.
         b.HasOne<ContentWarning>().WithMany()
             .HasForeignKey(x => x.ContentWarningId)
             .HasConstraintName("fk_user_default_exclusion_warning")

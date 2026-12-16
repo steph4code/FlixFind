@@ -20,6 +20,11 @@
   </ItemGroup>
 
   <ItemGroup>
+    <!-- SyncVocabularyMigrationTests checks the database against the vocabulary file. -->
+    <None Include="..\..\docs\flixfind_vocabularies.json" Link="flixfind_vocabularies.json" CopyToOutputDirectory="PreserveNewest" />
+  </ItemGroup>
+
+  <ItemGroup>
     <ProjectReference Include="..\FlixFind.Api\FlixFind.Api.csproj" />
     <ProjectReference Include="..\FlixFind.Data\FlixFind.Data.csproj" />
     <ProjectReference Include="..\FlixFind.Tests.Shared\FlixFind.Tests.Shared.csproj" />

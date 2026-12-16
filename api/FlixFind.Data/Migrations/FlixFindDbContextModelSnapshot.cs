@@ -122,6 +122,10 @@ namespace FlixFind.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("description");
 
+                    b.Property<string>("DoesNotCount")
+                        .HasColumnType("text")
+                        .HasColumnName("does_not_count");
+
                     b.Property<bool>("IsActive")
                         .ValueGeneratedOnAdd()
                         .HasColumnType("boolean")
@@ -308,6 +312,18 @@ namespace FlixFind.Data.Migrations
                     b.Property<Guid>("RunId")
                         .HasColumnType("uuid")
                         .HasColumnName("run_id");
+
+                    b.Property<long>("ClassificationFailed")
+                        .HasColumnType("bigint")
+                        .HasColumnName("classification_failed");
+
+                    b.Property<long>("Classified")
+                        .HasColumnType("bigint")
+                        .HasColumnName("classified");
+
+                    b.Property<long>("Embedded")
+                        .HasColumnType("bigint")
+                        .HasColumnName("embedded");
 
                     b.Property<string>("ErrorMessage")
                         .HasColumnType("text")
@@ -1352,6 +1368,88 @@ namespace FlixFind.Data.Migrations
 
             modelBuilder.Entity("FlixFind.Data.Entities.ImportRun", b =>
                 {
+                    b.OwnsMany("FlixFind.Data.Entities.ClassificationBatch", "ClassificationBatches", b1 =>
+                        {
+                            b1.Property<Guid>("ImportRunRunId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<DateTimeOffset?>("EndedAt")
+                                .HasJsonPropertyName("endedAt");
+
+                            b1.Property<string>("ExternalId")
+                                .IsRequired()
+                                .HasJsonPropertyName("externalId");
+
+                            b1.Property<string>("Model")
+                                .IsRequired()
+                                .HasJsonPropertyName("model");
+
+                            b1.Property<string>("Status")
+                                .IsRequired()
+                                .HasJsonPropertyName("status");
+
+                            b1.PrimitiveCollection<string>("TitleIds")
+                                .IsRequired()
+                                .HasJsonPropertyName("titleIds");
+
+                            b1.HasKey("ImportRunRunId", "__synthesizedOrdinal");
+
+                            b1.ToTable("import_run", "catalog");
+
+                            b1
+                                .ToJson("classification_batches")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ImportRunRunId");
+                        });
+
+                    b.OwnsMany("FlixFind.Data.Entities.ClassificationResult", "ClassificationResults", b1 =>
+                        {
+                            b1.Property<Guid>("ImportRunRunId");
+
+                            b1.Property<int>("__synthesizedOrdinal")
+                                .ValueGeneratedOnAdd();
+
+                            b1.Property<string>("Error")
+                                .HasJsonPropertyName("error");
+
+                            b1.PrimitiveCollection<string>("MissingVocabulary")
+                                .IsRequired()
+                                .HasJsonPropertyName("missingVocabulary");
+
+                            b1.Property<string>("Model")
+                                .IsRequired()
+                                .HasJsonPropertyName("model");
+
+                            b1.Property<string>("RefusalCategory")
+                                .HasJsonPropertyName("refusalCategory");
+
+                            b1.Property<string>("Status")
+                                .IsRequired()
+                                .HasJsonPropertyName("status");
+
+                            b1.Property<long>("TitleId")
+                                .HasJsonPropertyName("titleId");
+
+                            b1.PrimitiveCollection<string>("Uncertain")
+                                .IsRequired()
+                                .HasJsonPropertyName("uncertain");
+
+                            b1.HasKey("ImportRunRunId", "__synthesizedOrdinal");
+
+                            b1.ToTable("import_run", "catalog");
+
+                            b1
+                                .ToJson("classification_results")
+                                .HasColumnType("jsonb");
+
+                            b1.WithOwner()
+                                .HasForeignKey("ImportRunRunId");
+                        });
+
                     b.OwnsMany("FlixFind.Data.Entities.ImportRunFile", "Files", b1 =>
                         {
                             b1.Property<Guid>("ImportRunRunId");
@@ -1384,6 +1482,10 @@ namespace FlixFind.Data.Migrations
                             b1.WithOwner()
                                 .HasForeignKey("ImportRunRunId");
                         });
+
+                    b.Navigation("ClassificationBatches");
+
+                    b.Navigation("ClassificationResults");
 
                     b.Navigation("Files");
                 });
