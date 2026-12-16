@@ -1,4 +1,7 @@
 {
+  "common": {
+    "retry": "Try again"
+  },
   "posterCard": {
     "noPoster": "No poster available"
   },
@@ -15,7 +18,6 @@
     "moodLabel": "What are you in the mood for?",
     "moodsLoading": "Loading moods…",
     "moodsLoadError": "We couldn't load the moods.",
-    "moodsRetry": "Try again",
     "subtitlesLabel": "Subtitles?",
     "subtitles": {
       "any": "Subtitles are fine",
@@ -35,10 +37,7 @@
     "errorSummaryTitle": "Fix these before you continue",
     "errors": {
       "moodsRequired": "Pick at least one mood.",
-      "notesTooLong": "Keep it under 280 characters.",
-      "emailInvalid": "Enter a valid email address.",
-      "passwordTooShort": "Use at least 8 characters.",
-      "codeInvalid": "Enter the 6-digit code from your email."
+      "notesTooLong": "Keep it under 280 characters."
     },
     "steps": {
       "label": "Setup progress",
@@ -72,7 +71,6 @@
       "chooseCountry": "Choose a country to see the services you can watch there.",
       "loading": "Loading…",
       "loadError": "We couldn't load this list.",
-      "retry": "Try again",
       "noServices": "We don't have any streaming services for this country yet. You can still continue.",
       "selectedCount_one": "{{count}} service selected",
       "selectedCount_other": "{{count}} services selected",
@@ -175,6 +173,11 @@
       "errorTitle": "We couldn't sign you in",
       "errorBody": "Something went wrong or the sign-in was cancelled. You can try again.",
       "back": "Back to sign up"
+    },
+    "errors": {
+      "emailInvalid": "Enter a valid email address.",
+      "passwordTooShort": "Use at least 8 characters.",
+      "codeInvalid": "Enter the 6-digit code from your email."
     }
   }
 }

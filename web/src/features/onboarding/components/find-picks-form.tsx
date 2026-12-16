@@ -4,19 +4,19 @@ import { useTranslation } from 'react-i18next'
 import { Info } from 'lucide-react'
 import { Button } from '@/components/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/card'
-import { FormErrorSummary, FormField } from '@/components/field'
+import { FormErrorSummary } from '@/components/field'
 import { Link } from '@/components/link'
 import { TextareaField } from '@/components/textarea-field'
-import { ToggleGroup } from '@/components/toggle-group'
 import { ToggleGroupField } from '@/components/toggle-group-field'
 import { useMoods } from '../hooks/use-moods'
-import { useTranslatedResolver } from '../hooks/use-translated-resolver'
+import { useTranslatedResolver } from '@/lib/forms/use-translated-resolver'
 import {
   findPicksSchema,
   NOTES_MAX_LENGTH,
   SUBTITLES,
   type FindPicksValues,
 } from '../schemas'
+import { queryFallback } from './query-fallback'
 import { useOnboardingStore } from '../store'
 
 type FindPicksFormProps = {
@@ -65,47 +65,19 @@ export function FindPicksForm({ onSubmit }: FindPicksFormProps) {
           className="flex flex-col gap-6"
           onSubmit={form.handleSubmit((submitted) => onSubmit?.(submitted))}
         >
-          <FormField
+          <ToggleGroupField
             control={form.control}
             name="moods"
             label={t('onboarding.moodLabel')}
-          >
-            {({ field, control }) => {
-              if (moods.isPending) {
-                return (
-                  <p className="text-sm text-haze" role="status">
-                    {t('onboarding.moodsLoading')}
-                  </p>
-                )
-              }
-              if (moods.isError) {
-                return (
-                  <div className="flex flex-wrap items-center gap-3">
-                    <p className="text-sm text-error-text" role="alert">
-                      {t('onboarding.moodsLoadError')}
-                    </p>
-                    <Button
-                      type="button"
-                      variant="secondary"
-                      onClick={() => void moods.refetch()}
-                    >
-                      {t('onboarding.moodsRetry')}
-                    </Button>
-                  </div>
-                )
-              }
-              return (
-                <ToggleGroup
-                  type="multiple"
-                  variant="chip"
-                  options={moods.data}
-                  value={field.value}
-                  onValueChange={field.onChange}
-                  aria-labelledby={control.labelId}
-                />
-              )
-            }}
-          </FormField>
+            type="multiple"
+            variant="chip"
+            options={moods.data ?? []}
+            fallback={queryFallback(moods, {
+              loading: t('onboarding.moodsLoading'),
+              error: t('onboarding.moodsLoadError'),
+              onRetry: () => void moods.refetch(),
+            })}
+          />
 
           <ToggleGroupField
             control={form.control}
@@ -115,7 +87,7 @@ export function FindPicksForm({ onSubmit }: FindPicksFormProps) {
             type="single"
             variant="segmented"
             options={subtitleOptions}
-            groupClassName="sm:w-fit"
+            controlClassName="sm:w-fit"
           />
 
           <TextareaField

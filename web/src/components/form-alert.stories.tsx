@@ -11,3 +11,4 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Default: Story = {}
+export const WithClassName: Story = { args: { className: 'max-w-sm' } }

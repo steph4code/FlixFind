@@ -15,7 +15,11 @@ type ControlProps = Omit<
   | 'id'
   | 'aria-invalid'
   | 'aria-describedby'
->
+  | 'className'
+> & {
+  /** Classes for the textarea. The field's own `className` styles the wrapper. */
+  controlClassName?: string
+}
 
 type TextareaFieldProps<
   TValues extends FieldValues,
@@ -30,12 +34,14 @@ export function TextareaField<
   const { fieldProps, rest } = splitFieldProps<TValues, TName, ControlProps>(
     props,
   )
+  const { controlClassName, ...textareaProps } = rest
 
   return (
     <FormField {...fieldProps}>
       {({ field, control }) => (
         <Textarea
-          {...rest}
+          {...textareaProps}
+          className={controlClassName}
           {...field}
           value={field.value ?? ''}
           {...controlProps(control)}

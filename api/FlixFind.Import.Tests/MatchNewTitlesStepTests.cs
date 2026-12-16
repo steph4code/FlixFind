@@ -82,8 +82,11 @@ public sealed class MatchNewTitlesStepTests(PostgresFixture db) : IAsyncLifetime
         {
             BatchSize = batchSize, MaxConcurrency = concurrency, RetryDays = retryDays,
         });
+        var scopes = provider.GetRequiredService<IServiceScopeFactory>();
         var step = new MatchNewTitlesStep(
-            provider.GetRequiredService<IServiceScopeFactory>(), db.DataSource, options, TimeProvider.System,
+            scopes, db.DataSource, options, TimeProvider.System,
+            new CandidateQueue(db.DataSource, options, TimeProvider.System),
+            new TitlePageWriter(scopes, db.DataSource, TimeProvider.System, NullLogger<TitlePageWriter>.Instance),
             NullLogger<MatchNewTitlesStep>.Instance);
         // New titles point at their run, so the run's row has to exist.
         var runId = Guid.NewGuid();

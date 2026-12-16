@@ -1,7 +1,6 @@
-using FlixFind.Data;
+using FlixFind.Api.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace FlixFind.Api.Catalog;
 
@@ -27,33 +26,12 @@ public static class CatalogEndpoints
         return routes;
     }
 
-    public static async Task<Ok<CountryDto[]>> GetCountries(FlixFindDbContext db, CancellationToken ct) =>
-        TypedResults.Ok(await db.Countries.AsNoTracking()
-            .OrderBy(c => c.Name)
-            .Select(c => new CountryDto(c.Code, c.Name))
-            .ToArrayAsync(ct));
+    public static async Task<Ok<CountryDto[]>> GetCountries(CatalogService catalog, CancellationToken ct) =>
+        TypedResults.Ok(await catalog.GetCountriesAsync(ct));
 
     public static async Task<Results<Ok<StreamingServiceDto[]>, ValidationProblem>> GetStreamingServices(
-        FlixFindDbContext db,
+        CatalogService catalog,
         [FromQuery] string? country,
-        CancellationToken ct)
-    {
-        var code = country?.Trim().ToUpperInvariant();
-        if (code is not { Length: 2 })
-        {
-            return TypedResults.ValidationProblem(new Dictionary<string, string[]>
-            {
-                ["country"] = ["Give a two-letter country code, such as GB."],
-            });
-        }
-
-        var services = await db.StreamingServices.AsNoTracking()
-            .Where(s => s.CountryCodes.Contains(code))
-            .OrderBy(s => s.SortOrder)
-            .ThenBy(s => s.ServiceId)
-            .Select(s => new StreamingServiceDto(s.ServiceId, s.Slug, s.Name, s.AccessModel, s.LogoPath))
-            .ToArrayAsync(ct);
-
-        return TypedResults.Ok(services);
-    }
+        CancellationToken ct) =>
+        (await catalog.GetStreamingServicesAsync(country, ct)).ToHttpResult();
 }

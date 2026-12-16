@@ -2,7 +2,6 @@ using System.Diagnostics;
 using FlixFind.Data;
 using FlixFind.Data.Entities;
 using FlixFind.Import.Pipeline;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
 using Npgsql;
 
@@ -17,33 +16,14 @@ public sealed class MatchNewTitlesStep(
     NpgsqlDataSource dataSource,
     IOptions<CatalogImportOptions> options,
     TimeProvider time,
+    CandidateQueue queue,
+    TitlePageWriter writer,
     ILogger<MatchNewTitlesStep> logger) : IImportStep
 {
     /// <summary>Consecutive transient failures after which the run stops: TMDB is probably down.</summary>
     internal const int MaxConsecutiveFailures = 50;
 
-    private const string QueueSql = """
-        SELECT c.imdb_id, c.title_type, c.primary_title, c.original_title, c.start_year, c.end_year,
-               c.runtime_minutes, c.imdb_rating, c.imdb_votes, c.season_count, c.episode_count
-        FROM staging.candidate c
-        WHERE NOT EXISTS (SELECT 1 FROM catalog.title t WHERE t.imdb_id = c.imdb_id)
-          AND NOT EXISTS (SELECT 1 FROM catalog.tmdb_match_failure f
-                          WHERE f.imdb_id = c.imdb_id AND f.attempted_at > @cutoff)
-          AND (c.imdb_votes < @afterVotes OR (c.imdb_votes = @afterVotes AND c.imdb_id > @afterId))
-        ORDER BY c.imdb_votes DESC, c.imdb_id
-        LIMIT @n
-        """;
-
-    private const string DuplicateSql = """
-        SELECT t.kind, t.tmdb_id, t.imdb_id
-        FROM catalog.title t
-        JOIN unnest(@kinds::text[], @ids::int[]) AS p(kind, tmdb_id)
-          ON t.kind = p.kind AND t.tmdb_id = p.tmdb_id
-        """;
-
     public string Name => "Match new titles";
-
-    private sealed record Failure(string ImdbId, string Error);
 
     public async Task ExecuteAsync(ImportContext ctx, CancellationToken ct)
     {
@@ -68,7 +48,7 @@ public sealed class MatchNewTitlesStep(
                 size = (int)Math.Min(size, remaining);
             }
 
-            var candidates = await ReadQueueAsync(afterVotes, afterId, size, ct);
+            var candidates = await queue.ReadAsync(afterVotes, afterId, size, ct);
             if (candidates.Count == 0) break;
             page++;
             var started = Stopwatch.GetTimestamp();
@@ -77,7 +57,7 @@ public sealed class MatchNewTitlesStep(
             consecutiveFailed = tripped.Consecutive;
 
             var (titles, failures, matched, notFound, errors) = await SortOutcomesAsync(candidates, outcomes, languages, ctx.RunId, ct);
-            var inserted = await SavePageAsync(titles, failures, ct);
+            var inserted = await writer.SavePageAsync(titles, failures, ct);
 
             ctx.Stats.Matched += matched;
             ctx.Stats.NotFound += notFound;
@@ -106,33 +86,6 @@ public sealed class MatchNewTitlesStep(
         await using var r = await cmd.ExecuteReaderAsync(ct);
         while (await r.ReadAsync(ct)) codes.Add(r.GetString(0));
         return codes;
-    }
-
-    private async Task<List<Candidate>> ReadQueueAsync(int afterVotes, string afterId, int size, CancellationToken ct)
-    {
-        await using var cmd = dataSource.CreateCommand(QueueSql);
-        cmd.Parameters.AddWithValue("cutoff", time.GetUtcNow().AddDays(-options.Value.RetryDays));
-        cmd.Parameters.AddWithValue("afterVotes", afterVotes);
-        cmd.Parameters.AddWithValue("afterId", afterId);
-        cmd.Parameters.AddWithValue("n", size);
-
-        var list = new List<Candidate>(size);
-        await using var r = await cmd.ExecuteReaderAsync(ct);
-        while (await r.ReadAsync(ct))
-        {
-            list.Add(new Candidate(
-                r.GetString(0), r.GetString(1), r.GetString(2),
-                r.IsDBNull(3) ? null : r.GetString(3),
-                r.IsDBNull(4) ? null : r.GetInt32(4),
-                r.IsDBNull(5) ? null : r.GetInt32(5),
-                r.IsDBNull(6) ? null : r.GetInt32(6),
-                r.IsDBNull(7) ? null : r.GetDecimal(7),
-                r.IsDBNull(8) ? null : r.GetInt32(8),
-                r.IsDBNull(9) ? null : r.GetInt32(9),
-                r.IsDBNull(10) ? null : r.GetInt32(10)));
-        }
-
-        return list;
     }
 
     /// <summary>
@@ -179,11 +132,11 @@ public sealed class MatchNewTitlesStep(
         return (outcomes, (consecutive, aborted));
     }
 
-    private async Task<(List<Title> Titles, List<Failure> Failures, int Matched, int NotFound, int Errors)> SortOutcomesAsync(
+    private async Task<(List<Title> Titles, List<MatchFailure> Failures, int Matched, int NotFound, int Errors)> SortOutcomesAsync(
         List<Candidate> candidates, MatchResult?[] outcomes, HashSet<string> languages, Guid runId, CancellationToken ct)
     {
         var titles = new List<Title>();
-        var failures = new List<Failure>();
+        var failures = new List<MatchFailure>();
         int matched = 0, notFound = 0, errors = 0;
         var seen = new Dictionary<(Kind, int), string>();
         var toCheck = new List<Title>();
@@ -195,7 +148,7 @@ public sealed class MatchNewTitlesStep(
             {
                 case MatchResult.NotFound nf:
                     notFound++;
-                    failures.Add(new Failure(c.ImdbId, nf.Reason));
+                    failures.Add(new MatchFailure(c.ImdbId, nf.Reason));
                     break;
 
                 case MatchResult.Failed f:
@@ -214,19 +167,19 @@ public sealed class MatchNewTitlesStep(
                     }
                     catch (ArgumentException ex)
                     {
-                        failures.Add(new Failure(c.ImdbId, ex.Message));
+                        failures.Add(new MatchFailure(c.ImdbId, ex.Message));
                         break;
                     }
 
                     if (!languages.Contains(title.OriginalLanguage))
                     {
-                        failures.Add(new Failure(c.ImdbId, $"Original language '{title.OriginalLanguage}' is not in catalog.language."));
+                        failures.Add(new MatchFailure(c.ImdbId, $"Original language '{title.OriginalLanguage}' is not in catalog.language."));
                         break;
                     }
 
                     if (seen.TryGetValue((title.Kind, title.TmdbId), out var other))
                     {
-                        failures.Add(new Failure(c.ImdbId, $"TMDB {title.Kind} {title.TmdbId} was already matched to {other} in this run."));
+                        failures.Add(new MatchFailure(c.ImdbId, $"TMDB {title.Kind} {title.TmdbId} was already matched to {other} in this run."));
                         break;
                     }
 
@@ -236,107 +189,15 @@ public sealed class MatchNewTitlesStep(
             }
         }
 
-        var existing = await FindExistingAsync(toCheck, ct);
+        var existing = await writer.FindExistingAsync(toCheck, ct);
         foreach (var title in toCheck)
         {
             if (existing.TryGetValue((title.Kind, title.TmdbId), out var owner))
-                failures.Add(new Failure(title.ImdbId, $"TMDB {title.Kind} {title.TmdbId} already belongs to {owner}."));
+                failures.Add(new MatchFailure(title.ImdbId, $"TMDB {title.Kind} {title.TmdbId} already belongs to {owner}."));
             else
                 titles.Add(title);
         }
 
         return (titles, failures, matched, notFound, errors);
-    }
-
-    private async Task<Dictionary<(Kind, int), string>> FindExistingAsync(List<Title> titles, CancellationToken ct)
-    {
-        var found = new Dictionary<(Kind, int), string>();
-        if (titles.Count == 0) return found;
-
-        await using var cmd = dataSource.CreateCommand(DuplicateSql);
-        cmd.Parameters.AddWithValue("kinds", titles.Select(t => KindName(t.Kind)).ToArray());
-        cmd.Parameters.AddWithValue("ids", titles.Select(t => t.TmdbId).ToArray());
-        await using var r = await cmd.ExecuteReaderAsync(ct);
-        while (await r.ReadAsync(ct))
-            found[(r.GetString(0) == "movie" ? Kind.Movie : Kind.Tv, r.GetInt32(1))] = r.GetString(2);
-        return found;
-    }
-
-    private static string KindName(Kind kind) => kind == Kind.Movie ? "movie" : "tv";
-
-    /// <summary>Saves titles and failure rows in one transaction; if a title is rejected, redoes the page row by row.</summary>
-    private async Task<int> SavePageAsync(List<Title> titles, List<Failure> failures, CancellationToken ct)
-    {
-        if (titles.Count == 0 && failures.Count == 0) return 0;
-
-        try
-        {
-            await using var scope = scopes.CreateAsyncScope();
-            var db = scope.ServiceProvider.GetRequiredService<FlixFindDbContext>();
-            await using var tx = await db.Database.BeginTransactionAsync(ct);
-            db.Titles.AddRange(titles);
-            await db.SaveChangesAsync(ct);
-            await ClearFailuresAsync(db, titles.Select(t => t.ImdbId).ToArray(), ct);
-            await UpsertFailuresAsync(db, failures, ct);
-            await tx.CommitAsync(ct);
-            return titles.Count;
-        }
-        catch (DbUpdateException ex)
-        {
-            logger.LogWarning(ex, "Saving a page failed; retrying its {Count} titles one by one.", titles.Count);
-        }
-
-        var saved = 0;
-        var rejected = new List<Failure>(failures);
-        foreach (var title in titles)
-        {
-            try
-            {
-                await using var scope = scopes.CreateAsyncScope();
-                var db = scope.ServiceProvider.GetRequiredService<FlixFindDbContext>();
-                db.Titles.Add(Clone(title));
-                await db.SaveChangesAsync(ct);
-                await ClearFailuresAsync(db, [title.ImdbId], ct);
-                saved++;
-            }
-            catch (DbUpdateException ex)
-            {
-                rejected.Add(new Failure(title.ImdbId, $"The database rejected this title: {(ex.InnerException ?? ex).Message}"));
-            }
-        }
-
-        await using var failScope = scopes.CreateAsyncScope();
-        await UpsertFailuresAsync(failScope.ServiceProvider.GetRequiredService<FlixFindDbContext>(), rejected, ct);
-        return saved;
-    }
-
-    /// <summary>A fresh copy, so the row isn't still tracked by the context that just failed.</summary>
-    private static Title Clone(Title t) => new()
-    {
-        Kind = t.Kind, TmdbId = t.TmdbId, ImdbId = t.ImdbId, DisplayTitle = t.DisplayTitle,
-        OriginalTitle = t.OriginalTitle, OriginalLanguage = t.OriginalLanguage, OriginCountries = t.OriginCountries,
-        Overview = t.Overview, Status = t.Status, IsLimitedSeries = t.IsLimitedSeries, ReleaseDate = t.ReleaseDate,
-        LastAirDate = t.LastAirDate, RuntimeMinutes = t.RuntimeMinutes, SeasonCount = t.SeasonCount,
-        EpisodeCount = t.EpisodeCount, PosterPath = t.PosterPath, BackdropPath = t.BackdropPath,
-        ImdbRating = t.ImdbRating, ImdbVotes = t.ImdbVotes, IsActive = t.IsActive,
-        CreatedAt = t.CreatedAt, UpdatedAt = t.UpdatedAt, CreatedByRunId = t.CreatedByRunId,
-    };
-
-    private static Task<int> ClearFailuresAsync(FlixFindDbContext db, string[] imdbIds, CancellationToken ct) =>
-        imdbIds.Length == 0
-            ? Task.FromResult(0)
-            : db.Database.ExecuteSqlAsync($"DELETE FROM catalog.tmdb_match_failure WHERE imdb_id = ANY({imdbIds})", ct);
-
-    private async Task<int> UpsertFailuresAsync(FlixFindDbContext db, List<Failure> failures, CancellationToken ct)
-    {
-        if (failures.Count == 0) return 0;
-        var ids = failures.Select(f => f.ImdbId).ToArray();
-        var errors = failures.Select(f => f.Error).ToArray();
-        var at = time.GetUtcNow();
-        return await db.Database.ExecuteSqlAsync($"""
-            INSERT INTO catalog.tmdb_match_failure (imdb_id, attempted_at, error)
-            SELECT u.id, {at}, u.err FROM unnest({ids}::text[], {errors}::text[]) AS u(id, err)
-            ON CONFLICT (imdb_id) DO UPDATE SET attempted_at = EXCLUDED.attempted_at, error = EXCLUDED.error
-            """, ct);
     }
 }

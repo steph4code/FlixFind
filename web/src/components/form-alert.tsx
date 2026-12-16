@@ -9,7 +9,7 @@ type FormAlertProps = {
 /** A message about the whole form that screen readers announce, such as "That code isn't right." */
 export function FormAlert({ children, className }: FormAlertProps) {
   return (
-    <p
+    <div
       role="alert"
       className={cn(
         'rounded-field border border-error bg-error-panel p-4 text-sm text-error-text',
@@ -17,6 +17,6 @@ export function FormAlert({ children, className }: FormAlertProps) {
       )}
     >
       {children}
-    </p>
+    </div>
   )
 }

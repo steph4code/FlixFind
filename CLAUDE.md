@@ -15,7 +15,7 @@ Free site that recommends shows and films from around the world, with where each
 - **Errors and monitoring:** Sentry (`@sentry/react`), initialized in `web/src/main.tsx` with the DSN from env. Don't send personal details (emails, names, tokens) to Sentry.
 - **Lint and format:** ESLint plus Prettier (`eslint-config-prettier` so they don't fight). Prettier owns formatting; ESLint owns code problems.
 - **Tests:** Vitest with React Testing Library. Test files sit next to the code as `*.test.ts(x)`.
-- **API** (`api/FlixFind.Api`): .NET, ASP.NET Core, EF Core, Postgres. Title data lives in the `catalog` schema. The OpenAPI document comes from `Microsoft.AspNetCore.OpenApi` (`AddOpenApi` / `MapOpenApi`). Give every endpoint a name, typed responses (`Produces<T>`) and a summary so the generated client stays clean.
+- **API** (`api/FlixFind.Api`): .NET, ASP.NET Core, EF Core, Postgres. Endpoints are thin: every endpoint calls a service in its feature folder (`Tags/TagService.cs`, `Account/AccountService.cs`...), and only services use `FlixFindDbContext` (enforced by `EndpointConventionTests`). Services return `ServiceResult<T>`; endpoints map it with `ToHttpResult()`. Title data lives in the `catalog` schema. The OpenAPI document comes from `Microsoft.AspNetCore.OpenApi` (`AddOpenApi` / `MapOpenApi`). Give every endpoint a name, typed responses (`Produces<T>`) and a summary so the generated client stays clean.
 
 ## Build quality
 Build for the long term: scalable, extensible and consistent with the existing design and architecture, even when that takes more work now.
@@ -25,16 +25,18 @@ Build for the long term: scalable, extensible and consistent with the existing d
 
 ## Commands
 - Start the database (from the repo root): `docker compose up -d`
-- Web (from `web/`): `pnpm install`, `pnpm dev`, `pnpm lint`, `pnpm format`, `pnpm test` (Vitest). Several of these scripts aren't set up yet.
+- Web (from `web/`): `pnpm install`, `pnpm dev`, `pnpm lint`, `pnpm format`, `pnpm test` (Vitest).
 - Storybook (from `web/`): `pnpm storybook` (http://localhost:6006), `pnpm build-storybook`. Every wrapper in `web/src/components` has a `<name>.stories.tsx` beside it; add one when you add or change a wrapper's variants.
 - Regenerate the API client (from `web/`, with the API running): `pnpm generate:api`. Run it after any API endpoint or model change, and commit the result.
-- API (from `api/FlixFind.Api`): `dotnet run`, `dotnet test`
+- API (from `api/FlixFind.Api`): `dotnet run`
+- .NET tests (from the repo root, Docker running): `dotnet test FlixFind.slnx`. Running `dotnet test` inside `api/FlixFind.Api` finds no tests; the tests live in `FlixFind.Api.Tests` and `FlixFind.Import.Tests`.
+- NuGet versions live in `api/Directory.Packages.props` (Central Package Management): list packages in a csproj without a version, and change versions only there. Keep `Microsoft.EntityFrameworkCore.Design` on the EF Core version the Npgsql provider uses.
 - Import (from `api/FlixFind.Import`): `dotnet run -- [--limit N]` (in PowerShell, set `$env:DOTNET_ENVIRONMENT = "Development"` first)
-- New migration (from `api/FlixFind.Api`): `dotnet ef migrations add <Name>`, then `dotnet ef database update`
+- New migration (from the repo root): `dotnet ef migrations add <Name> --project api/FlixFind.Data --startup-project api/FlixFind.Import`, then `dotnet ef database update --project api/FlixFind.Data --startup-project api/FlixFind.Import`. The startup project is `FlixFind.Import` because it carries `Microsoft.EntityFrameworkCore.Design`; `DesignTimeDbContextFactory` reads the connection string from user-secrets or `ConnectionStrings__FlixFind`.
 
 ## Database rules
 - Change the schema only through EF Core migrations. Never edit the database by hand.
-- EF Core code lives in `api/FlixFind.Api/Data/`: the DbContext, one configuration class per entity, and the migrations. 
+- EF Core code lives in `api/FlixFind.Data/`: the DbContext, `Configurations/` (one class per entity), `Migrations/` and `DesignTimeDbContextFactory`.
 
 ## Design and copy
 - Before building or changing any UI, read the theme tokens in `web/src/index.css`.
@@ -77,6 +79,6 @@ All three sources are free for non-commercial use only. Don't add ads or paid fe
     - `store.ts`: Zustand store, if the feature needs one
     - `index.ts`: exports only what other features may use
   - `components/shadcn/`: raw shadcn components, never edited, imported only by the wrappers
-  - `components/<name>.tsx`: FlixFind wrappers (`button`, `textarea`, `label`, `radio-group`, `toggle-group`, `field`, `link`), shared by everyone
+  - `components/<name>.tsx`: FlixFind wrappers (`button`, `textarea`, `label`, `radio-group`, `toggle-group`, `field`, `link`), shared by everyone. Forms use the field components (`InputField`, `TextareaField`, `ToggleGroupField`, `SelectField`, `FormAlert`); use the raw `FormField` only for a control none of them cover. `className` styles a field's wrapper, `controlClassName` its control, and `fallback` replaces the control while its options load.
   - `lib/`: shared code: API client (`lib/api`, with hey-api output in `lib/api/generated`, never edited), i18n setup and locale files (`lib/i18n`), utils
   - `routes/`: TanStack Router route files. Keep them thin: they import from features and hold no feature logic.

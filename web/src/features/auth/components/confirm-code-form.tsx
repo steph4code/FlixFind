@@ -4,7 +4,7 @@ import { Button } from '@/components/button'
 import { FormErrorSummary } from '@/components/field'
 import { FormAlert } from '@/components/form-alert'
 import { InputField } from '@/components/input-field'
-import { useTranslatedResolver } from '../hooks/use-translated-resolver'
+import { useTranslatedResolver } from '@/lib/forms/use-translated-resolver'
 import {
   CONFIRM_CODE_LENGTH,
   confirmCodeSchema,

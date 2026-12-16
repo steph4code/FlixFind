@@ -1,6 +1,6 @@
 using System.Security.Claims;
 using FlixFind.Api.Auth;
-using FlixFind.Api.Services;
+using FlixFind.Api.Common;
 using Microsoft.AspNetCore.Http.HttpResults;
 
 namespace FlixFind.Api.Account;
@@ -53,13 +53,8 @@ public static class AccountEndpoints
         SaveServicesRequest request,
         ClaimsPrincipal principal,
         AccountService accounts,
-        CancellationToken ct)
-    {
-        var result = await accounts.SaveServicesAsync(principal.GetSub(), request, ct);
-        return result.Errors is { } errors
-            ? TypedResults.ValidationProblem(errors)
-            : TypedResults.Ok(result.Services!);
-    }
+        CancellationToken ct) =>
+        (await accounts.SaveServicesAsync(principal.GetSub(), request, ct)).ToHttpResult();
 
     public static async Task<Ok<AccountDto>> GetAccount(ClaimsPrincipal principal, AccountService accounts, CancellationToken ct) =>
         TypedResults.Ok(await accounts.GetAsync(principal.GetSub(), ct));
@@ -68,11 +63,6 @@ public static class AccountEndpoints
         SavePreferencesRequest request,
         ClaimsPrincipal principal,
         AccountService accounts,
-        CancellationToken ct)
-    {
-        var result = await accounts.SavePreferencesAsync(principal.GetSub(), request, ct);
-        return result.Errors is { } errors
-            ? TypedResults.ValidationProblem(errors)
-            : TypedResults.Ok(result.Account!);
-    }
+        CancellationToken ct) =>
+        (await accounts.SavePreferencesAsync(principal.GetSub(), request, ct)).ToHttpResult();
 }

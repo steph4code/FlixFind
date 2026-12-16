@@ -1,8 +1,0 @@
-FlixFind Table Schema
-CREATE TABLE catalog.country (
-  code          char(2) PRIMARY KEY,              -- ISO 3166-1 alpha-2
-  name          text NOT NULL,
-  region        text NOT NULL,                    -- 'Nordics','East Asia','Latin America'... drives region chips
-  )
-  
-  

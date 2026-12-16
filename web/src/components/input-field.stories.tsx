@@ -9,9 +9,17 @@ type DemoProps = {
   type?: 'email' | 'password'
   description?: string
   error?: string
+  controlClassName?: string
+  loading?: boolean
 }
 
-function Demo({ type = 'email', description, error }: DemoProps) {
+function Demo({
+  type = 'email',
+  description,
+  error,
+  controlClassName,
+  loading,
+}: DemoProps) {
   const form = useForm<Values>({ defaultValues: { email: '', password: '' } })
   const { setError } = form
   const name = type === 'password' ? 'password' : 'email'
@@ -28,6 +36,14 @@ function Demo({ type = 'email', description, error }: DemoProps) {
         label={type === 'password' ? 'Password' : 'Email'}
         description={description}
         type={type}
+        controlClassName={controlClassName}
+        fallback={
+          loading ? (
+            <p className="text-sm text-haze" role="status">
+              Loading...
+            </p>
+          ) : undefined
+        }
       />
     </form>
   )
@@ -50,3 +66,7 @@ export const WithError: Story = {
 }
 /** `type="password"` swaps in the show/hide password input. */
 export const Password: Story = { args: { type: 'password' } }
+export const NarrowControl: Story = {
+  args: { controlClassName: 'sm:w-64' },
+}
+export const Loading: Story = { args: { loading: true } }

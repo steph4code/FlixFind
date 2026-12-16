@@ -1,9 +1,12 @@
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent } from '@/components/card'
 import { Separator } from '@/components/separator'
-import type { SignUpValues } from '../schemas'
-import { SignUpForm } from './sign-up-form'
-import { SocialButtons, type SocialProvider } from './social-buttons'
+import {
+  SignUpForm,
+  SocialButtons,
+  type SignUpValues,
+  type SocialProvider,
+} from '@/features/auth'
 
 type AccountCardProps = {
   onSubmit: (values: SignUpValues) => void

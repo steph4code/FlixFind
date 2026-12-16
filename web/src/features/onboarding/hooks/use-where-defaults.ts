@@ -1,81 +1,96 @@
-import { useQuery, useQueryClient } from '@tanstack/react-query'
-import { guessCountry } from '../country-guess'
+import { useQuery } from '@tanstack/react-query'
+import { useMemo, useState } from 'react'
 import {
   accountQueryOptions,
   countriesQueryOptions,
   myServicesQueryOptions,
   servicesQueryOptions,
 } from '../api/queries'
+import { guessCountry } from '../country-guess'
+import { resolveWhereDefaults, type WhereDefaults } from '../where-defaults'
 import { useWhereStore } from '../where-store'
 
-export type WhereDefaults = {
-  homeCountry: string | null
-  serviceIds: number[]
-  /** True when the country is our guess from the browser. */
-  guessed: boolean
-}
-
-const EMPTY: WhereDefaults = {
-  homeCountry: null,
-  serviceIds: [],
-  guessed: false,
-}
+export type { WhereDefaults }
 
 /**
- * Where the form starts. In order: this session's draft, the saved account, then a guess from the
- * browser languages (only if that country is known and has at least one service).
+ * Where the form starts: this session's draft, then the saved account, then a guess from the browser
+ * languages (see `resolveWhereDefaults`). Each piece is an ordinary cached query, and only the ones
+ * the earlier rules didn't already settle are fetched.
  */
 export function useWhereDefaults() {
-  const queryClient = useQueryClient()
+  // A snapshot, not a subscription: the form writes the draft on every change.
+  const [draft] = useState(() => useWhereStore.getState())
+  const hasDraft = Boolean(draft.homeCountry)
 
-  return useQuery({
-    queryKey: ['onboarding', 'where-defaults'],
-    // Work out the starting values once per visit, not every time the window gets focus.
-    staleTime: Infinity,
-    gcTime: 0,
-    retry: false,
-    queryFn: async (): Promise<WhereDefaults> => {
-      const draft = useWhereStore.getState()
-      if (draft.homeCountry) {
-        return {
-          homeCountry: draft.homeCountry,
-          serviceIds: draft.serviceIds,
-          guessed: draft.countryGuessed,
-        }
-      }
-
-      // Signed in by now (the route guard checks). A new account answers with no country and no
-      // services, not an error, so a failure here is real and is left to reject.
-      const [account, mine] = await Promise.all([
-        queryClient.fetchQuery(accountQueryOptions()),
-        queryClient.fetchQuery(myServicesQueryOptions()),
-      ])
-      if (account.homeCountry) {
-        return {
-          homeCountry: account.homeCountry,
-          serviceIds: mine.serviceIds.map(Number),
-          guessed: false,
-        }
-      }
-
-      try {
-        const countries = await queryClient.fetchQuery(countriesQueryOptions())
-        const guess = guessCountry(
-          navigator.languages,
-          new Set(countries.map((country) => country.code)),
-        )
-        if (guess) {
-          const services = await queryClient.fetchQuery(
-            servicesQueryOptions(guess),
-          )
-          if (services.length > 0) {
-            return { homeCountry: guess, serviceIds: [], guessed: true }
-          }
-        }
-      } catch {
-        // No guess; the person chooses.
-      }
-      return EMPTY
-    },
+  // Signed in by now (the route guard checks). A new account answers with no country and no
+  // services, not an error, so a failure here is real.
+  const account = useQuery({ ...accountQueryOptions(), enabled: !hasDraft })
+  const myServices = useQuery({
+    ...myServicesQueryOptions(),
+    enabled: !hasDraft,
   })
+
+  // Only guess for an account with no saved country. A failure here just means "no guess".
+  // Checks for data, not isSuccess: a failed background refetch keeps the data but sets isError.
+  const needsGuess = account.data !== undefined && !account.data.homeCountry
+  const countries = useQuery({
+    ...countriesQueryOptions(),
+    enabled: needsGuess,
+  })
+  // The countries may already be cached (the form loads them), so only guess when it is needed.
+  const guess = useMemo(
+    () =>
+      needsGuess && countries.data
+        ? guessCountry(
+            navigator.languages,
+            new Set(countries.data.map((country) => country.code)),
+          )
+        : null,
+    [needsGuess, countries.data],
+  )
+  const guessServices = useQuery(servicesQueryOptions(guess))
+
+  // Only a failed first load is an error. A later refetch that fails keeps the loaded data, so the
+  // form stays on screen instead of being swapped for the error.
+  const isError =
+    !hasDraft && (account.isLoadingError || myServices.isLoadingError)
+  const isPending =
+    !hasDraft &&
+    !isError &&
+    (account.isPending ||
+      myServices.isPending ||
+      (needsGuess && countries.isPending) ||
+      (guess !== null && guessServices.isPending && !guessServices.isError))
+
+  const data = useMemo<WhereDefaults | undefined>(
+    () =>
+      isPending || isError
+        ? undefined
+        : resolveWhereDefaults({
+            draft,
+            account: account.data,
+            myServices: myServices.data,
+            guess,
+            guessHasServices: (guessServices.data?.length ?? 0) > 0,
+          }),
+    [
+      isPending,
+      isError,
+      draft,
+      account.data,
+      myServices.data,
+      guess,
+      guessServices.data,
+    ],
+  )
+
+  return {
+    isPending,
+    isError,
+    data,
+    retry: () => {
+      if (account.isLoadingError) void account.refetch()
+      if (myServices.isLoadingError) void myServices.refetch()
+    },
+  }
 }

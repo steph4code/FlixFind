@@ -1,7 +1,6 @@
 using FlixFind.Tests.Shared;
 using System.Security.Claims;
 using FlixFind.Api.Account;
-using FlixFind.Api.Services;
 using FlixFind.Data;
 using FlixFind.Data.Entities;
 using Microsoft.AspNetCore.Http.HttpResults;

@@ -33,6 +33,8 @@ public static class ImportServiceCollectionExtensions
 
         services.AddSingleton<ImdbDatasets>();
         services.AddSingleton<IStagingLoader, NpgsqlStagingLoader>();
+        services.AddSingleton<CandidateQueue>();
+        services.AddSingleton<TitlePageWriter>();
 
         // Steps run in registration order, each wrapped by the timing decorator.
         services.AddStep<DownloadAndStageStep>();

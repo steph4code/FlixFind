@@ -71,4 +71,51 @@ describe('ToggleGroupField', () => {
       '"subtitles":"english"',
     )
   })
+
+  it('rejects a single group on an array field and a multiple group on a string field', () => {
+    function Wrong() {
+      const form = useForm<Values>()
+      return (
+        <>
+          {/* @ts-expect-error moods holds an array, so it can't be a single group */}
+          <ToggleGroupField
+            control={form.control}
+            name="moods"
+            label="Moods"
+            type="single"
+            options={options}
+          />
+          {/* @ts-expect-error subtitles holds one value, so it can't be a multiple group */}
+          <ToggleGroupField
+            control={form.control}
+            name="subtitles"
+            label="Subtitles"
+            type="multiple"
+            options={subtitleOptions}
+          />
+        </>
+      )
+    }
+    expect(Wrong).toBeTypeOf('function')
+  })
+
+  it('shows the fallback in place of the group and keeps the label', () => {
+    function Loading() {
+      const form = useForm<Values>({ defaultValues: { moods: [] } })
+      return (
+        <ToggleGroupField
+          control={form.control}
+          name="moods"
+          label="Moods"
+          type="multiple"
+          options={options}
+          fallback={<p role="status">Loading moods...</p>}
+        />
+      )
+    }
+    render(<Loading />)
+    expect(screen.getByRole('status')).toHaveTextContent('Loading moods...')
+    expect(screen.getByText('Moods')).toBeInTheDocument()
+    expect(screen.queryByRole('toolbar')).not.toBeInTheDocument()
+  })
 })

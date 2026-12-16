@@ -4,7 +4,7 @@ using FlixFind.Api.Auth;
 using FlixFind.Api.Catalog;
 using FlixFind.Api.Account;
 using FlixFind.Api.OpenApi;
-using FlixFind.Api.Services;
+using FlixFind.Api.Common;
 using FlixFind.Api.Tags;
 using FlixFind.Data;
 using Microsoft.EntityFrameworkCore;
@@ -18,6 +18,7 @@ builder.Services.AddOpenApi(o =>
     o.AddOperationTransformer<AuthorizeOperationTransformer>();
 });
 
+builder.Services.AddProblemDetails();
 builder.Services.AddCognitoAuthentication();
 builder.Services.AddApiServices();
 
@@ -30,6 +31,10 @@ builder.Services.AddDbContext<FlixFindDbContext>(o =>
         ?? throw new InvalidOperationException("Missing connection string ConnectionStrings:FlixFind.")));
 
 var app = builder.Build();
+
+// Failures and empty 404s answer as application/problem+json, like validation errors do.
+app.UseExceptionHandler();
+app.UseStatusCodePages();
 
 if (app.Environment.IsDevelopment())
 {

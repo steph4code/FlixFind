@@ -1,4 +1,8 @@
-namespace FlixFind.Api.Services;
+using FlixFind.Api.Account;
+using FlixFind.Api.Catalog;
+using FlixFind.Api.Tags;
+
+namespace FlixFind.Api.Common;
 
 public static class ServiceCollectionExtensions
 {
@@ -6,6 +10,8 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddApiServices(this IServiceCollection services)
     {
         services.AddScoped<AccountService>();
+        services.AddScoped<CatalogService>();
+        services.AddScoped<TagService>();
         return services;
     }
 }

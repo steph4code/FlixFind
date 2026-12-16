@@ -5,17 +5,18 @@ import { useQuery } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { ChevronLeft } from 'lucide-react'
 import { Button } from '@/components/button'
-import { FormErrorSummary, FormField } from '@/components/field'
+import { FormErrorSummary } from '@/components/field'
 import { Link } from '@/components/link'
-import { Select } from '@/components/select'
+import { SelectField } from '@/components/select-field'
 import { Separator } from '@/components/separator'
 import { ToggleGroup } from '@/components/toggle-group'
 import { useSaveServices } from '../api/mutations'
 import { countriesQueryOptions } from '../api/queries'
 import { useServiceOptions } from '../hooks/use-service-options'
-import { useTranslatedResolver } from '../hooks/use-translated-resolver'
+import { useTranslatedResolver } from '@/lib/forms/use-translated-resolver'
 import type { WhereDefaults } from '../hooks/use-where-defaults'
 import { whereYouWatchSchema, type WhereYouWatchValues } from '../schemas'
+import { queryFallback } from './query-fallback'
 import { useWhereStore } from '../where-store'
 import { LoadError } from './load-error'
 import { ServiceSearch } from './service-search'
@@ -105,42 +106,23 @@ export function WhereForm({ defaults }: WhereFormProps) {
           <p className="text-lg text-haze">{t('onboarding.where.intro')}</p>
         </div>
 
-        <FormField
+        <SelectField
           control={form.control}
           name="homeCountry"
           label={t('onboarding.where.countryLabel')}
           description={
             guessed ? t('onboarding.where.countryGuessed') : undefined
           }
-        >
-          {({ field, control }) => {
-            if (countries.isPending) {
-              return (
-                <p className="text-sm text-haze" role="status">
-                  {t('onboarding.where.loading')}
-                </p>
-              )
-            }
-            if (countries.isError) {
-              return <LoadError onRetry={() => void countries.refetch()} />
-            }
-            return (
-              <Select
-                options={countries.data}
-                value={field.value}
-                onValueChange={(code) => {
-                  field.onChange(code)
-                  setGuessed(false)
-                }}
-                placeholder={t('onboarding.where.countryPlaceholder')}
-                disabled={submitting}
-                id={control.id}
-                aria-invalid={control['aria-invalid']}
-                aria-describedby={control['aria-describedby']}
-              />
-            )
-          }}
-        </FormField>
+          options={countries.data ?? []}
+          placeholder={t('onboarding.where.countryPlaceholder')}
+          disabled={submitting}
+          onValueChange={() => setGuessed(false)}
+          fallback={queryFallback(countries, {
+            loading: t('onboarding.where.loading'),
+            error: t('onboarding.where.loadError'),
+            onRetry: () => void countries.refetch(),
+          })}
+        />
 
         <Separator />
 
@@ -205,7 +187,10 @@ export function WhereForm({ defaults }: WhereFormProps) {
         {!country ? (
           <p className="text-haze">{t('onboarding.where.chooseCountry')}</p>
         ) : services.isError ? (
-          <LoadError onRetry={() => void services.refetch()} />
+          <LoadError
+            message={t('onboarding.where.loadError')}
+            onRetry={() => void services.refetch()}
+          />
         ) : !services.isSuccess ? (
           <p className="text-haze" role="status">
             {t('onboarding.where.loading')}

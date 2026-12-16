@@ -1,72 +1,90 @@
-import type { FieldPath, FieldValues } from 'react-hook-form'
+import type { FieldPath, FieldPathValue, FieldValues } from 'react-hook-form'
 import { FormField, type FormFieldBaseProps } from '@/components/field'
+import { splitFieldProps } from '@/components/field-props'
 import { ToggleGroup, type ToggleGroupOption } from '@/components/toggle-group'
 
-type CommonProps<T extends string> = {
-  options: readonly ToggleGroupOption<T>[]
+type CommonProps = {
   variant?: 'chip' | 'segmented' | 'tile'
   disabled?: boolean
   /** Classes for the group, for example `sm:w-fit`. The field's own `className` styles the wrapper. */
-  groupClassName?: string
+  controlClassName?: string
 }
 
-type SingleProps<T extends string> = CommonProps<T> & { type: 'single' }
-type MultipleProps<T extends string> = CommonProps<T> & { type: 'multiple' }
+/** The option value type, taken from the form field: the value itself, or an array's element type. */
+type SingleValue<
+  TValues extends FieldValues,
+  TName extends FieldPath<TValues>,
+> =
+  FieldPathValue<TValues, TName> extends string
+    ? FieldPathValue<TValues, TName>
+    : never
+type MultipleValue<
+  TValues extends FieldValues,
+  TName extends FieldPath<TValues>,
+> =
+  FieldPathValue<TValues, TName> extends readonly (infer E)[]
+    ? E extends string
+      ? E
+      : never
+    : never
 
 type ToggleGroupFieldProps<
   TValues extends FieldValues,
   TName extends FieldPath<TValues>,
-  T extends string,
-> = FormFieldBaseProps<TValues, TName> & (SingleProps<T> | MultipleProps<T>)
+> = FormFieldBaseProps<TValues, TName> &
+  CommonProps &
+  (
+    | {
+        type: 'single'
+        options: readonly ToggleGroupOption<SingleValue<TValues, TName>>[]
+      }
+    | {
+        type: 'multiple'
+        options: readonly ToggleGroupOption<MultipleValue<TValues, TName>>[]
+      }
+  )
 
 /**
  * A group of toggles with its label, hint and error, wired to React Hook Form. The group is named by
- * the field's label. `type="multiple"` holds an array of values, `type="single"` holds one value.
+ * the field's label. `type="multiple"` needs an array field, `type="single"` a string field.
  */
 export function ToggleGroupField<
   TValues extends FieldValues,
   TName extends FieldPath<TValues>,
-  T extends string = string,
->({
-  control,
-  name,
-  label,
-  optionalText,
-  description,
-  className,
-  groupClassName,
-  ...group
-}: ToggleGroupFieldProps<TValues, TName, T>) {
-  return (
-    <FormField
-      control={control}
-      name={name}
-      label={label}
-      optionalText={optionalText}
-      description={description}
-      className={className}
+>(props: ToggleGroupFieldProps<TValues, TName>) {
+  const { fieldProps, rest } = splitFieldProps<
+    TValues,
+    TName,
+    Omit<
+      ToggleGroupFieldProps<TValues, TName>,
+      keyof FormFieldBaseProps<TValues, TName>
     >
-      {({ field, control: aria }) => {
+  >(props)
+
+  return (
+    <FormField {...fieldProps}>
+      {({ field, control }) => {
         const common = {
-          options: group.options,
-          variant: group.variant,
-          disabled: group.disabled,
-          className: groupClassName,
-          'aria-labelledby': aria.labelId,
+          variant: rest.variant,
+          disabled: rest.disabled,
+          className: rest.controlClassName,
+          'aria-labelledby': control.labelId,
         }
-        // The form value for this field is made of `options` values, so narrowing it to T is safe.
-        return group.type === 'multiple' ? (
-          <ToggleGroup<T>
+        // `rest.type` ties `options` to the form value's type, so `field.value` matches the options.
+        return rest.type === 'multiple' ? (
+          <ToggleGroup<MultipleValue<TValues, TName>>
             {...common}
             type="multiple"
-            value={field.value as T[]}
+            options={rest.options}
+            value={field.value}
             onValueChange={field.onChange}
           />
         ) : (
-          <ToggleGroup<T>
+          <ToggleGroup<SingleValue<TValues, TName>>
             {...common}
             type="single"
-            value={field.value as T}
+            options={rest.options}
+            value={field.value}
             onValueChange={field.onChange}
           />
         )

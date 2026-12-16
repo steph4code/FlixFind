@@ -1,6 +1,5 @@
 using FlixFind.Api.Account;
 using FlixFind.Api.Catalog;
-using FlixFind.Api.Services;
 using FlixFind.Data;
 using FlixFind.Data.Entities;
 using FlixFind.Tests.Shared;
@@ -42,7 +41,7 @@ public sealed class StreamingServiceTests(PostgresFixture db) : IAsyncLifetime
     private async Task<StreamingServiceDto[]> ListAsync(string? country)
     {
         await using var ctx = NewContext();
-        var result = await CatalogEndpoints.GetStreamingServices(ctx, country, CancellationToken.None);
+        var result = await CatalogEndpoints.GetStreamingServices(new CatalogService(ctx), country, CancellationToken.None);
         return ((Ok<StreamingServiceDto[]>)result.Result).Value!;
     }
 
@@ -65,7 +64,7 @@ public sealed class StreamingServiceTests(PostgresFixture db) : IAsyncLifetime
     public async Task A_missing_or_malformed_country_is_a_validation_problem(string? country)
     {
         await using var ctx = NewContext();
-        var result = await CatalogEndpoints.GetStreamingServices(ctx, country, CancellationToken.None);
+        var result = await CatalogEndpoints.GetStreamingServices(new CatalogService(ctx), country, CancellationToken.None);
         Assert.IsType<ValidationProblem>(result.Result);
     }
 
@@ -73,7 +72,7 @@ public sealed class StreamingServiceTests(PostgresFixture db) : IAsyncLifetime
     public async Task Countries_come_back_sorted_by_name()
     {
         await using var ctx = NewContext();
-        var names = (await CatalogEndpoints.GetCountries(ctx, CancellationToken.None)).Value!.Select(c => c.Name).ToArray();
+        var names = (await CatalogEndpoints.GetCountries(new CatalogService(ctx), CancellationToken.None)).Value!.Select(c => c.Name).ToArray();
         Assert.Equal(names.Order(StringComparer.Ordinal), names);
     }
 
@@ -87,10 +86,10 @@ public sealed class StreamingServiceTests(PostgresFixture db) : IAsyncLifetime
         await accounts.SavePreferencesAsync(Sub, new SavePreferencesRequest(Subtitles.English, "ZR"), CancellationToken.None);
 
         var first = await accounts.SaveServicesAsync(Sub, new SaveServicesRequest("ZQ", [2, 1, 1]), CancellationToken.None);
-        Assert.Equal(new short[] { 1, 2 }, first.Services!.ServiceIds);
+        Assert.Equal(new short[] { 1, 2 }, first.Value!.ServiceIds);
 
         var second = await accounts.SaveServicesAsync(Sub, new SaveServicesRequest("zq", [2]), CancellationToken.None);
-        Assert.Equal(new short[] { 2 }, second.Services!.ServiceIds);
+        Assert.Equal(new short[] { 2 }, second.Value!.ServiceIds);
         Assert.Equal(new short[] { 2 }, (await accounts.GetServicesAsync(Sub, CancellationToken.None)).ServiceIds);
 
         var profile = await accounts.GetAsync(Sub, CancellationToken.None);
@@ -106,7 +105,7 @@ public sealed class StreamingServiceTests(PostgresFixture db) : IAsyncLifetime
 
         var result = await accounts.SaveServicesAsync(Sub, new SaveServicesRequest("ZQ", []), CancellationToken.None);
 
-        Assert.Empty(result.Services!.ServiceIds);
+        Assert.Empty(result.Value!.ServiceIds);
         Assert.Equal("ZQ", (await accounts.GetAsync(Sub, CancellationToken.None)).HomeCountry);
     }
 

@@ -16,7 +16,11 @@ type ControlProps = Omit<
   | 'id'
   | 'aria-invalid'
   | 'aria-describedby'
->
+  | 'className'
+> & {
+  /** Classes for the input. The field's own `className` styles the wrapper. */
+  controlClassName?: string
+}
 
 type InputFieldProps<
   TValues extends FieldValues,
@@ -34,13 +38,14 @@ export function InputField<
   const { fieldProps, rest } = splitFieldProps<TValues, TName, ControlProps>(
     props,
   )
-  const { type, ...inputProps } = rest
+  const { type, controlClassName, ...inputProps } = rest
 
   return (
     <FormField {...fieldProps}>
       {({ field, control }) => {
         const shared = {
           ...inputProps,
+          className: controlClassName,
           ...field,
           value: field.value ?? '',
           ...controlProps(control),

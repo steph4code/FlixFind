@@ -14,7 +14,13 @@ const subtitles = [
   { value: 'english', label: 'English only' },
 ] as const
 
-function Demo({ type }: { type: 'multiple' | 'single' }) {
+function Demo({
+  type,
+  loading,
+}: {
+  type: 'multiple' | 'single'
+  loading?: boolean
+}) {
   const form = useForm<Values>({
     defaultValues: { moods: ['cozy'], subtitles: 'any' },
   })
@@ -27,6 +33,13 @@ function Demo({ type }: { type: 'multiple' | 'single' }) {
           label="Moods"
           type="multiple"
           options={moods}
+          fallback={
+            loading ? (
+              <p className="text-sm text-haze" role="status">
+                Loading moods...
+              </p>
+            ) : undefined
+          }
         />
       ) : (
         <ToggleGroupField
@@ -37,6 +50,7 @@ function Demo({ type }: { type: 'multiple' | 'single' }) {
           type="single"
           variant="segmented"
           options={subtitles}
+          controlClassName="sm:w-fit"
         />
       )}
     </form>
@@ -52,4 +66,5 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Multiple: Story = { args: { type: 'multiple' } }
+export const Loading: Story = { args: { type: 'multiple', loading: true } }
 export const Single: Story = { args: { type: 'single' } }

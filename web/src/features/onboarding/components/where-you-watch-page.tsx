@@ -13,10 +13,13 @@ export function WhereYouWatchPage() {
     <>
       <OnboardingHeader currentStep={2} />
       <main className="mx-auto max-w-6xl px-6 py-10">
-        {defaults.isSuccess ? (
+        {defaults.data ? (
           <WhereForm defaults={defaults.data} />
         ) : defaults.isError ? (
-          <LoadError onRetry={() => void defaults.refetch()} />
+          <LoadError
+            message={t('onboarding.where.loadError')}
+            onRetry={() => void defaults.retry()}
+          />
         ) : (
           <p className="text-haze" role="status">
             {t('onboarding.where.loading')}

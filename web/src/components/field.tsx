@@ -13,6 +13,7 @@ import {
   FieldDescription,
 } from '@/components/shadcn/field'
 import { fieldId } from '@/components/field-id'
+import { FormAlert } from '@/components/form-alert'
 import { Label } from '@/components/label'
 import { cn } from '@/lib/utils'
 
@@ -37,7 +38,10 @@ export type FormFieldBaseProps<
   optionalText?: ReactNode
   /** Helper text under the control. */
   description?: ReactNode
+  /** Styles the field wrapper. Wrappers take `controlClassName` for the control itself. */
   className?: string
+  /** Shown in place of the control while it can't be used (loading, load error). Label, hint and error stay. */
+  fallback?: ReactNode
 }
 
 type FormFieldProps<
@@ -60,6 +64,7 @@ export function FormField<
   optionalText,
   description,
   className,
+  fallback,
   children,
 }: FormFieldProps<TValues, TName>) {
   const uid = useId()
@@ -87,15 +92,16 @@ export function FormField<
             <Label id={labelId} htmlFor={id} optionalText={optionalText}>
               {label}
             </Label>
-            {children({
-              field,
-              control: {
-                id,
-                'aria-invalid': fieldState.invalid,
-                'aria-describedby': describedBy,
-                labelId,
-              },
-            })}
+            {fallback ??
+              children({
+                field,
+                control: {
+                  id,
+                  'aria-invalid': fieldState.invalid,
+                  'aria-describedby': describedBy,
+                  labelId,
+                },
+              })}
             {description ? (
               <FieldDescription
                 id={descriptionId}
@@ -137,13 +143,7 @@ export function FormErrorSummary({
   if (items.length === 0) return null
 
   return (
-    <div
-      role="alert"
-      className={cn(
-        'rounded-field border border-error bg-error-panel p-4 text-sm text-error-text',
-        className,
-      )}
-    >
+    <FormAlert className={className}>
       <p className="font-medium">{title}</p>
       <ul className="mt-2 list-disc pl-5">
         {items.map((item) => (
@@ -157,6 +157,6 @@ export function FormErrorSummary({
           </li>
         ))}
       </ul>
-    </div>
+    </FormAlert>
   )
 }

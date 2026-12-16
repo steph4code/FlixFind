@@ -4,14 +4,18 @@ import { ChevronLeft } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent } from '@/components/card'
 import { Link } from '@/components/link'
+import {
+  ConfirmCodeForm,
+  useConfirmSignUp,
+  useResendCode,
+  useSignUp,
+} from '@/features/auth'
 import { authErrorKey } from '@/lib/auth/errors'
 import { signInWithSocial } from '@/lib/auth/social'
 import { useCurrentUser, useSignOut } from '@/lib/auth/use-current-user'
-import { useConfirmSignUp, useResendCode, useSignUp } from '../api/mutations'
 import { useOnboardingStore } from '../store'
 import { AccountCard } from './account-card'
 import { AnswersSummary } from './answers-summary'
-import { ConfirmCodeForm } from './confirm-code-form'
 import { OnboardingHeader } from './onboarding-header'
 import { ProgressTiles } from './progress-tiles'
 import { SignedInCard } from './signed-in-card'
