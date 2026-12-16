@@ -50,7 +50,8 @@ CREATE TABLE catalog.title (
   original_title    text NOT NULL,                -- same as display_title for English titles
   original_language text NOT NULL,
   origin_countries  text[] NOT NULL,              -- TMDB order; origin_countries[1] = primary
-  overview          text,                         -- NULL when TMDB has none (never '')
+  overview          text,                         -- NULL when TMDB has none (never ''); shown to users, never replaced
+  search_overview   text,                         -- the classifier's overview, written for search; embedded. NULL until classified
   status            text NOT NULL,
   is_limited_series boolean NOT NULL DEFAULT false,
   release_date      date,                         -- movie release / TV first air date
@@ -69,7 +70,7 @@ CREATE TABLE catalog.title (
   about_events      text[] NOT NULL DEFAULT '{}',
   about_places      text[] NOT NULL DEFAULT '{}',
   about_subjects    text[] NOT NULL DEFAULT '{}',
-  embedding         halfvec(1024),                  -- of overview, subjects, places, people, events; no index yet
+  embedding         halfvec(1024),                  -- of search_overview, subjects, places, people, events; no index yet
   embedding_model   text,                           -- 'voyage-4@1024'; set exactly when embedding is
   created_at        timestamptz NOT NULL DEFAULT now(),
   updated_at        timestamptz NOT NULL DEFAULT now(),

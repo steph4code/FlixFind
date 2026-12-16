@@ -43,6 +43,7 @@ public sealed class ImportRunConfiguration : IEntityTypeConfiguration<ImportRun>
             c.Property(x => x.ExternalId).HasJsonPropertyName("externalId");
             c.Property(x => x.Model).HasJsonPropertyName("model");
             c.Property(x => x.TitleIds).HasJsonPropertyName("titleIds");
+            c.Property(x => x.PromptVersion).HasJsonPropertyName("promptVersion");
             c.Property(x => x.Status).HasJsonPropertyName("status");
             c.Property(x => x.EndedAt).HasJsonPropertyName("endedAt");
         });
@@ -51,12 +52,23 @@ public sealed class ImportRunConfiguration : IEntityTypeConfiguration<ImportRun>
         {
             c.ToJson("classification_results");
             c.Property(x => x.TitleId).HasJsonPropertyName("titleId");
+            c.Property(x => x.BatchId).HasJsonPropertyName("batchId");
             c.Property(x => x.Status).HasJsonPropertyName("status");
             c.Property(x => x.Model).HasJsonPropertyName("model");
             c.Property(x => x.Error).HasJsonPropertyName("error");
             c.Property(x => x.RefusalCategory).HasJsonPropertyName("refusalCategory");
             c.Property(x => x.MissingVocabulary).HasJsonPropertyName("missingVocabulary");
             c.Property(x => x.Uncertain).HasJsonPropertyName("uncertain");
+            c.Property(x => x.Knowledge).HasJsonPropertyName("knowledge");
+            c.Property(x => x.PromptVersion).HasJsonPropertyName("promptVersion");
+            c.Property(x => x.Issues).HasJsonPropertyName("issues");
+            c.OwnsMany(x => x.Warnings, w =>
+            {
+                w.Property(x => x.Slug).HasJsonPropertyName("slug");
+                w.Property(x => x.Status).HasJsonPropertyName("status");
+                w.Property(x => x.Note).HasJsonPropertyName("note");
+                w.Property(x => x.Source).HasJsonPropertyName("source");
+            });
         });
 
         b.HasIndex(x => x.StartedAt).HasDatabaseName("ix_import_run_started_at");

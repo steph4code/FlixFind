@@ -63,6 +63,10 @@ public sealed class ClassificationBatch
 
     public required string Model { get; set; }
     public long[] TitleIds { get; set; } = [];
+
+    /// <summary>The prompt label and hash the requests were built from, copied onto each result.</summary>
+    public string? PromptVersion { get; set; }
+
     public required string Status { get; set; }
     public DateTimeOffset? EndedAt { get; set; }
 }
@@ -77,6 +81,10 @@ public sealed class ClassificationResult
     }
 
     public long TitleId { get; set; }
+
+    /// <summary>The Anthropic batch the result came from. Lets a batch that is collected twice skip titles it already handled.</summary>
+    public string? BatchId { get; set; }
+
     public required string Status { get; set; }
     public required string Model { get; set; }
     public string? Error { get; set; }
@@ -87,6 +95,27 @@ public sealed class ClassificationResult
 
     /// <summary>Fields where the model hesitated between two values.</summary>
     public string[] Uncertain { get; set; } = [];
+
+    /// <summary>How much the model said it knew the title: well_known, partly_known or overview_only. Null for failures.</summary>
+    public string? Knowledge { get; set; }
+
+    /// <summary>Hash of the prompt and schema the request was built from.</summary>
+    public string? PromptVersion { get; set; }
+
+    /// <summary>Things the mapper dropped or fixed, such as unknown slugs.</summary>
+    public string[] Issues { get; set; } = [];
+
+    /// <summary>What the model said about every content warning. Only the "present" ones become title rows.</summary>
+    public List<ClassificationWarningAudit> Warnings { get; set; } = [];
+}
+
+/// <summary>The model's answer for one content warning on one title.</summary>
+public sealed class ClassificationWarningAudit
+{
+    public required string Slug { get; set; }
+    public required string Status { get; set; }
+    public string Note { get; set; } = "";
+    public string Source { get; set; } = "";
 }
 
 /// <summary>What a run did with one IMDb dataset file.</summary>

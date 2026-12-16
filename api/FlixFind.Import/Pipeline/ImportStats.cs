@@ -19,8 +19,17 @@ public sealed class ImportStats
     public long Inserted { get; set; }
     public long Updated { get; set; }
     public long Deactivated { get; set; }
+    /// <summary>Classification requests sent to Anthropic in batches this run.</summary>
+    public long ClassificationSubmitted { get; set; }
+
+    /// <summary>Titles whose classification was collected and saved this run.</summary>
     public long Classified { get; set; }
+
+    /// <summary>Titles whose collected result was a failure. Includes the refused ones.</summary>
     public long ClassificationFailed { get; set; }
+
+    /// <summary>Failures that were refusals. Counted within <see cref="ClassificationFailed"/>.</summary>
+    public long ClassificationRefused { get; set; }
     public long Embedded { get; set; }
 
     public string Describe()
@@ -52,10 +61,13 @@ public sealed class ImportStats
                 $"  matched {Matched:N0}, not found {NotFound:N0}, errors {Errors:N0}, inserted {Inserted:N0}, updated {Updated:N0}, deactivated {Deactivated:N0}");
         }
 
+        if (ClassificationSubmitted > 0)
+            sb.AppendLine($"  classification submitted {ClassificationSubmitted:N0}");
+
         if (Classified + ClassificationFailed + Embedded > 0)
         {
             sb.AppendLine(
-                $"  classified {Classified:N0}, classification failed {ClassificationFailed:N0}, embedded {Embedded:N0}");
+                $"  classified {Classified:N0}, classification failed {ClassificationFailed:N0} (refused {ClassificationRefused:N0}), embedded {Embedded:N0}");
         }
 
         return sb.ToString().TrimEnd();

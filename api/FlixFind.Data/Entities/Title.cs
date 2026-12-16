@@ -25,7 +25,11 @@ public sealed class Title
     /// <summary>TMDB order; the first entry is the primary country.</summary>
     public required string[] OriginCountries { get; set; }
 
+    /// <summary>TMDB's overview, shown to users and given to the classifier. Never replaced by the classifier.</summary>
     public string? Overview { get; set; }
+
+    /// <summary>The classifier's spoiler-free overview, written for search. This is the text that gets embedded. Null until classified, or when the model gave none.</summary>
+    public string? SearchOverview { get; set; }
     public required string Status { get; set; }
     public bool IsLimitedSeries { get; set; }
     public DateOnly? ReleaseDate { get; set; }

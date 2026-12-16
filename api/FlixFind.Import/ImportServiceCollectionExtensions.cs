@@ -1,9 +1,12 @@
+using Anthropic;
 using FlixFind.Data;
+using FlixFind.Import.Classification;
 using FlixFind.Import.Imdb;
 using FlixFind.Import.Matching;
 using FlixFind.Import.Pipeline;
 using FlixFind.Import.Tmdb;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 using Npgsql;
 
 namespace FlixFind.Import;
@@ -36,6 +39,21 @@ public static class ImportServiceCollectionExtensions
         services.AddSingleton<CandidateQueue>();
         services.AddSingleton<TitlePageWriter>();
 
+        services.AddOptions<AnthropicOptions>()
+            .Bind(config.GetSection(AnthropicOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddOptions<ClassificationOptions>()
+            .Bind(config.GetSection(ClassificationOptions.SectionName))
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddSingleton<IAnthropicClient>(sp =>
+            new AnthropicClient { ApiKey = sp.GetRequiredService<IOptions<AnthropicOptions>>().Value.ApiKey });
+        services.AddSingleton<IClassificationClient, AnthropicClassificationClient>();
+        services.AddSingleton<ClassificationAudit>();
+        services.AddScoped<ClassificationPromptBuilder>();
+        services.AddSingleton<ClassificationResultMapper>();
+
         // Steps run in registration order, each wrapped by the timing decorator.
         services.AddStep<DownloadAndStageStep>();
         services.AddStep<ValidateStagingStep>();
@@ -44,6 +62,9 @@ public static class ImportServiceCollectionExtensions
         services.AddStep<RefreshStreamingAvailabilityStep>();
         services.AddStep<RefreshImdbDataStep>();
         services.AddStep<MatchNewTitlesStep>();
+        // Collect before submit: each night picks up finished batches, then sends the next ones.
+        services.AddStep<CollectClassificationStep>();
+        services.AddStep<SubmitClassificationStep>();
 
         services.AddSingleton<ImportOrchestrator>();
         services.AddSingleton<ICatalogImportJob, CatalogImportJob>();

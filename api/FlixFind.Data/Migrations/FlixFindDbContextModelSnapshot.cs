@@ -988,6 +988,10 @@ namespace FlixFind.Data.Migrations
                         .HasColumnType("integer")
                         .HasColumnName("runtime_minutes");
 
+                    b.Property<string>("SearchOverview")
+                        .HasColumnType("text")
+                        .HasColumnName("search_overview");
+
                     b.Property<short?>("SeasonCount")
                         .HasColumnType("smallint")
                         .HasColumnName("season_count");
@@ -1386,6 +1390,9 @@ namespace FlixFind.Data.Migrations
                                 .IsRequired()
                                 .HasJsonPropertyName("model");
 
+                            b1.Property<string>("PromptVersion")
+                                .HasJsonPropertyName("promptVersion");
+
                             b1.Property<string>("Status")
                                 .IsRequired()
                                 .HasJsonPropertyName("status");
@@ -1413,8 +1420,18 @@ namespace FlixFind.Data.Migrations
                             b1.Property<int>("__synthesizedOrdinal")
                                 .ValueGeneratedOnAdd();
 
+                            b1.Property<string>("BatchId")
+                                .HasJsonPropertyName("batchId");
+
                             b1.Property<string>("Error")
                                 .HasJsonPropertyName("error");
+
+                            b1.PrimitiveCollection<string>("Issues")
+                                .IsRequired()
+                                .HasJsonPropertyName("issues");
+
+                            b1.Property<string>("Knowledge")
+                                .HasJsonPropertyName("knowledge");
 
                             b1.PrimitiveCollection<string>("MissingVocabulary")
                                 .IsRequired()
@@ -1423,6 +1440,9 @@ namespace FlixFind.Data.Migrations
                             b1.Property<string>("Model")
                                 .IsRequired()
                                 .HasJsonPropertyName("model");
+
+                            b1.Property<string>("PromptVersion")
+                                .HasJsonPropertyName("promptVersion");
 
                             b1.Property<string>("RefusalCategory")
                                 .HasJsonPropertyName("refusalCategory");
@@ -1448,6 +1468,41 @@ namespace FlixFind.Data.Migrations
 
                             b1.WithOwner()
                                 .HasForeignKey("ImportRunRunId");
+
+                            b1.OwnsMany("FlixFind.Data.Entities.ClassificationWarningAudit", "Warnings", b2 =>
+                                {
+                                    b2.Property<Guid>("ClassificationResultImportRunRunId");
+
+                                    b2.Property<int>("ClassificationResult__synthesizedOrdinal");
+
+                                    b2.Property<int>("__synthesizedOrdinal")
+                                        .ValueGeneratedOnAdd();
+
+                                    b2.Property<string>("Note")
+                                        .IsRequired()
+                                        .HasJsonPropertyName("note");
+
+                                    b2.Property<string>("Slug")
+                                        .IsRequired()
+                                        .HasJsonPropertyName("slug");
+
+                                    b2.Property<string>("Source")
+                                        .IsRequired()
+                                        .HasJsonPropertyName("source");
+
+                                    b2.Property<string>("Status")
+                                        .IsRequired()
+                                        .HasJsonPropertyName("status");
+
+                                    b2.HasKey("ClassificationResultImportRunRunId", "ClassificationResult__synthesizedOrdinal", "__synthesizedOrdinal");
+
+                                    b2.ToTable("import_run", "catalog");
+
+                                    b2.WithOwner()
+                                        .HasForeignKey("ClassificationResultImportRunRunId", "ClassificationResult__synthesizedOrdinal");
+                                });
+
+                            b1.Navigation("Warnings");
                         });
 
                     b.OwnsMany("FlixFind.Data.Entities.ImportRunFile", "Files", b1 =>
