@@ -14,13 +14,17 @@ public sealed class FlixFindDbContext(DbContextOptions<FlixFindDbContext> option
     public DbSet<Genre> Genres => Set<Genre>();
     public DbSet<ImportRun> ImportRuns => Set<ImportRun>();
     public DbSet<Language> Languages => Set<Language>();
+    public DbSet<Person> People => Set<Person>();
     public DbSet<ProtagonistAge> ProtagonistAges => Set<ProtagonistAge>();
     public DbSet<StreamingService> StreamingServices => Set<StreamingService>();
     public DbSet<TagCategory> TagCategories => Set<TagCategory>();
     public DbSet<Tag> Tags => Set<Tag>();
     public DbSet<TimePeriod> TimePeriods => Set<TimePeriod>();
+    public DbSet<TitleAgeRating> TitleAgeRatings => Set<TitleAgeRating>();
     public DbSet<TitleContentWarning> TitleContentWarnings => Set<TitleContentWarning>();
+    public DbSet<TitleCredit> TitleCredits => Set<TitleCredit>();
     public DbSet<TitleGenre> TitleGenres => Set<TitleGenre>();
+    public DbSet<TitleProvider> TitleProviders => Set<TitleProvider>();
     public DbSet<TitleTag> TitleTags => Set<TitleTag>();
     public DbSet<Title> Titles => Set<Title>();
     public DbSet<TmdbMatchFailure> TmdbMatchFailures => Set<TmdbMatchFailure>();
@@ -30,6 +34,7 @@ public sealed class FlixFindDbContext(DbContextOptions<FlixFindDbContext> option
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.HasPostgresExtension("vector");
         modelBuilder.HasDefaultSchema("catalog");
         modelBuilder.ApplyConfigurationsFromAssembly(typeof(FlixFindDbContext).Assembly);
     }

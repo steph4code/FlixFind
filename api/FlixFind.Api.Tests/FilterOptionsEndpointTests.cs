@@ -17,7 +17,7 @@ public sealed class FilterOptionsEndpointTests(PostgresFixture db) : IAsyncLifet
 
     private async Task<FilterOptionsDto> GetAsync()
     {
-        var options = new DbContextOptionsBuilder<FlixFindDbContext>().UseNpgsql(db.DataSource).Options;
+        var options = new DbContextOptionsBuilder<FlixFindDbContext>().UseFlixFindNpgsql(db.DataSource).Options;
         await using var ctx = new FlixFindDbContext(options);
         var result = await FilterOptionsEndpoints.GetFilterOptions(new FilterOptionsService(ctx), CancellationToken.None);
         return Assert.IsType<Ok<FilterOptionsDto>>(result).Value!;

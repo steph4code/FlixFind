@@ -5,6 +5,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 using Npgsql.EntityFrameworkCore.PostgreSQL.Metadata;
+using Pgvector;
 
 #nullable disable
 
@@ -21,6 +22,7 @@ namespace FlixFind.Data.Migrations
                 .HasAnnotation("ProductVersion", "10.0.15")
                 .HasAnnotation("Relational:MaxIdentifierLength", 63);
 
+            NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
             modelBuilder.Entity("FlixFind.Data.Entities.Audience", b =>
@@ -377,6 +379,41 @@ namespace FlixFind.Data.Migrations
                     b.HasKey("Code");
 
                     b.ToTable("language", "catalog");
+                });
+
+            modelBuilder.Entity("FlixFind.Data.Entities.Person", b =>
+                {
+                    b.Property<long>("PersonId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("bigint")
+                        .HasColumnName("person_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("PersonId"));
+
+                    b.Property<string>("KnownForDepartment")
+                        .HasColumnType("text")
+                        .HasColumnName("known_for_department");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("name");
+
+                    b.Property<string>("ProfilePath")
+                        .HasColumnType("text")
+                        .HasColumnName("profile_path");
+
+                    b.Property<int>("TmdbPersonId")
+                        .HasColumnType("integer")
+                        .HasColumnName("tmdb_person_id");
+
+                    b.HasKey("PersonId");
+
+                    b.HasIndex("TmdbPersonId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_person_tmdb");
+
+                    b.ToTable("person", "catalog");
                 });
 
             modelBuilder.Entity("FlixFind.Data.Entities.ProtagonistAge", b =>
@@ -791,6 +828,34 @@ namespace FlixFind.Data.Migrations
 
                     NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<long>("TitleId"));
 
+                    b.PrimitiveCollection<string[]>("AboutEvents")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("about_events")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.PrimitiveCollection<string[]>("AboutPeople")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("about_people")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.PrimitiveCollection<string[]>("AboutPlaces")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("about_places")
+                        .HasDefaultValueSql("'{}'");
+
+                    b.PrimitiveCollection<string[]>("AboutSubjects")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("about_subjects")
+                        .HasDefaultValueSql("'{}'");
+
                     b.Property<short?>("AudienceId")
                         .HasColumnType("smallint")
                         .HasColumnName("audience_id");
@@ -817,6 +882,14 @@ namespace FlixFind.Data.Migrations
                         .IsRequired()
                         .HasColumnType("text")
                         .HasColumnName("display_title");
+
+                    b.Property<HalfVector>("Embedding")
+                        .HasColumnType("halfvec(1024)")
+                        .HasColumnName("embedding");
+
+                    b.Property<string>("EmbeddingModel")
+                        .HasColumnType("text")
+                        .HasColumnName("embedding_model");
 
                     b.Property<short?>("EndingId")
                         .HasColumnType("smallint")
@@ -908,6 +981,13 @@ namespace FlixFind.Data.Migrations
                         .HasColumnType("text")
                         .HasColumnName("status");
 
+                    b.PrimitiveCollection<string[]>("StoryElements")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("text[]")
+                        .HasColumnName("story_elements")
+                        .HasDefaultValueSql("'{}'");
+
                     b.Property<short?>("TimePeriodId")
                         .HasColumnType("smallint")
                         .HasColumnName("time_period_id");
@@ -974,10 +1054,40 @@ namespace FlixFind.Data.Migrations
 
                             t.HasCheckConstraint("ck_status_by_kind", "(kind = 'movie' AND status = 'released') OR (kind = 'tv' AND status IN ('ongoing','ended','canceled'))");
 
+                            t.HasCheckConstraint("ck_title_embedding_model", "(embedding IS NULL) = (embedding_model IS NULL)");
+
                             t.HasCheckConstraint("ck_title_kind", "kind IN ('movie','tv')");
 
                             t.HasCheckConstraint("ck_tv_cols", "kind = 'tv' OR (NOT is_limited_series AND season_count IS NULL AND episode_count IS NULL)");
                         });
+                });
+
+            modelBuilder.Entity("FlixFind.Data.Entities.TitleAgeRating", b =>
+                {
+                    b.Property<long>("TitleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("title_id");
+
+                    b.Property<string>("Country")
+                        .HasColumnType("char(2)")
+                        .HasColumnName("country");
+
+                    b.Property<short?>("MinAge")
+                        .HasColumnType("smallint")
+                        .HasColumnName("min_age");
+
+                    b.Property<string>("RawRating")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("raw_rating");
+
+                    b.HasKey("TitleId", "Country")
+                        .HasName("pk_title_age_rating");
+
+                    b.HasIndex("Country", "MinAge")
+                        .HasDatabaseName("ix_title_age_rating_country_age");
+
+                    b.ToTable("title_age_rating", "catalog");
                 });
 
             modelBuilder.Entity("FlixFind.Data.Entities.TitleContentWarning", b =>
@@ -990,18 +1100,47 @@ namespace FlixFind.Data.Migrations
                         .HasColumnType("smallint")
                         .HasColumnName("content_warning_id");
 
-                    b.Property<bool>("IsPresent")
-                        .HasColumnType("boolean")
-                        .HasColumnName("is_present");
-
                     b.HasKey("TitleId", "ContentWarningId")
                         .HasName("pk_title_content_warning");
 
                     b.HasIndex("ContentWarningId")
-                        .HasDatabaseName("ix_title_content_warning_present")
-                        .HasFilter("is_present");
+                        .HasDatabaseName("ix_title_content_warning_warning");
 
                     b.ToTable("title_content_warning", "catalog");
+                });
+
+            modelBuilder.Entity("FlixFind.Data.Entities.TitleCredit", b =>
+                {
+                    b.Property<long>("TitleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("title_id");
+
+                    b.Property<long>("PersonId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("person_id");
+
+                    b.Property<string>("Role")
+                        .HasColumnType("text")
+                        .HasColumnName("role");
+
+                    b.Property<short?>("BillingOrder")
+                        .HasColumnType("smallint")
+                        .HasColumnName("billing_order");
+
+                    b.Property<string>("Character")
+                        .HasColumnType("text")
+                        .HasColumnName("character");
+
+                    b.HasKey("TitleId", "PersonId", "Role")
+                        .HasName("pk_title_credit");
+
+                    b.HasIndex("PersonId")
+                        .HasDatabaseName("ix_credit_person");
+
+                    b.ToTable("title_credit", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_title_credit_role", "role IN ('director','creator','writer','cast')");
+                        });
                 });
 
             modelBuilder.Entity("FlixFind.Data.Entities.TitleGenre", b =>
@@ -1027,6 +1166,35 @@ namespace FlixFind.Data.Migrations
                         .HasDatabaseName("ix_title_genre_genre");
 
                     b.ToTable("title_genre", "catalog");
+                });
+
+            modelBuilder.Entity("FlixFind.Data.Entities.TitleProvider", b =>
+                {
+                    b.Property<long>("TitleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("title_id");
+
+                    b.Property<string>("Country")
+                        .HasColumnType("char(2)")
+                        .HasColumnName("country");
+
+                    b.Property<short>("ServiceId")
+                        .HasColumnType("smallint")
+                        .HasColumnName("service_id");
+
+                    b.Property<DateOnly>("FirstSeen")
+                        .HasColumnType("date")
+                        .HasColumnName("first_seen");
+
+                    b.HasKey("TitleId", "Country", "ServiceId")
+                        .HasName("pk_title_provider");
+
+                    b.HasIndex("ServiceId");
+
+                    b.HasIndex("Country", "ServiceId")
+                        .HasDatabaseName("ix_title_provider_country_service");
+
+                    b.ToTable("title_provider", "avail");
                 });
 
             modelBuilder.Entity("FlixFind.Data.Entities.TitleTag", b =>
@@ -1282,6 +1450,23 @@ namespace FlixFind.Data.Migrations
                         .HasConstraintName("fk_title_time_period");
                 });
 
+            modelBuilder.Entity("FlixFind.Data.Entities.TitleAgeRating", b =>
+                {
+                    b.HasOne("FlixFind.Data.Entities.Country", null)
+                        .WithMany()
+                        .HasForeignKey("Country")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_title_age_rating_country");
+
+                    b.HasOne("FlixFind.Data.Entities.Title", null)
+                        .WithMany()
+                        .HasForeignKey("TitleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_title_age_rating_title");
+                });
+
             modelBuilder.Entity("FlixFind.Data.Entities.TitleContentWarning", b =>
                 {
                     b.HasOne("FlixFind.Data.Entities.ContentWarning", null)
@@ -1299,6 +1484,23 @@ namespace FlixFind.Data.Migrations
                         .HasConstraintName("fk_title_content_warning_title");
                 });
 
+            modelBuilder.Entity("FlixFind.Data.Entities.TitleCredit", b =>
+                {
+                    b.HasOne("FlixFind.Data.Entities.Person", null)
+                        .WithMany()
+                        .HasForeignKey("PersonId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_title_credit_person");
+
+                    b.HasOne("FlixFind.Data.Entities.Title", null)
+                        .WithMany()
+                        .HasForeignKey("TitleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_title_credit_title");
+                });
+
             modelBuilder.Entity("FlixFind.Data.Entities.TitleGenre", b =>
                 {
                     b.HasOne("FlixFind.Data.Entities.Genre", null)
@@ -1314,6 +1516,30 @@ namespace FlixFind.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_title_genre_title");
+                });
+
+            modelBuilder.Entity("FlixFind.Data.Entities.TitleProvider", b =>
+                {
+                    b.HasOne("FlixFind.Data.Entities.Country", null)
+                        .WithMany()
+                        .HasForeignKey("Country")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_title_provider_country");
+
+                    b.HasOne("FlixFind.Data.Entities.StreamingService", null)
+                        .WithMany()
+                        .HasForeignKey("ServiceId")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_title_provider_service");
+
+                    b.HasOne("FlixFind.Data.Entities.Title", null)
+                        .WithMany()
+                        .HasForeignKey("TitleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_title_provider_title");
                 });
 
             modelBuilder.Entity("FlixFind.Data.Entities.TitleTag", b =>

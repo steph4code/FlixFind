@@ -30,7 +30,7 @@ public sealed class StreamingServiceTests(PostgresFixture db) : IAsyncLifetime
     }
 
     private FlixFindDbContext NewContext() =>
-        new(new DbContextOptionsBuilder<FlixFindDbContext>().UseNpgsql(db.DataSource).Options);
+        new(new DbContextOptionsBuilder<FlixFindDbContext>().UseFlixFindNpgsql(db.DataSource).Options);
 
     private async Task Offer(short serviceId, params string[] countries)
     {

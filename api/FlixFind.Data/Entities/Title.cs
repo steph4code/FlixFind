@@ -1,3 +1,5 @@
+using Pgvector;
+
 namespace FlixFind.Data.Entities;
 
 /// <summary>A movie or tv show in the catalog. Never hard-deleted: IsActive goes false when TMDB drops it.</summary>
@@ -44,6 +46,19 @@ public sealed class Title
     public short? ProtagonistAgeId { get; set; }
     public short? EndingId { get; set; }
     public short? TimePeriodId { get; set; }
+
+    // Facts the LLM extracts. Read and embedded, never filtered on, so they are arrays rather than tables.
+    public string[] StoryElements { get; set; } = [];
+    public string[] AboutPeople { get; set; } = [];
+    public string[] AboutEvents { get; set; } = [];
+    public string[] AboutPlaces { get; set; } = [];
+    public string[] AboutSubjects { get; set; } = [];
+
+    /// <summary>Embedding of the overview, subjects, places, people and events. Null until generated.</summary>
+    public HalfVector? Embedding { get; set; }
+
+    /// <summary>Model and size that made <see cref="Embedding"/>, such as "voyage-4@1024". Set exactly when Embedding is.</summary>
+    public string? EmbeddingModel { get; set; }
 
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }

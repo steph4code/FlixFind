@@ -22,7 +22,7 @@ public sealed class AccountEndpointTests(PostgresFixture db) : IAsyncLifetime
     }
 
     private FlixFindDbContext NewContext() =>
-        new(new DbContextOptionsBuilder<FlixFindDbContext>().UseNpgsql(db.DataSource).Options);
+        new(new DbContextOptionsBuilder<FlixFindDbContext>().UseFlixFindNpgsql(db.DataSource).Options);
 
     private static ClaimsPrincipal Principal(string sub) =>
         new(new ClaimsIdentity([new Claim("sub", sub)], "test"));

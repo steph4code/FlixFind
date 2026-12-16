@@ -19,8 +19,8 @@ public static class ImportServiceCollectionExtensions
 
         services.AddSingleton(TimeProvider.System);
 
-        services.AddSingleton(_ => NpgsqlDataSource.Create(GetConnectionString(config)));
-        services.AddDbContext<FlixFindDbContext>(o => o.UseNpgsql(GetConnectionString(config)));
+        services.AddSingleton(_ => FlixFindDbOptions.CreateDataSource(GetConnectionString(config)));
+        services.AddDbContext<FlixFindDbContext>(o => o.UseFlixFindNpgsql(GetConnectionString(config)));
 
         // IMDb datasets are for personal, non-commercial use.
         services.AddHttpClient<IDatasetDownloader, ImdbDatasetDownloader>(c =>

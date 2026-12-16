@@ -18,7 +18,7 @@ public sealed class TagEndpointTests(PostgresFixture db) : IAsyncLifetime
 
     private async Task<Results<Ok<TagDto[]>, ValidationProblem>> CallAsync(string? category)
     {
-        var options = new DbContextOptionsBuilder<FlixFindDbContext>().UseNpgsql(db.DataSource).Options;
+        var options = new DbContextOptionsBuilder<FlixFindDbContext>().UseFlixFindNpgsql(db.DataSource).Options;
         await using var ctx = new FlixFindDbContext(options);
         return await TagEndpoints.GetTags(new TagService(ctx), category, CancellationToken.None);
     }

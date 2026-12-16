@@ -28,7 +28,7 @@ builder.Services.ConfigureHttpJsonOptions(o =>
     o.SerializerOptions.Converters.Add(new JsonStringEnumConverter(JsonNamingPolicy.CamelCase)));
 
 builder.Services.AddDbContext<FlixFindDbContext>(o =>
-    o.UseNpgsql(builder.Configuration.GetConnectionString("FlixFind")
+    o.UseFlixFindNpgsql(builder.Configuration.GetConnectionString("FlixFind")
         ?? throw new InvalidOperationException("Missing connection string ConnectionStrings:FlixFind.")));
 
 var app = builder.Build();

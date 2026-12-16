@@ -1,9 +1,9 @@
 -- FlixFind schema reference. The database is changed only through EF Core migrations
 -- (api/FlixFind.Data/Migrations); this file mirrors the result for reading.
--- Step 3 will add: title.summary_text, summary_embedding halfvec(384), summary_embedding_model_id,
--- the HNSW index, the vector extension and enrich.embedding_model.
+-- Still to add: the HNSW index on title.embedding, once search uses it.
 
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
+CREATE EXTENSION IF NOT EXISTS vector;
 
 CREATE TABLE catalog.country (
   code   char(2) PRIMARY KEY,                     -- ISO 3166-1 alpha-2 ('GB', not 'UK')
@@ -58,6 +58,14 @@ CREATE TABLE catalog.title (
   imdb_rating       numeric(3,1),                 -- NULL until IMDb publishes a rating
   imdb_votes        integer,
   is_active         boolean NOT NULL DEFAULT true,   -- false when TMDB drops it; never hard-delete
+  -- Facts the LLM extracts. Read and embedded, never filtered on, so arrays rather than tables.
+  story_elements    text[] NOT NULL DEFAULT '{}',
+  about_people      text[] NOT NULL DEFAULT '{}',
+  about_events      text[] NOT NULL DEFAULT '{}',
+  about_places      text[] NOT NULL DEFAULT '{}',
+  about_subjects    text[] NOT NULL DEFAULT '{}',
+  embedding         halfvec(1024),                  -- of overview, subjects, places, people, events; no index yet
+  embedding_model   text,                           -- 'voyage-4@1024'; set exactly when embedding is
   created_at        timestamptz NOT NULL DEFAULT now(),
   updated_at        timestamptz NOT NULL DEFAULT now(),
   created_by_run_id uuid,                          -- the import run that added it; null for titles from before runs were recorded
@@ -70,7 +78,8 @@ CREATE TABLE catalog.title (
     (kind = 'movie' AND status = 'released') OR
     (kind = 'tv'    AND status IN ('ongoing','ended','canceled'))),
   CONSTRAINT ck_tv_cols CHECK (kind = 'tv' OR (NOT is_limited_series AND season_count IS NULL AND episode_count IS NULL)),
-  CONSTRAINT ck_origin CHECK (cardinality(origin_countries) >= 1)
+  CONSTRAINT ck_origin CHECK (cardinality(origin_countries) >= 1),
+  CONSTRAINT ck_title_embedding_model CHECK ((embedding IS NULL) = (embedding_model IS NULL))
 );
 CREATE INDEX "IX_title_original_language" ON catalog.title (original_language);   -- FK index added by EF
 CREATE INDEX ix_title_created_by_run ON catalog.title (created_by_run_id);
@@ -200,16 +209,50 @@ CREATE TABLE catalog.title_tag (
 );
 CREATE INDEX ix_title_tag_tag ON catalog.title_tag (tag_id);
 
--- One row per warning the LLM judged. is_present = false means "checked and absent"; no row means never assessed.
+-- A row means the title has the warning; no row means it does not.
 CREATE TABLE catalog.title_content_warning (
   title_id           bigint   NOT NULL,
   content_warning_id smallint NOT NULL,
-  is_present         boolean  NOT NULL,
   CONSTRAINT pk_title_content_warning PRIMARY KEY (title_id, content_warning_id),
   CONSTRAINT fk_title_content_warning_title   FOREIGN KEY (title_id) REFERENCES catalog.title (title_id) ON DELETE CASCADE,
   CONSTRAINT fk_title_content_warning_warning FOREIGN KEY (content_warning_id) REFERENCES catalog.content_warning (content_warning_id)
 );
-CREATE INDEX ix_title_content_warning_present ON catalog.title_content_warning (content_warning_id) WHERE is_present;
+CREATE INDEX ix_title_content_warning_warning ON catalog.title_content_warning (content_warning_id);
+
+-- People credited on titles, from TMDB.
+CREATE TABLE catalog.person (
+  person_id            bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  tmdb_person_id       integer NOT NULL,
+  name                 text NOT NULL,
+  known_for_department text,
+  profile_path         text,                       -- TMDB headshot path
+  CONSTRAINT uq_person_tmdb UNIQUE (tmdb_person_id)   -- EF creates this as a unique index
+);
+
+CREATE TABLE catalog.title_credit (
+  title_id      bigint   NOT NULL,
+  person_id     bigint   NOT NULL,
+  role          text     NOT NULL,
+  character     text,
+  billing_order smallint,                           -- cast: keep billing_order < 10
+  CONSTRAINT pk_title_credit PRIMARY KEY (title_id, person_id, role),
+  CONSTRAINT ck_title_credit_role CHECK (role IN ('director','creator','writer','cast')),
+  CONSTRAINT fk_title_credit_title  FOREIGN KEY (title_id)  REFERENCES catalog.title (title_id) ON DELETE CASCADE,
+  CONSTRAINT fk_title_credit_person FOREIGN KEY (person_id) REFERENCES catalog.person (person_id)
+);
+CREATE INDEX ix_credit_person ON catalog.title_credit (person_id);
+
+-- A title's rating in one country.
+CREATE TABLE catalog.title_age_rating (
+  title_id   bigint  NOT NULL,
+  country    char(2) NOT NULL,
+  raw_rating text    NOT NULL,                      -- as published: 'TV-MA', '15'
+  min_age    smallint,                              -- null when the rating carries no age ('NR')
+  CONSTRAINT pk_title_age_rating PRIMARY KEY (title_id, country),
+  CONSTRAINT fk_title_age_rating_title   FOREIGN KEY (title_id) REFERENCES catalog.title (title_id) ON DELETE CASCADE,
+  CONSTRAINT fk_title_age_rating_country FOREIGN KEY (country)  REFERENCES catalog.country (code)
+);
+CREATE INDEX ix_title_age_rating_country_age ON catalog.title_age_rating (country, min_age);
 
 -- Titles TMDB could not match. Skipped until the retry window passes.
 CREATE TABLE catalog.tmdb_match_failure (
@@ -277,3 +320,16 @@ CREATE TABLE account.user_default_exclusion (
   CONSTRAINT fk_user_default_exclusion_warning FOREIGN KEY (content_warning_id) REFERENCES catalog.content_warning (content_warning_id)
 );
 CREATE INDEX ix_user_default_exclusion_warning ON account.user_default_exclusion (content_warning_id);
+
+-- Which streaming service carries a title in a country.
+CREATE TABLE avail.title_provider (
+  title_id   bigint   NOT NULL,
+  country    char(2)  NOT NULL,
+  service_id smallint NOT NULL,
+  first_seen date     NOT NULL,                     -- the first day an import saw it available
+  CONSTRAINT pk_title_provider PRIMARY KEY (title_id, country, service_id),
+  CONSTRAINT fk_title_provider_title   FOREIGN KEY (title_id)   REFERENCES catalog.title (title_id) ON DELETE CASCADE,
+  CONSTRAINT fk_title_provider_country FOREIGN KEY (country)    REFERENCES catalog.country (code),
+  CONSTRAINT fk_title_provider_service FOREIGN KEY (service_id) REFERENCES avail.streaming_service (service_id)
+);
+CREATE INDEX ix_title_provider_country_service ON avail.title_provider (country, service_id);

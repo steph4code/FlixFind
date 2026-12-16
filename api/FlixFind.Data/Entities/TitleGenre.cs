@@ -17,12 +17,10 @@ public sealed class TitleTag
 }
 
 /// <summary>
-/// The LLM's verdict on one content warning for a title. A row with IsPresent false means "checked and
-/// absent"; no row means the warning was never assessed.
+/// A content warning a title has. A row means the warning is present; no row means it is not.
 /// </summary>
 public sealed class TitleContentWarning
 {
     public long TitleId { get; set; }
     public short ContentWarningId { get; set; }
-    public bool IsPresent { get; set; }
 }

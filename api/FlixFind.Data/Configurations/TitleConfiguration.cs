@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using FlixFind.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -17,6 +18,7 @@ public sealed class TitleConfiguration : IEntityTypeConfiguration<Title>
             t.HasCheckConstraint("ck_tv_cols",
                 "kind = 'tv' OR (NOT is_limited_series AND season_count IS NULL AND episode_count IS NULL)");
             t.HasCheckConstraint("ck_origin", "cardinality(origin_countries) >= 1");
+            t.HasCheckConstraint("ck_title_embedding_model", "(embedding IS NULL) = (embedding_model IS NULL)");
         });
 
         b.HasKey(x => x.TitleId);
@@ -46,6 +48,15 @@ public sealed class TitleConfiguration : IEntityTypeConfiguration<Title>
         b.Property(x => x.ImdbRating).HasColumnName("imdb_rating").HasColumnType("numeric(3,1)");
         b.Property(x => x.ImdbVotes).HasColumnName("imdb_votes");
         b.Property(x => x.IsActive).HasColumnName("is_active").HasDefaultValue(true);
+        MapTextArray(b, x => x.StoryElements, "story_elements");
+        MapTextArray(b, x => x.AboutPeople, "about_people");
+        MapTextArray(b, x => x.AboutEvents, "about_events");
+        MapTextArray(b, x => x.AboutPlaces, "about_places");
+        MapTextArray(b, x => x.AboutSubjects, "about_subjects");
+        // No HNSW index yet: add one when search starts using the embedding.
+        b.Property(x => x.Embedding).HasColumnName("embedding").HasColumnType("halfvec(1024)");
+        b.Property(x => x.EmbeddingModel).HasColumnName("embedding_model");
+
         b.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamptz").HasDefaultValueSql("now()");
         b.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamptz").HasDefaultValueSql("now()");
 
@@ -74,6 +85,10 @@ public sealed class TitleConfiguration : IEntityTypeConfiguration<Title>
         MapLookup<Ending>(b, nameof(Title.EndingId), "ending_id", "ending");
         MapLookup<TimePeriod>(b, nameof(Title.TimePeriodId), "time_period_id", "time_period");
     }
+
+    private static void MapTextArray(
+        EntityTypeBuilder<Title> b, Expression<Func<Title, string[]>> property, string column) =>
+        b.Property(property).HasColumnName(column).HasColumnType("text[]").HasDefaultValueSql("'{}'");
 
     private static void MapLookup<TLookup>(
         EntityTypeBuilder<Title> b, string key, string column, string name)

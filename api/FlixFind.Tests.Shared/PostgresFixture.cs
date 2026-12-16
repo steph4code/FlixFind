@@ -18,10 +18,10 @@ public sealed class PostgresFixture : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await _container.StartAsync();
-        DataSource = NpgsqlDataSource.Create(_container.GetConnectionString());
+        DataSource = FlixFindDbOptions.CreateDataSource(_container.GetConnectionString());
 
         // Real migrations, so constraint tests run against the schema that ships.
-        var options = new DbContextOptionsBuilder<FlixFindDbContext>().UseNpgsql(DataSource).Options;
+        var options = new DbContextOptionsBuilder<FlixFindDbContext>().UseFlixFindNpgsql(DataSource).Options;
         await using var db = new FlixFindDbContext(options);
         await db.Database.MigrateAsync();
     }

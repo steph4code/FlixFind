@@ -92,23 +92,19 @@ public sealed class VocabularyAndClassificationTests(PostgresFixture db) : IAsyn
     }
 
     [Fact]
-    public async Task Only_present_warnings_exclude_a_title_from_an_avoid_query()
+    public async Task A_warning_row_excludes_a_title_from_an_avoid_query()
     {
         var id = await InsertTitleAsync();
-        await db.ExecAsync($"""
-            INSERT INTO catalog.title_content_warning (title_id, content_warning_id, is_present) VALUES
-              ({id}, 1, false), ({id}, 2, true)
-            """);
+        await db.ExecAsync($"INSERT INTO catalog.title_content_warning (title_id, content_warning_id) VALUES ({id}, 2)");
 
         Assert.Equal(0L, await db.ScalarAsync<long>(AvoidQuery(id, 2)));
-        Assert.Equal(1L, await db.ScalarAsync<long>(AvoidQuery(id, 1)));   // checked and absent
-        Assert.Equal(1L, await db.ScalarAsync<long>(AvoidQuery(id, 3)));   // never assessed
+        Assert.Equal(1L, await db.ScalarAsync<long>(AvoidQuery(id, 1)));   // no row, so not present
     }
 
     private static string AvoidQuery(long titleId, int warningId) => $"""
         SELECT count(*) FROM catalog.title t
         WHERE t.title_id = {titleId}
           AND NOT EXISTS (SELECT 1 FROM catalog.title_content_warning w
-                          WHERE w.title_id = t.title_id AND w.content_warning_id = {warningId} AND w.is_present)
+                          WHERE w.title_id = t.title_id AND w.content_warning_id = {warningId})
         """;
 }

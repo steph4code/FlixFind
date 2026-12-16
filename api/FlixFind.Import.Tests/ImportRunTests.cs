@@ -70,7 +70,7 @@ public sealed class ImportRunTests(PostgresFixture db) : IAsyncLifetime
     private ImportOrchestrator Build(FakeDownloader downloader, params IImportStep[] extraSteps)
     {
         var services = new ServiceCollection();
-        services.AddDbContext<FlixFindDbContext>(o => o.UseNpgsql(db.DataSource));
+        services.AddDbContext<FlixFindDbContext>(o => o.UseFlixFindNpgsql(db.DataSource));
         var scopes = services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
 
         var download = new DownloadAndStageStep(
@@ -86,7 +86,7 @@ public sealed class ImportRunTests(PostgresFixture db) : IAsyncLifetime
 
     private async Task<ImportRun> ReadRunAsync(Guid runId)
     {
-        await using var ctx = new FlixFindDbContext(new DbContextOptionsBuilder<FlixFindDbContext>().UseNpgsql(db.DataSource).Options);
+        await using var ctx = new FlixFindDbContext(new DbContextOptionsBuilder<FlixFindDbContext>().UseFlixFindNpgsql(db.DataSource).Options);
         return await ctx.ImportRuns.AsNoTracking().SingleAsync(r => r.RunId == runId);
     }
 

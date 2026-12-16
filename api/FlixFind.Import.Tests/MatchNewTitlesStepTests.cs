@@ -74,7 +74,7 @@ public sealed class MatchNewTitlesStepTests(PostgresFixture db) : IAsyncLifetime
         FakeMatcher matcher, int batchSize = 500, int concurrency = 1, int retryDays = 30, int? limit = null)
     {
         var services = new ServiceCollection();
-        services.AddDbContext<FlixFindDbContext>(o => o.UseNpgsql(db.DataSource));
+        services.AddDbContext<FlixFindDbContext>(o => o.UseFlixFindNpgsql(db.DataSource));
         services.AddSingleton<ITitleMatcher>(matcher);
         var provider = services.BuildServiceProvider();
 
