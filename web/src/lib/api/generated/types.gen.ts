@@ -80,6 +80,13 @@ export type ReactionDto = {
     isFavorite: boolean;
 };
 
+export type RecommendationSettingsDto = {
+    subtitles: Subtitles;
+    includeSeen: boolean;
+    includeWatchlist: boolean;
+    includeSurprises: boolean;
+};
+
 export type ReferenceTitleDto = {
     titleId: number | string;
     title: string;
@@ -356,6 +363,29 @@ export type SearchTitlesResponses = {
 
 export type SearchTitlesResponse = SearchTitlesResponses[keyof SearchTitlesResponses];
 
+export type DeleteAccountData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/account';
+};
+
+export type DeleteAccountErrors = {
+    /**
+     * Unauthorized
+     */
+    401: unknown;
+};
+
+export type DeleteAccountResponses = {
+    /**
+     * No Content
+     */
+    204: void;
+};
+
+export type DeleteAccountResponse = DeleteAccountResponses[keyof DeleteAccountResponses];
+
 export type GetAccountData = {
     body?: never;
     path?: never;
@@ -511,6 +541,58 @@ export type SaveMyFiltersResponses = {
 };
 
 export type SaveMyFiltersResponse = SaveMyFiltersResponses[keyof SaveMyFiltersResponses];
+
+export type GetRecommendationSettingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/account/recommendation-settings';
+};
+
+export type GetRecommendationSettingsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: unknown;
+};
+
+export type GetRecommendationSettingsResponses = {
+    /**
+     * OK
+     */
+    200: RecommendationSettingsDto;
+};
+
+export type GetRecommendationSettingsResponse = GetRecommendationSettingsResponses[keyof GetRecommendationSettingsResponses];
+
+export type SaveRecommendationSettingsData = {
+    body: RecommendationSettingsDto;
+    path?: never;
+    query?: never;
+    url: '/api/account/recommendation-settings';
+};
+
+export type SaveRecommendationSettingsErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: unknown;
+};
+
+export type SaveRecommendationSettingsError = SaveRecommendationSettingsErrors[keyof SaveRecommendationSettingsErrors];
+
+export type SaveRecommendationSettingsResponses = {
+    /**
+     * OK
+     */
+    200: RecommendationSettingsDto;
+};
+
+export type SaveRecommendationSettingsResponse = SaveRecommendationSettingsResponses[keyof SaveRecommendationSettingsResponses];
 
 export type GetMyReactionsData = {
     body?: never;

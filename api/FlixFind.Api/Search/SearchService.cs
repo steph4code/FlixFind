@@ -27,7 +27,8 @@ public sealed class SearchService(
     ILogger<SearchService> logger)
 {
     private sealed record Defaults(
-        int UserId, string? HomeCountry, short? MinRating, int? MinVotes, short[] ServiceIds, short[] ExclusionIds);
+        int UserId, string? HomeCountry, short? MinRating, int? MinVotes, short[] ServiceIds, short[] ExclusionIds,
+        Subtitles Subtitles, bool IncludeSeen, bool IncludeWatchlist, bool IncludeSurprises);
 
     private sealed record Reference(long TitleId, string Title, int? Year, HalfVector Embedding);
 
@@ -72,7 +73,7 @@ public sealed class SearchService(
         var taste = relevance is null || defaults is null ? null : await LoadTasteAsync(defaults.UserId, ct);
 
         var titles = await FilterAsync(intent, defaults, country, references, relevance is not null, ct);
-        var cards = await RankAsync(titles, intent, relevance, taste, page, ct);
+        var cards = await RankAsync(titles, intent, relevance, taste, defaults?.IncludeSurprises ?? false, page, ct);
 
         var hasMore = cards.Count > opts.PageSize;
         var pageRows = cards.Take(opts.PageSize).ToList();
@@ -97,7 +98,11 @@ public sealed class SearchService(
     private async Task<Defaults?> LoadDefaultsAsync(string sub, CancellationToken ct)
     {
         var user = await db.Users.AsNoTracking().Where(u => u.CognitoSub == sub)
-            .Select(u => new { u.UserId, u.HomeCountry, u.DefaultMinRating, u.DefaultMinVotes })
+            .Select(u => new
+            {
+                u.UserId, u.HomeCountry, u.DefaultMinRating, u.DefaultMinVotes,
+                u.Subtitles, u.IncludeSeen, u.IncludeWatchlist, u.IncludeSurprises,
+            })
             .FirstOrDefaultAsync(ct);
         if (user is null) return null;
 
@@ -105,7 +110,8 @@ public sealed class SearchService(
             .Select(s => s.ServiceId).ToArrayAsync(ct);
         var exclusions = await db.UserDefaultExclusions.AsNoTracking().Where(e => e.UserId == user.UserId)
             .Select(e => e.ContentWarningId).ToArrayAsync(ct);
-        return new Defaults(user.UserId, user.HomeCountry, user.DefaultMinRating, user.DefaultMinVotes, services, exclusions);
+        return new Defaults(user.UserId, user.HomeCountry, user.DefaultMinRating, user.DefaultMinVotes, services, exclusions,
+            user.Subtitles, user.IncludeSeen, user.IncludeWatchlist, user.IncludeSurprises);
     }
 
     /// <summary>
@@ -249,13 +255,23 @@ public sealed class SearchService(
         var referenceIds = references.Select(r => r.TitleId).ToArray();
         if (referenceIds.Length > 0) q = q.Where(t => !referenceIds.Contains(t.TitleId));
 
-        // Titles the person has rated (liked, okay, disliked) are not recommendations.
-        // Did-not-finish titles with no rating stay: they may be worth another go, and they steer the ranking away from similar ones.
         if (defaults is { } person)
         {
             var userId = person.UserId;
-            q = q.Where(t => !db.UserTitleReactions.Any(r =>
-                r.UserId == userId && r.TitleId == t.TitleId && r.Rating != null));
+
+            // Titles the person has rated (liked, okay, disliked) are not recommendations, unless they asked to see them.
+            // Did-not-finish titles with no rating stay either way: they may be worth another go, and they steer the ranking away from similar ones.
+            if (!person.IncludeSeen)
+                q = q.Where(t => !db.UserTitleReactions.Any(r =>
+                    r.UserId == userId && r.TitleId == t.TitleId && r.Rating != null));
+
+            if (!person.IncludeWatchlist)
+                q = q.Where(t => !db.WatchlistItems.Any(w =>
+                    w.UserId == userId && w.TitleId == t.TitleId && !w.IsDeleted));
+
+            // "English" means made in English: we have no dubbing data, so a dubbed title cannot be told from a subtitled one.
+            if (person.Subtitles == Subtitles.English)
+                q = q.Where(t => t.OriginalLanguage == "en");
         }
 
         if (intent.Kind is { } kind) q = q.Where(t => t.Kind == kind);
@@ -367,7 +383,7 @@ public sealed class SearchService(
     /// replace all of this.
     /// </summary>
     private async Task<List<TitleCardRow>> RankAsync(
-        IQueryable<Title> titles, SearchIntent intent, Relevance? relevance, TasteProfile? taste, int page, CancellationToken ct)
+        IQueryable<Title> titles, SearchIntent intent, Relevance? relevance, TasteProfile? taste, bool surprises, int page, CancellationToken ct)
     {
         var opts = options.Value;
         var tagIds = intent.IncludeTagIds.ToArray();
@@ -435,7 +451,7 @@ public sealed class SearchService(
         var stable = ordered.ThenBy(r => r.Title.TitleId);
 
         if (taste is { IsActive: true } && distance is not null)
-            return await RankByTasteAsync(stable, taste, page, ct);
+            return await RankByTasteAsync(stable, taste, surprises, page, ct);
 
         return await stable
             .Skip((page - 1) * opts.PageSize)
@@ -447,31 +463,46 @@ public sealed class SearchService(
     /// <summary>
     /// Takes the best titles by relevance, moves each by how close it is to the person's taste, and reads one page of
     /// the result. Taste is a similarity, so it is scaled and taken off the cosine-distance score like the boosts are.
+    /// With surprises on, a few well-rated titles from outside their taste are set aside and mixed into page 1 at fixed
+    /// places; the other pages carry on from the regular order, so a surprise never shows twice.
     /// </summary>
     private async Task<List<TitleCardRow>> RankByTasteAsync(
-        IOrderedQueryable<Scored> byRelevance, TasteProfile taste, int page, CancellationToken ct)
+        IOrderedQueryable<Scored> byRelevance, TasteProfile taste, bool surprises, int page, CancellationToken ct)
     {
         var opts = options.Value;
 
-        var pool = await byRelevance
+        var pool = (await byRelevance
             .Take(opts.TastePoolSize)
-            .Select(r => new { r.Title.TitleId, r.Score, r.Title.ImdbVotes, r.Title.Embedding })
-            .ToListAsync(ct);
-
-        var pageIds = pool
+            .Select(r => new { r.Title.TitleId, r.Score, r.Title.ImdbVotes, r.Title.ImdbRating, r.Title.Embedding })
+            .ToListAsync(ct))
             .Select(p => new
             {
                 p.TitleId,
                 p.ImdbVotes,
-                Score = p.Score - opts.TasteWeight * TasteScorer.Closeness(ToFloats(p.Embedding!), taste, opts.DislikePenalty, opts.DidNotFinishPenalty, opts.FavoriteBonus),
+                p.ImdbRating,
+                Closeness = TasteScorer.Closeness(ToFloats(p.Embedding!), taste, opts.DislikePenalty, opts.DidNotFinishPenalty, opts.FavoriteBonus),
+                p.Score,
             })
-            .OrderBy(p => p.Score)
+            .ToList();
+
+        var surpriseIds = surprises
+            ? SurpriseSelector.Pick(pool.Select(p => new SurpriseCandidate(p.TitleId, p.Closeness, p.ImdbRating, p.ImdbVotes)),
+                opts.SurpriseCloseness, opts.SurpriseSlots)
+            : [];
+        var setAside = surpriseIds.ToHashSet();
+
+        var regular = pool
+            .Where(p => !setAside.Contains(p.TitleId))
+            .OrderBy(p => p.Score - opts.TasteWeight * p.Closeness)
             .ThenByDescending(p => p.ImdbVotes ?? 0)
             .ThenBy(p => p.TitleId)
-            .Skip((page - 1) * opts.PageSize)
-            .Take(opts.PageSize + 1)
-            .Select(p => p.TitleId)
-            .ToArray();
+            .Select(p => p.TitleId);
+
+        // Page 1 has room for the regular titles around the surprises; later pages continue after them.
+        var regularOnFirst = opts.PageSize - surpriseIds.Count;
+        IReadOnlyList<long> pageIds = page == 1
+            ? SurpriseSelector.Merge([.. regular.Take(regularOnFirst + 1)], surpriseIds, opts.SurpriseFirstPosition, opts.SurpriseSpacing)
+            : [.. regular.Skip(regularOnFirst + (page - 2) * opts.PageSize).Take(opts.PageSize + 1)];
 
         // Only the page's cards are read, in the order just worked out.
         var cards = (await db.Titles.AsNoTracking().Where(t => pageIds.Contains(t.TitleId)).SelectCard().ToListAsync(ct))

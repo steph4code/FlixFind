@@ -118,6 +118,22 @@ public sealed class SearchOptions
     [Range(20, 1000)]
     public int TastePoolSize { get; set; } = 200;
 
+    /// <summary>Picks from outside a person's usual taste mixed into page 1 when they have surprises on. 0 turns it off.</summary>
+    [Range(0, 5)]
+    public int SurpriseSlots { get; set; } = 2;
+
+    /// <summary>A title counts as outside the person's taste when its taste closeness is at or below this. Closeness is a similarity sum, so tune it against real data.</summary>
+    [Range(-2, 3)]
+    public double SurpriseCloseness { get; set; } = 0.5;
+
+    /// <summary>Where the first surprise goes on page 1 (1 is the top).</summary>
+    [Range(1, 100)]
+    public int SurpriseFirstPosition { get; set; } = 3;
+
+    /// <summary>How many places apart surprises go on page 1.</summary>
+    [Range(1, 100)]
+    public int SurpriseSpacing { get; set; } = 3;
+
     /// <summary>Subtracted from cosine distance per matching include tag; a central tag counts double.</summary>
     [Range(0, 1)]
     public double TagBoost { get; set; } = 0.03;

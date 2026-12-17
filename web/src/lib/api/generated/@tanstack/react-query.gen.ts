@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { addToMyWatchlist, clearMyReaction, getAccount, getCountries, getFilterOptions, getMyFavorites, getMyFilters, getMyReactions, getMyServices, getMyWatchlist, getMyWatchlistTitles, getStreamingServices, getTags, getTasteSuggestions, lookupTitles, type Options, removeFromMyWatchlist, saveMyFilters, saveMyReaction, saveMyServices, savePreferences, searchTitles } from '../sdk.gen';
-import type { AddToMyWatchlistData, AddToMyWatchlistError, AddToMyWatchlistResponse, ClearMyReactionData, ClearMyReactionResponse, GetAccountData, GetAccountResponse, GetCountriesData, GetCountriesResponse, GetFilterOptionsData, GetFilterOptionsResponse, GetMyFavoritesData, GetMyFavoritesResponse, GetMyFiltersData, GetMyFiltersResponse, GetMyReactionsData, GetMyReactionsResponse, GetMyServicesData, GetMyServicesResponse, GetMyWatchlistData, GetMyWatchlistResponse, GetMyWatchlistTitlesData, GetMyWatchlistTitlesResponse, GetStreamingServicesData, GetStreamingServicesError, GetStreamingServicesResponse, GetTagsData, GetTagsError, GetTagsResponse, GetTasteSuggestionsData, GetTasteSuggestionsResponse, LookupTitlesData, LookupTitlesError, LookupTitlesResponse, RemoveFromMyWatchlistData, RemoveFromMyWatchlistResponse, SaveMyFiltersData, SaveMyFiltersError, SaveMyFiltersResponse, SaveMyReactionData, SaveMyReactionError, SaveMyReactionResponse, SaveMyServicesData, SaveMyServicesError, SaveMyServicesResponse, SavePreferencesData, SavePreferencesError, SavePreferencesResponse, SearchTitlesData, SearchTitlesError, SearchTitlesResponse } from '../types.gen';
+import { addToMyWatchlist, clearMyReaction, deleteAccount, getAccount, getCountries, getFilterOptions, getMyFavorites, getMyFilters, getMyReactions, getMyServices, getMyWatchlist, getMyWatchlistTitles, getRecommendationSettings, getStreamingServices, getTags, getTasteSuggestions, lookupTitles, type Options, removeFromMyWatchlist, saveMyFilters, saveMyReaction, saveMyServices, savePreferences, saveRecommendationSettings, searchTitles } from '../sdk.gen';
+import type { AddToMyWatchlistData, AddToMyWatchlistError, AddToMyWatchlistResponse, ClearMyReactionData, ClearMyReactionResponse, DeleteAccountData, DeleteAccountResponse, GetAccountData, GetAccountResponse, GetCountriesData, GetCountriesResponse, GetFilterOptionsData, GetFilterOptionsResponse, GetMyFavoritesData, GetMyFavoritesResponse, GetMyFiltersData, GetMyFiltersResponse, GetMyReactionsData, GetMyReactionsResponse, GetMyServicesData, GetMyServicesResponse, GetMyWatchlistData, GetMyWatchlistResponse, GetMyWatchlistTitlesData, GetMyWatchlistTitlesResponse, GetRecommendationSettingsData, GetRecommendationSettingsResponse, GetStreamingServicesData, GetStreamingServicesError, GetStreamingServicesResponse, GetTagsData, GetTagsError, GetTagsResponse, GetTasteSuggestionsData, GetTasteSuggestionsResponse, LookupTitlesData, LookupTitlesError, LookupTitlesResponse, RemoveFromMyWatchlistData, RemoveFromMyWatchlistResponse, SaveMyFiltersData, SaveMyFiltersError, SaveMyFiltersResponse, SaveMyReactionData, SaveMyReactionError, SaveMyReactionResponse, SaveMyServicesData, SaveMyServicesError, SaveMyServicesResponse, SavePreferencesData, SavePreferencesError, SavePreferencesResponse, SaveRecommendationSettingsData, SaveRecommendationSettingsError, SaveRecommendationSettingsResponse, SearchTitlesData, SearchTitlesError, SearchTitlesResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -158,6 +158,25 @@ export const searchTitlesMutation = (options?: Partial<Options<SearchTitlesData>
     return mutationOptions;
 };
 
+/**
+ * Delete my account
+ *
+ * Permanently deletes the signed-in person's account and everything saved with it. Succeeds even when there is nothing left to delete.
+ */
+export const deleteAccountMutation = (options?: Partial<Options<DeleteAccountData>>): UseMutationOptions<DeleteAccountResponse, DefaultError, Options<DeleteAccountData>> => {
+    const mutationOptions: UseMutationOptions<DeleteAccountResponse, DefaultError, Options<DeleteAccountData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await deleteAccount({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
 export const getAccountQueryKey = (options?: Options<GetAccountData>) => createQueryKey('getAccount', options);
 
 /**
@@ -265,6 +284,45 @@ export const saveMyFiltersMutation = (options?: Partial<Options<SaveMyFiltersDat
     const mutationOptions: UseMutationOptions<SaveMyFiltersResponse, SaveMyFiltersError, Options<SaveMyFiltersData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await saveMyFilters({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getRecommendationSettingsQueryKey = (options?: Options<GetRecommendationSettingsData>) => createQueryKey('getRecommendationSettings', options);
+
+/**
+ * Get my recommendation settings
+ *
+ * Returns the signed-in person's subtitles choice and whether to include seen titles, watchlist titles and surprises. Creates their account record on the first request.
+ */
+export const getRecommendationSettingsOptions = (options?: Options<GetRecommendationSettingsData>) => queryOptions<GetRecommendationSettingsResponse, DefaultError, GetRecommendationSettingsResponse, ReturnType<typeof getRecommendationSettingsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getRecommendationSettings({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getRecommendationSettingsQueryKey(options)
+});
+
+/**
+ * Save my recommendation settings
+ *
+ * Replaces all four recommendation settings completely, so repeating a request changes nothing. Leaves home country, services and filters alone.
+ */
+export const saveRecommendationSettingsMutation = (options?: Partial<Options<SaveRecommendationSettingsData>>): UseMutationOptions<SaveRecommendationSettingsResponse, SaveRecommendationSettingsError, Options<SaveRecommendationSettingsData>> => {
+    const mutationOptions: UseMutationOptions<SaveRecommendationSettingsResponse, SaveRecommendationSettingsError, Options<SaveRecommendationSettingsData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await saveRecommendationSettings({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

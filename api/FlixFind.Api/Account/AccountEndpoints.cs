@@ -58,6 +58,28 @@ public static class AccountEndpoints
             .ProducesValidationProblem()
             .Produces(StatusCodes.Status401Unauthorized);
 
+        account.MapGet("/recommendation-settings", GetRecommendationSettings)
+            .WithName("GetRecommendationSettings")
+            .WithSummary("Get my recommendation settings")
+            .WithDescription("Returns the signed-in person's subtitles choice and whether to include seen titles, watchlist titles and surprises. Creates their account record on the first request.")
+            .Produces<RecommendationSettingsDto>()
+            .Produces(StatusCodes.Status401Unauthorized);
+
+        account.MapPut("/recommendation-settings", SaveRecommendationSettings)
+            .WithName("SaveRecommendationSettings")
+            .WithSummary("Save my recommendation settings")
+            .WithDescription("Replaces all four recommendation settings completely, so repeating a request changes nothing. Leaves home country, services and filters alone.")
+            .Produces<RecommendationSettingsDto>()
+            .ProducesValidationProblem()
+            .Produces(StatusCodes.Status401Unauthorized);
+
+        account.MapDelete("/", DeleteAccount)
+            .WithName("DeleteAccount")
+            .WithSummary("Delete my account")
+            .WithDescription("Permanently deletes the signed-in person's account and everything saved with it. Succeeds even when there is nothing left to delete.")
+            .Produces(StatusCodes.Status204NoContent)
+            .Produces(StatusCodes.Status401Unauthorized);
+
         return routes;
     }
 
@@ -90,4 +112,21 @@ public static class AccountEndpoints
         AccountService accounts,
         CancellationToken ct) =>
         (await accounts.SavePreferencesAsync(principal.GetSub(), request, ct)).ToHttpResult();
+
+    public static async Task<Ok<RecommendationSettingsDto>> GetRecommendationSettings(
+        ClaimsPrincipal principal, AccountService accounts, CancellationToken ct) =>
+        TypedResults.Ok(await accounts.GetRecommendationSettingsAsync(principal.GetSub(), ct));
+
+    public static async Task<Results<Ok<RecommendationSettingsDto>, ValidationProblem>> SaveRecommendationSettings(
+        RecommendationSettingsDto request,
+        ClaimsPrincipal principal,
+        AccountService accounts,
+        CancellationToken ct) =>
+        (await accounts.SaveRecommendationSettingsAsync(principal.GetSub(), request, ct)).ToHttpResult();
+
+    public static async Task<NoContent> DeleteAccount(ClaimsPrincipal principal, AccountService accounts, CancellationToken ct)
+    {
+        await accounts.DeleteAsync(principal.GetSub(), ct);
+        return TypedResults.NoContent();
+    }
 }

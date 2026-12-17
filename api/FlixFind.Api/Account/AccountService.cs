@@ -175,6 +175,54 @@ public sealed class AccountService(FlixFindDbContext db)
         return ServiceResult<MyFiltersDto>.Ok(await GetFiltersAsync(sub, ct));
     }
 
+    /// <summary>Returns the person's recommendation settings, creating their account record on the first call.</summary>
+    public async Task<RecommendationSettingsDto> GetRecommendationSettingsAsync(string sub, CancellationToken ct)
+    {
+        var userId = await GetOrCreateUserIdAsync(sub, ct);
+        return await LoadRecommendationSettingsAsync(userId, ct);
+    }
+
+    /// <summary>
+    /// Validates, then replaces the four recommendation settings completely. Nothing is written when validation fails.
+    /// Leaves home country, services and filters alone.
+    /// </summary>
+    public async Task<ServiceResult<RecommendationSettingsDto>> SaveRecommendationSettingsAsync(
+        string sub, RecommendationSettingsDto request, CancellationToken ct)
+    {
+        if (!Enum.IsDefined(request.Subtitles))
+        {
+            return ServiceResult<RecommendationSettingsDto>.Invalid(new Dictionary<string, string[]>
+            {
+                ["subtitles"] = [$"Use one of: {string.Join(", ", Enum.GetValues<Subtitles>().Select(s => s.ToDb()))}."],
+            });
+        }
+
+        var userId = await GetOrCreateUserIdAsync(sub, ct);
+        var now = DateTimeOffset.UtcNow;
+        await db.Users.Where(u => u.UserId == userId)
+            .ExecuteUpdateAsync(s => s
+                .SetProperty(u => u.Subtitles, request.Subtitles)
+                .SetProperty(u => u.IncludeSeen, request.IncludeSeen)
+                .SetProperty(u => u.IncludeWatchlist, request.IncludeWatchlist)
+                .SetProperty(u => u.IncludeSurprises, request.IncludeSurprises)
+                .SetProperty(u => u.UpdatedAt, now), ct);
+
+        return ServiceResult<RecommendationSettingsDto>.Ok(await LoadRecommendationSettingsAsync(userId, ct));
+    }
+
+    /// <summary>
+    /// Deletes the person's account and everything that hangs off it (the tables cascade). Their past search runs
+    /// stay, no longer linked to them. Does nothing when there is no account, so repeating it is safe.
+    /// </summary>
+    public async Task DeleteAsync(string sub, CancellationToken ct) =>
+        await db.Users.Where(u => u.CognitoSub == sub).ExecuteDeleteAsync(ct);
+
+    private async Task<RecommendationSettingsDto> LoadRecommendationSettingsAsync(int userId, CancellationToken ct) =>
+        await db.Users.AsNoTracking()
+            .Where(u => u.UserId == userId)
+            .Select(u => new RecommendationSettingsDto(u.Subtitles, u.IncludeSeen, u.IncludeWatchlist, u.IncludeSurprises))
+            .SingleAsync(ct);
+
     /// <summary>Trims and upper-cases a country code. Null when nothing was given.
     private static string? NormalizeCountry(string? code) =>
         string.IsNullOrWhiteSpace(code) ? null : code.Trim().ToUpperInvariant();

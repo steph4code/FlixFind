@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddToMyWatchlistData, AddToMyWatchlistErrors, AddToMyWatchlistResponses, ClearMyReactionData, ClearMyReactionErrors, ClearMyReactionResponses, GetAccountData, GetAccountErrors, GetAccountResponses, GetCountriesData, GetCountriesResponses, GetFilterOptionsData, GetFilterOptionsResponses, GetMyFavoritesData, GetMyFavoritesErrors, GetMyFavoritesResponses, GetMyFiltersData, GetMyFiltersErrors, GetMyFiltersResponses, GetMyReactionsData, GetMyReactionsErrors, GetMyReactionsResponses, GetMyServicesData, GetMyServicesErrors, GetMyServicesResponses, GetMyWatchlistData, GetMyWatchlistErrors, GetMyWatchlistResponses, GetMyWatchlistTitlesData, GetMyWatchlistTitlesErrors, GetMyWatchlistTitlesResponses, GetStreamingServicesData, GetStreamingServicesErrors, GetStreamingServicesResponses, GetTagsData, GetTagsErrors, GetTagsResponses, GetTasteSuggestionsData, GetTasteSuggestionsErrors, GetTasteSuggestionsResponses, LookupTitlesData, LookupTitlesErrors, LookupTitlesResponses, RemoveFromMyWatchlistData, RemoveFromMyWatchlistErrors, RemoveFromMyWatchlistResponses, SaveMyFiltersData, SaveMyFiltersErrors, SaveMyFiltersResponses, SaveMyReactionData, SaveMyReactionErrors, SaveMyReactionResponses, SaveMyServicesData, SaveMyServicesErrors, SaveMyServicesResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses, SearchTitlesData, SearchTitlesErrors, SearchTitlesResponses } from './types.gen';
+import type { AddToMyWatchlistData, AddToMyWatchlistErrors, AddToMyWatchlistResponses, ClearMyReactionData, ClearMyReactionErrors, ClearMyReactionResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, GetAccountData, GetAccountErrors, GetAccountResponses, GetCountriesData, GetCountriesResponses, GetFilterOptionsData, GetFilterOptionsResponses, GetMyFavoritesData, GetMyFavoritesErrors, GetMyFavoritesResponses, GetMyFiltersData, GetMyFiltersErrors, GetMyFiltersResponses, GetMyReactionsData, GetMyReactionsErrors, GetMyReactionsResponses, GetMyServicesData, GetMyServicesErrors, GetMyServicesResponses, GetMyWatchlistData, GetMyWatchlistErrors, GetMyWatchlistResponses, GetMyWatchlistTitlesData, GetMyWatchlistTitlesErrors, GetMyWatchlistTitlesResponses, GetRecommendationSettingsData, GetRecommendationSettingsErrors, GetRecommendationSettingsResponses, GetStreamingServicesData, GetStreamingServicesErrors, GetStreamingServicesResponses, GetTagsData, GetTagsErrors, GetTagsResponses, GetTasteSuggestionsData, GetTasteSuggestionsErrors, GetTasteSuggestionsResponses, LookupTitlesData, LookupTitlesErrors, LookupTitlesResponses, RemoveFromMyWatchlistData, RemoveFromMyWatchlistErrors, RemoveFromMyWatchlistResponses, SaveMyFiltersData, SaveMyFiltersErrors, SaveMyFiltersResponses, SaveMyReactionData, SaveMyReactionErrors, SaveMyReactionResponses, SaveMyServicesData, SaveMyServicesErrors, SaveMyServicesResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses, SaveRecommendationSettingsData, SaveRecommendationSettingsErrors, SaveRecommendationSettingsResponses, SearchTitlesData, SearchTitlesErrors, SearchTitlesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -69,6 +69,17 @@ export const searchTitles = <ThrowOnError extends boolean = false>(options: Opti
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Delete my account
+ *
+ * Permanently deletes the signed-in person's account and everything saved with it. Succeeds even when there is nothing left to delete.
+ */
+export const deleteAccount = <ThrowOnError extends boolean = false>(options?: Options<DeleteAccountData, ThrowOnError>): RequestResult<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError> => (options?.client ?? client).delete<DeleteAccountResponses, DeleteAccountErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/account',
+    ...options
 });
 
 /**
@@ -142,6 +153,32 @@ export const getMyFilters = <ThrowOnError extends boolean = false>(options?: Opt
 export const saveMyFilters = <ThrowOnError extends boolean = false>(options: Options<SaveMyFiltersData, ThrowOnError>): RequestResult<SaveMyFiltersResponses, SaveMyFiltersErrors, ThrowOnError> => (options.client ?? client).put<SaveMyFiltersResponses, SaveMyFiltersErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/account/filters',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get my recommendation settings
+ *
+ * Returns the signed-in person's subtitles choice and whether to include seen titles, watchlist titles and surprises. Creates their account record on the first request.
+ */
+export const getRecommendationSettings = <ThrowOnError extends boolean = false>(options?: Options<GetRecommendationSettingsData, ThrowOnError>): RequestResult<GetRecommendationSettingsResponses, GetRecommendationSettingsErrors, ThrowOnError> => (options?.client ?? client).get<GetRecommendationSettingsResponses, GetRecommendationSettingsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/account/recommendation-settings',
+    ...options
+});
+
+/**
+ * Save my recommendation settings
+ *
+ * Replaces all four recommendation settings completely, so repeating a request changes nothing. Leaves home country, services and filters alone.
+ */
+export const saveRecommendationSettings = <ThrowOnError extends boolean = false>(options: Options<SaveRecommendationSettingsData, ThrowOnError>): RequestResult<SaveRecommendationSettingsResponses, SaveRecommendationSettingsErrors, ThrowOnError> => (options.client ?? client).put<SaveRecommendationSettingsResponses, SaveRecommendationSettingsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/account/recommendation-settings',
     ...options,
     headers: {
         'Content-Type': 'application/json',

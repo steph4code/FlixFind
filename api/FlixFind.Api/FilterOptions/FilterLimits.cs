@@ -7,7 +7,7 @@ namespace FlixFind.Api.FilterOptions;
 public static class FilterLimits
 {
     /// <summary>Lowest IMDb rating choices (out of 10), lowest first.</summary>
-    public static readonly int[] MinRatings = [6, 7, 8];
+    public static readonly int[] MinRatings = [.. Enumerable.Range(1, 9)];
 
     /// <summary>Fewest-votes choices, lowest first.</summary>
     public static readonly int[] MinVotes = [1_000, 10_000, 100_000];

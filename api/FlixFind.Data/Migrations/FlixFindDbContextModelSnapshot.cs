@@ -1415,6 +1415,24 @@ namespace FlixFind.Data.Migrations
                         .HasColumnType("char(2)")
                         .HasColumnName("home_country");
 
+                    b.Property<bool>("IncludeSeen")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("include_seen");
+
+                    b.Property<bool>("IncludeSurprises")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("include_surprises");
+
+                    b.Property<bool>("IncludeWatchlist")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("include_watchlist");
+
                     b.Property<DateTimeOffset?>("PreferencesSavedAt")
                         .HasColumnType("timestamp with time zone")
                         .HasColumnName("preferences_saved_at");

@@ -29,6 +29,9 @@ public sealed class UserConfiguration : IEntityTypeConfiguration<User>
         b.Property(x => x.HomeCountry).HasColumnName("home_country").HasColumnType("char(2)");
         b.Property(x => x.DefaultMinRating).HasColumnName("default_min_rating");
         b.Property(x => x.DefaultMinVotes).HasColumnName("default_min_votes");
+        b.Property(x => x.IncludeSeen).HasColumnName("include_seen").HasDefaultValue(false);
+        b.Property(x => x.IncludeWatchlist).HasColumnName("include_watchlist").HasDefaultValue(true);
+        b.Property(x => x.IncludeSurprises).HasColumnName("include_surprises").HasDefaultValue(true);
         b.Property(x => x.PreferencesSavedAt).HasColumnName("preferences_saved_at");
         b.Property(x => x.CreatedAt).HasColumnName("created_at").HasDefaultValueSql("now()");
         b.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasDefaultValueSql("now()");

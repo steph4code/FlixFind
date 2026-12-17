@@ -23,6 +23,15 @@ public sealed class User
     /// <summary>Default fewest IMDb votes a title needs. Null means no limit. A single run can override it.</summary>
     public int? DefaultMinVotes { get; set; }
 
+    /// <summary>Recommend titles the person has already rated. Off by default: a rated title is already seen.</summary>
+    public bool IncludeSeen { get; set; }
+
+    /// <summary>Recommend titles that are on the person's watchlist. On by default.</summary>
+    public bool IncludeWatchlist { get; set; } = true;
+
+    /// <summary>Mix a few picks from outside the person's usual taste into the first page. On by default.</summary>
+    public bool IncludeSurprises { get; set; } = true;
+
     /// <summary>When the person last saved their preferences. Null until they first do.</summary>
     public DateTimeOffset? PreferencesSavedAt { get; set; }
 

@@ -33,3 +33,13 @@ public sealed record SaveFiltersRequest(int? MinRating, int? MinVotes, string[] 
 /// <param name="Subtitles">"any" or "english".</param>
 /// <param name="HomeCountry">Optional ISO 3166-1 alpha-2 code, such as "GB". Null or blank clears it.</param>
 public sealed record SavePreferencesRequest(Subtitles Subtitles, string? HomeCountry = null);
+
+/// <summary>
+/// The person's standing recommendation settings, applied to every search. Also the body of the save request,
+/// which replaces all four completely.
+/// </summary>
+/// <param name="Subtitles">"any" or "english". English keeps titles originally made in English (no dubbing data yet).</param>
+/// <param name="IncludeSeen">Recommend titles the person has already rated. Off by default.</param>
+/// <param name="IncludeWatchlist">Recommend titles that are on their watchlist. On by default.</param>
+/// <param name="IncludeSurprises">Mix a few picks from outside their usual taste into the first page. On by default.</param>
+public sealed record RecommendationSettingsDto(Subtitles Subtitles, bool IncludeSeen, bool IncludeWatchlist, bool IncludeSurprises);

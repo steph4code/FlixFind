@@ -39,7 +39,7 @@ public sealed class FilterOptionsEndpointTests(PostgresFixture db) : IAsyncLifet
     {
         var options = await GetAsync();
 
-        Assert.Equal([6, 7, 8], options.MinRatings);
+        Assert.Equal([1, 2, 3, 4, 5, 6, 7, 8, 9], options.MinRatings);
         Assert.Equal([1_000, 10_000, 100_000], options.MinVotes);
         Assert.Equal([6, 10, 20], options.MinEpisodes);
     }

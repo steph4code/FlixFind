@@ -314,6 +314,9 @@ CREATE TABLE account."user" (
   home_country         char(2),                             -- whose streaming services to show; null until chosen
   default_min_rating   smallint,                            -- default lowest IMDb rating (one of the offered ratings); null = no limit
   default_min_votes    integer,                             -- default fewest IMDb votes (one of the offered counts); null = no limit
+  include_seen         boolean NOT NULL DEFAULT false,      -- recommend titles the person already rated
+  include_watchlist    boolean NOT NULL DEFAULT true,       -- recommend titles on their watchlist
+  include_surprises    boolean NOT NULL DEFAULT true,       -- mix a few picks outside their usual taste into page 1
   preferences_saved_at timestamptz,                         -- null until the person first saves preferences
   created_at           timestamptz NOT NULL DEFAULT now(),
   updated_at           timestamptz NOT NULL DEFAULT now(),

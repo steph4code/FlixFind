@@ -773,6 +773,129 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
         Assert.Equal(["Reacted to"], await TitlesAsync("someone-else"));
     }
 
+    // ----- Standing settings -----
+
+    private Task SetAsync(string column, string value) =>
+        db.ExecAsync($"""UPDATE account."user" SET {column} = {value} WHERE cognito_sub = '{Sub}'""");
+
+    [Fact]
+    public async Task English_subtitles_keep_only_titles_made_in_english()
+    {
+        await AddUserAsync();
+        await AddAsync(new Seed { Name = "Seoul drama", Language = "ko" });
+        await AddAsync(new Seed { Name = "London drama", Language = "en", Country = "GB" });
+        Intent();
+
+        Assert.Equal(2, (await TitlesAsync(Sub)).Length);
+        await SetAsync("subtitles", "'english'");
+
+        Assert.Equal(["London drama"], await TitlesAsync(Sub));
+        Assert.Equal(2, (await TitlesAsync()).Length);   // a visitor has no settings
+    }
+
+    [Theory]
+    [InlineData(false, new[] { "Fresh" })]
+    [InlineData(true, new[] { "Seen", "Fresh" })]
+    public async Task Rated_titles_come_back_only_when_the_person_includes_seen_ones(bool includeSeen, string[] expected)
+    {
+        await AddUserAsync();
+        var seen = await AddAsync(new Seed { Name = "Seen", Votes = 9000 });
+        await AddAsync(new Seed { Name = "Fresh", Votes = 10 });
+        await ReactAsync(seen, Rating.Liked);
+        await SetAsync("include_seen", includeSeen ? "true" : "false");
+        Intent();
+
+        Assert.Equal(expected, await TitlesAsync(Sub));
+    }
+
+    [Theory]
+    [InlineData(true, new[] { "Saved", "Other" })]
+    [InlineData(false, new[] { "Other" })]
+    public async Task Watchlist_titles_come_back_only_when_the_person_includes_them(bool includeWatchlist, string[] expected)
+    {
+        await AddUserAsync();
+        var saved = await AddAsync(new Seed { Name = "Saved", Votes = 9000 });
+        var removed = await AddAsync(new Seed { Name = "Other", Votes = 10 });
+        await db.ExecAsync($"""
+            INSERT INTO account.watchlist_item (user_id, title_id, is_deleted, deleted_at)
+            SELECT user_id, {saved}, false, NULL FROM account."user" WHERE cognito_sub = '{Sub}'
+            """);
+        await db.ExecAsync($"""
+            INSERT INTO account.watchlist_item (user_id, title_id, is_deleted, deleted_at)
+            SELECT user_id, {removed}, true, now() FROM account."user" WHERE cognito_sub = '{Sub}'
+            """);
+        await SetAsync("include_watchlist", includeWatchlist ? "true" : "false");
+        Intent();
+
+        // A title taken off the watchlist is not on it, so it stays either way.
+        Assert.Equal(expected, await TitlesAsync(Sub));
+    }
+
+    /// <summary>A liked title along the x axis, 8 well-rated titles near it, and 3 far from it (y axis), the best rated of those named Far 1.</summary>
+    private async Task SeedSurpriseCatalogAsync()
+    {
+        var liked = await AddAsync(new Seed { Name = "Liked", Embedding = Vec(1, 0), Votes = 1 });
+        await ReactAsync(liked, Rating.Liked);
+        for (var i = 1; i <= 8; i++)
+            await AddAsync(new Seed { Name = $"Near {i}", Embedding = Vec(1, 0.05f * i), Votes = 5000 - i, Rating = 7m });
+        await AddAsync(new Seed { Name = "Far 1", Embedding = Vec(0, 1), Votes = 100, Rating = 9m });
+        await AddAsync(new Seed { Name = "Far 2", Embedding = Vec(0, 1), Votes = 100, Rating = 8m });
+        await AddAsync(new Seed { Name = "Far 3", Embedding = Vec(0, 1), Votes = 100, Rating = 6m });
+        _embeddings.Vectors["mood"] = Vec(1, 0.3f);
+        Intent(("search_text", "mood"));
+    }
+
+    [Fact]
+    public async Task Two_surprises_from_outside_their_taste_are_mixed_into_page_one()
+    {
+        await AddUserAsync();
+        await SeedSurpriseCatalogAsync();
+
+        var titles = (await SearchAsync(Sub)).Titles.Select(t => t.Title).ToArray();
+
+        Assert.Equal("Far 1", titles[2]);
+        Assert.Equal("Far 2", titles[5]);
+        Assert.Equal(titles.Length, titles.Distinct().Count());
+        Assert.DoesNotContain("Far 3", titles.Take(8));   // only the two best are reserved
+    }
+
+    [Fact]
+    public async Task Surprises_never_repeat_on_a_later_page()
+    {
+        await AddUserAsync();
+        await SeedSurpriseCatalogAsync();
+        _options.PageSize = 6;
+
+        var first = (await SearchAsync(Sub, page: 1)).Titles.Select(t => t.Title).ToArray();
+        var second = (await SearchAsync(Sub, page: 2)).Titles.Select(t => t.Title).ToArray();
+
+        Assert.Equal(6, first.Length);
+        Assert.Equal(["Far 1", "Far 2"], first.Where(t => t.StartsWith("Far", StringComparison.Ordinal) && t != "Far 3"));
+        Assert.Empty(second.Intersect(first));
+        Assert.DoesNotContain("Far 1", second);
+        Assert.DoesNotContain("Far 2", second);
+    }
+
+    [Fact]
+    public async Task No_surprises_when_the_person_turns_them_off_has_no_taste_or_is_a_visitor()
+    {
+        await AddUserAsync();
+        await SeedSurpriseCatalogAsync();
+
+        await SetAsync("include_surprises", "false");
+        var off = (await SearchAsync(Sub)).Titles.Select(t => t.Title).ToArray();
+        Assert.DoesNotContain("Far 1", off.Take(8));
+
+        await SetAsync("include_surprises", "true");
+        Assert.Contains("Far 1", (await SearchAsync(Sub)).Titles.Take(3).Select(t => t.Title));
+        var visitor = (await SearchAsync()).Titles.Select(t => t.Title).ToArray();
+        Assert.DoesNotContain("Far 1", visitor.Take(8));
+
+        // Nothing liked: taste is inactive, so there is nothing to be outside of.
+        await db.ExecAsync($"""DELETE FROM account.user_title_reaction WHERE user_id = (SELECT user_id FROM account."user" WHERE cognito_sub = '{Sub}')""");
+        Assert.DoesNotContain("Far 1", (await SearchAsync(Sub)).Titles.Take(8).Select(t => t.Title));
+    }
+
     /// <summary>L is what the person likes. P and Q are equally close to L and to the search text, so only a dislike or a did-not-finish can split them.</summary>
     private async Task<(long Liked, long P, long Q)> SeedTasteCatalogAsync()
     {

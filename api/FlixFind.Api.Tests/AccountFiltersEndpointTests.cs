@@ -139,9 +139,9 @@ public sealed class AccountFiltersEndpointTests(PostgresFixture db) : IAsyncLife
     }
 
     [Theory]
-    [InlineData(5, null, "minRating")]
+    [InlineData(0, null, "minRating")]
     [InlineData(null, 500, "minVotes")]
-    [InlineData(9, 2_000, "minRating,minVotes")]
+    [InlineData(10, 2_000, "minRating,minVotes")]
     public async Task A_rating_or_votes_the_filters_do_not_offer_is_rejected_and_nothing_is_written(int? rating, int? votes, string keys)
     {
         await SaveOkAsync("test-filters-bad", new SaveFiltersRequest(7, 1_000, ["child_abuse"]));
