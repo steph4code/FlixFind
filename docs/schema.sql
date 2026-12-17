@@ -343,6 +343,22 @@ CREATE TABLE account.user_default_exclusion (
 );
 CREATE INDEX ix_user_default_exclusion_warning ON account.user_default_exclusion (content_warning_id);
 
+-- What a person thinks of a title: one reaction per person and title, so choosing another replaces the last.
+-- Search uses it: liked / okay / disliked / did_not_watch titles are left out of results, liked titles pull similar
+-- ones up, disliked and did_not_finish titles push similar ones down. did_not_finish titles still show up.
+CREATE TABLE account.user_title_reaction (
+  user_id    integer     NOT NULL,
+  title_id   bigint      NOT NULL,
+  reaction   text        NOT NULL,                      -- 'liked' | 'okay' | 'disliked' | 'did_not_finish' | 'did_not_watch'
+  created_at timestamptz NOT NULL DEFAULT now(),
+  updated_at timestamptz NOT NULL DEFAULT now(),        -- when the reaction last changed; newest reactions shape taste first
+  CONSTRAINT pk_user_title_reaction PRIMARY KEY (user_id, title_id),
+  CONSTRAINT ck_user_title_reaction_reaction CHECK (reaction IN ('liked','okay','disliked','did_not_finish','did_not_watch')),
+  CONSTRAINT fk_user_title_reaction_user  FOREIGN KEY (user_id)  REFERENCES account."user" (user_id) ON DELETE CASCADE,
+  CONSTRAINT fk_user_title_reaction_title FOREIGN KEY (title_id) REFERENCES catalog.title (title_id) ON DELETE CASCADE
+);
+CREATE INDEX ix_user_title_reaction_title ON account.user_title_reaction (title_id);
+
 -- Which streaming service carries a title in a country.
 CREATE TABLE avail.title_provider (
   title_id   bigint   NOT NULL,

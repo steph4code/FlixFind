@@ -16,15 +16,18 @@ public sealed class FakeSearchIntentClient : ISearchIntentClient
         return Task.FromResult(SearchIntentReply.Success(ReplyJson));
     }
 
-    /// <summary>An answer with every property "not mentioned", then the given properties on top.</summary>
+    /// <summary>An answer with every property "not mentioned" (0, "", "any" or []), then the given properties on top.</summary>
     public static string Json(params (string Field, object? Value)[] fields)
     {
         var answer = new Dictionary<string, object?>();
         foreach (var field in SearchIntentFields.All)
-            answer[field] = field is "kind" or "year_min" or "year_max" or "max_runtime_minutes" or "max_seasons"
-                or "series_finished" or "min_imdb_rating" or "sort" or "search_text"
-                ? null
-                : Array.Empty<string>();
+            answer[field] = field switch
+            {
+                "kind" or "sort" or "series_finished" => "any",
+                "year_min" or "year_max" or "max_runtime_minutes" or "max_seasons" or "min_imdb_rating" => 0,
+                "search_text" => "",
+                _ => Array.Empty<string>(),
+            };
         foreach (var (name, value) in fields) answer[name] = value;
         return JsonSerializer.Serialize(answer);
     }

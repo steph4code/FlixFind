@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { getAccount, getCountries, getFilterOptions, getMyFilters, getMyServices, getStreamingServices, getTags, type Options, saveMyFilters, saveMyServices, savePreferences, searchTitles } from '../sdk.gen';
-import type { GetAccountData, GetAccountResponse, GetCountriesData, GetCountriesResponse, GetFilterOptionsData, GetFilterOptionsResponse, GetMyFiltersData, GetMyFiltersResponse, GetMyServicesData, GetMyServicesResponse, GetStreamingServicesData, GetStreamingServicesError, GetStreamingServicesResponse, GetTagsData, GetTagsError, GetTagsResponse, SaveMyFiltersData, SaveMyFiltersError, SaveMyFiltersResponse, SaveMyServicesData, SaveMyServicesError, SaveMyServicesResponse, SavePreferencesData, SavePreferencesError, SavePreferencesResponse, SearchTitlesData, SearchTitlesError, SearchTitlesResponse } from '../types.gen';
+import { clearMyReaction, getAccount, getCountries, getFilterOptions, getMyFilters, getMyReactions, getMyServices, getStreamingServices, getTags, type Options, saveMyFilters, saveMyReaction, saveMyServices, savePreferences, searchTitles } from '../sdk.gen';
+import type { ClearMyReactionData, ClearMyReactionResponse, GetAccountData, GetAccountResponse, GetCountriesData, GetCountriesResponse, GetFilterOptionsData, GetFilterOptionsResponse, GetMyFiltersData, GetMyFiltersResponse, GetMyReactionsData, GetMyReactionsResponse, GetMyServicesData, GetMyServicesResponse, GetStreamingServicesData, GetStreamingServicesError, GetStreamingServicesResponse, GetTagsData, GetTagsError, GetTagsResponse, SaveMyFiltersData, SaveMyFiltersError, SaveMyFiltersResponse, SaveMyReactionData, SaveMyReactionError, SaveMyReactionResponse, SaveMyServicesData, SaveMyServicesError, SaveMyServicesResponse, SavePreferencesData, SavePreferencesError, SavePreferencesResponse, SearchTitlesData, SearchTitlesError, SearchTitlesResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -245,6 +245,64 @@ export const saveMyFiltersMutation = (options?: Partial<Options<SaveMyFiltersDat
     const mutationOptions: UseMutationOptions<SaveMyFiltersResponse, SaveMyFiltersError, Options<SaveMyFiltersData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await saveMyFilters({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getMyReactionsQueryKey = (options?: Options<GetMyReactionsData>) => createQueryKey('getMyReactions', options);
+
+/**
+ * Get my reactions
+ *
+ * Returns what the signed-in person thinks of each title they have reacted to, newest first: liked, okay, disliked, didNotFinish or didNotWatch.
+ */
+export const getMyReactionsOptions = (options?: Options<GetMyReactionsData>) => queryOptions<GetMyReactionsResponse, DefaultError, GetMyReactionsResponse, ReturnType<typeof getMyReactionsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getMyReactions({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getMyReactionsQueryKey(options)
+});
+
+/**
+ * Clear my reaction to a title
+ *
+ * Removes the person's reaction to a title. Succeeds even when they had none.
+ */
+export const clearMyReactionMutation = (options?: Partial<Options<ClearMyReactionData>>): UseMutationOptions<ClearMyReactionResponse, DefaultError, Options<ClearMyReactionData>> => {
+    const mutationOptions: UseMutationOptions<ClearMyReactionResponse, DefaultError, Options<ClearMyReactionData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await clearMyReaction({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Save my reaction to a title
+ *
+ * Sets what the person thinks of a title, replacing any reaction they had to it, so repeating a request changes nothing. Searches leave out titles they liked, found okay, disliked or did not want to watch, and steer toward what they liked.
+ */
+export const saveMyReactionMutation = (options?: Partial<Options<SaveMyReactionData>>): UseMutationOptions<SaveMyReactionResponse, SaveMyReactionError, Options<SaveMyReactionData>> => {
+    const mutationOptions: UseMutationOptions<SaveMyReactionResponse, SaveMyReactionError, Options<SaveMyReactionData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await saveMyReaction({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

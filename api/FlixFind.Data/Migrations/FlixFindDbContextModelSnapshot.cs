@@ -1420,6 +1420,45 @@ namespace FlixFind.Data.Migrations
                     b.ToTable("user_service", "account");
                 });
 
+            modelBuilder.Entity("FlixFind.Data.Entities.UserTitleReaction", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<long>("TitleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("title_id");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("created_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.Property<string>("Reaction")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("reaction");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("updated_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("UserId", "TitleId")
+                        .HasName("pk_user_title_reaction");
+
+                    b.HasIndex("TitleId")
+                        .HasDatabaseName("ix_user_title_reaction_title");
+
+                    b.ToTable("user_title_reaction", "account", t =>
+                        {
+                            t.HasCheckConstraint("ck_user_title_reaction_reaction", "reaction IN ('liked','okay','disliked','did_not_finish','did_not_watch')");
+                        });
+                });
+
             modelBuilder.Entity("FlixFind.Data.Entities.AgeRating", b =>
                 {
                     b.HasOne("FlixFind.Data.Entities.Country", null)
@@ -1823,6 +1862,23 @@ namespace FlixFind.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_service_user");
+                });
+
+            modelBuilder.Entity("FlixFind.Data.Entities.UserTitleReaction", b =>
+                {
+                    b.HasOne("FlixFind.Data.Entities.Title", null)
+                        .WithMany()
+                        .HasForeignKey("TitleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_title_reaction_title");
+
+                    b.HasOne("FlixFind.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_user_title_reaction_user");
                 });
 #pragma warning restore 612, 618
         }

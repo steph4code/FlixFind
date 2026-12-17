@@ -1,3 +1,4 @@
+using System.Linq.Expressions;
 using FlixFind.Ai.Embedding;
 using FlixFind.Api.Common;
 using FlixFind.Data;
@@ -24,7 +25,10 @@ public sealed class SearchService(
     private sealed record Defaults(
         int UserId, string? HomeCountry, short? MinRating, int? MinVotes, short[] ServiceIds, short[] ExclusionIds);
 
-    private sealed record Reference(long TitleId, string Title, int? Year, float[] Embedding);
+    private sealed record Reference(long TitleId, string Title, int? Year, HalfVector Embedding);
+
+    /// <summary>What a search is ranked by distance to: the embedded text, the reference titles, or both.</summary>
+    private sealed record Relevance(HalfVector? Text, IReadOnlyList<HalfVector> References);
 
     private sealed record CardRow(
         long TitleId, Kind Kind, string Title, int? Year, string? PosterPath, decimal? ImdbRating, int? ImdbVotes, string? Overview);
@@ -62,10 +66,11 @@ public sealed class SearchService(
             return ServiceResult<SearchResponseDto>.Invalid("country", "Pick a country to search its streaming services.");
 
         var references = await ResolveReferencesAsync(intent, ct);
-        var queryVector = await BuildQueryVectorAsync(intent, references, ct);
+        var relevance = await BuildRelevanceAsync(intent, references, ct);
+        var taste = relevance is null || defaults is null ? null : await LoadTasteAsync(defaults.UserId, ct);
 
-        var titles = await FilterAsync(intent, defaults, country, references, queryVector is not null, ct);
-        var cards = await RankAsync(titles, intent, queryVector, page, ct);
+        var titles = await FilterAsync(intent, defaults, country, references, relevance is not null, ct);
+        var cards = await RankAsync(titles, intent, relevance, taste, page, ct);
 
         var hasMore = cards.Count > opts.PageSize;
         var pageRows = cards.Take(opts.PageSize).ToList();
@@ -134,7 +139,7 @@ public sealed class SearchService(
                     .FirstOrDefaultAsync(ct);
                 return row is null
                     ? null
-                    : new Reference(row.TitleId, row.DisplayTitle, row.ReleaseDate?.Year, ToFloats(row.Embedding!));
+                    : new Reference(row.TitleId, row.DisplayTitle, row.ReleaseDate?.Year, row.Embedding!);
             }
         }
 
@@ -142,20 +147,20 @@ public sealed class SearchService(
     }
 
     /// <summary>
-    /// The vector to rank by, or null to rank by popularity. Only the relevance sort uses one, so other sorts skip the
-    /// embedding call. A failed embedding call is logged and the search carries on with the reference titles alone.
+    /// What to rank by distance to, or null to rank by popularity. Only the relevance sort uses it, so other sorts skip
+    /// the embedding call. A failed embedding call is logged and the search carries on with the reference titles alone.
     /// </summary>
-    private async Task<HalfVector?> BuildQueryVectorAsync(SearchIntent intent, List<Reference> references, CancellationToken ct)
+    private async Task<Relevance?> BuildRelevanceAsync(SearchIntent intent, List<Reference> references, CancellationToken ct)
     {
         if (intent.Sort is not (null or SearchSort.Relevance)) return null;
 
-        float[]? text = null;
+        HalfVector? text = null;
         if (!string.IsNullOrWhiteSpace(intent.SearchText))
         {
             try
             {
                 var vectors = await embeddings.EmbedAsync([intent.SearchText], EmbeddingInputType.Query, ct);
-                text = vectors.Count > 0 ? vectors[0] : null;
+                if (vectors.Count > 0) text = new HalfVector(vectors[0].Select(f => (Half)f).ToArray());
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
@@ -163,9 +168,34 @@ public sealed class SearchService(
             }
         }
 
-        var opts = options.Value;
-        var combined = QueryVectorBuilder.Build(text, [.. references.Select(r => r.Embedding)], opts.TextWeight, opts.ReferenceWeight);
-        return combined is null ? null : new HalfVector(combined.Select(f => (Half)f).ToArray());
+        var referenceVectors = references.Select(r => r.Embedding).ToList();
+        return text is null && referenceVectors.Count == 0 ? null : new Relevance(text, referenceVectors);
+    }
+
+    /// <summary>
+    /// The embeddings of the newest titles the person liked, disliked or did not finish, or null when they have liked
+    /// nothing yet (taste then has nothing to steer toward). Titles without an embedding are left out.
+    /// </summary>
+    private async Task<TasteProfile?> LoadTasteAsync(int userId, CancellationToken ct)
+    {
+        var take = options.Value.MaxTasteTitles;
+
+        async Task<float[][]> LoadAsync(Reaction reaction)
+        {
+            var rows = await db.UserTitleReactions.AsNoTracking()
+                .Where(r => r.UserId == userId && r.Reaction == reaction)
+                .Join(db.Titles.Where(t => t.Embedding != null), r => r.TitleId, t => t.TitleId,
+                    (r, t) => new { r.UpdatedAt, t.Embedding })
+                .OrderByDescending(x => x.UpdatedAt)
+                .Take(take)
+                .Select(x => x.Embedding!)
+                .ToListAsync(ct);
+            return [.. rows.Select(ToFloats)];
+        }
+
+        var liked = await LoadAsync(Reaction.Liked);
+        if (liked.Length == 0) return null;
+        return new TasteProfile(liked, await LoadAsync(Reaction.Disliked), await LoadAsync(Reaction.DidNotFinish));
     }
 
     /// <summary>Active, classified titles that satisfy every hard filter. Boosts are not filters, so they are not here.</summary>
@@ -177,6 +207,15 @@ public sealed class SearchService(
 
         var referenceIds = references.Select(r => r.TitleId).ToArray();
         if (referenceIds.Length > 0) q = q.Where(t => !referenceIds.Contains(t.TitleId));
+
+        // Titles the person has already placed (liked, okay, disliked, not wanting to watch) are not recommendations.
+        // Did-not-finish titles stay: they may be worth another go, and they steer the ranking away from similar ones.
+        if (defaults is { } person)
+        {
+            var userId = person.UserId;
+            q = q.Where(t => !db.UserTitleReactions.Any(r =>
+                r.UserId == userId && r.TitleId == t.TitleId && r.Reaction != Reaction.DidNotFinish));
+        }
 
         if (intent.Kind is { } kind) q = q.Where(t => t.Kind == kind);
 
@@ -280,11 +319,13 @@ public sealed class SearchService(
 
     /// <summary>
     /// Orders the filtered titles and reads one page (plus one row, to know whether another page follows). Relevance is
-    /// cosine distance minus the boosts; without a vector it is the boosts alone, then popularity. The other sorts
-    /// replace it.
+    /// cosine distance (to the text and to the NEAREST reference title) minus the boosts for tags, places, subjects and
+    /// IMDb rating; without anything to measure distance to it is the tag, place and subject boosts alone, then
+    /// popularity. When the person has taste, the best titles by relevance are then re-ranked by it. The other sorts
+    /// replace all of this.
     /// </summary>
     private async Task<List<CardRow>> RankAsync(
-        IQueryable<Title> titles, SearchIntent intent, HalfVector? vector, int page, CancellationToken ct)
+        IQueryable<Title> titles, SearchIntent intent, Relevance? relevance, TasteProfile? taste, int page, CancellationToken ct)
     {
         var opts = options.Value;
         var tagIds = intent.IncludeTagIds.ToArray();
@@ -293,19 +334,27 @@ public sealed class SearchService(
         var tagBoost = opts.TagBoost;
         var placeBoost = opts.PlaceBoost;
         var subjectBoost = opts.SubjectBoost;
+        var ratingBoost = opts.RatingBoost;
 
         // Central tags count double. Places and subjects count once however many match.
-        var ranked = vector is { } v
-            ? titles.Select(t => new { Title = t, Score =
-                t.Embedding!.CosineDistance(v)
-                - tagBoost * (double)db.TitleTags.Where(x => x.TitleId == t.TitleId && tagIds.Contains(x.TagId)).Sum(x => x.IsCentral ? 2 : 1)
-                - placeBoost * (t.AboutPlaces.Any(p => places.Contains(p)) ? 1.0 : 0.0)
-                - subjectBoost * (t.AboutSubjects.Any(s => subjects.Contains(s)) ? 1.0 : 0.0) })
-            : titles.Select(t => new { Title = t, Score =
-                0.0
-                - tagBoost * (double)db.TitleTags.Where(x => x.TitleId == t.TitleId && tagIds.Contains(x.TagId)).Sum(x => x.IsCentral ? 2 : 1)
-                - placeBoost * (t.AboutPlaces.Any(p => places.Contains(p)) ? 1.0 : 0.0)
-                - subjectBoost * (t.AboutSubjects.Any(s => subjects.Contains(s)) ? 1.0 : 0.0) });
+        Expression<Func<Title, double>> boosts = t =>
+            0.0
+            - tagBoost * (double)db.TitleTags.Where(x => x.TitleId == t.TitleId && tagIds.Contains(x.TagId)).Sum(x => x.IsCentral ? 2 : 1)
+            - placeBoost * (t.AboutPlaces.Any(p => places.Contains(p)) ? 1.0 : 0.0)
+            - subjectBoost * (t.AboutSubjects.Any(s => subjects.Contains(s)) ? 1.0 : 0.0);
+
+        var parts = new List<Expression<Func<Title, double>>> { boosts };
+        var distance = relevance is null
+            ? null
+            : RelevanceDistance.Build(relevance.Text, relevance.References, opts.TextWeight, opts.ReferenceWeight);
+        if (distance is not null)
+        {
+            parts.Add(distance);
+            // Only where distance sets the order: without it, a rating nudge would outrank popularity, the fallback.
+            parts.Add(t => -ratingBoost * (double)(t.ImdbRating ?? 0m) / 10.0);
+        }
+
+        var ranked = titles.Select(RelevanceDistance.ToScored(RelevanceDistance.Sum(parts)));
 
         var ordered = intent.Sort switch
         {
@@ -314,8 +363,12 @@ public sealed class SearchService(
             SearchSort.Popular => ranked.OrderByDescending(r => r.Title.ImdbVotes ?? 0).ThenByDescending(r => r.Title.ImdbRating ?? 0),
             _ => ranked.OrderBy(r => r.Score).ThenByDescending(r => r.Title.ImdbVotes ?? 0),
         };
+        var stable = ordered.ThenBy(r => r.Title.TitleId);
 
-        return await ordered.ThenBy(r => r.Title.TitleId)
+        if (taste is { IsActive: true } && distance is not null)
+            return await RankByTasteAsync(stable, taste, page, ct);
+
+        return await stable
             .Skip((page - 1) * opts.PageSize)
             .Take(opts.PageSize + 1)
             .Select(r => new CardRow(
@@ -323,6 +376,44 @@ public sealed class SearchService(
                 r.Title.ReleaseDate != null ? r.Title.ReleaseDate.Value.Year : (int?)null,
                 r.Title.PosterPath, r.Title.ImdbRating, r.Title.ImdbVotes, r.Title.Overview))
             .ToListAsync(ct);
+    }
+
+    /// <summary>
+    /// Takes the best titles by relevance, moves each by how close it is to the person's taste, and reads one page of
+    /// the result. Taste is a similarity, so it is scaled and taken off the cosine-distance score like the boosts are.
+    /// </summary>
+    private async Task<List<CardRow>> RankByTasteAsync(
+        IOrderedQueryable<Scored> byRelevance, TasteProfile taste, int page, CancellationToken ct)
+    {
+        var opts = options.Value;
+
+        var pool = await byRelevance
+            .Take(opts.TastePoolSize)
+            .Select(r => new
+            {
+                r.Score,
+                r.Title.ImdbVotes,
+                r.Title.Embedding,
+                Card = new CardRow(
+                    r.Title.TitleId, r.Title.Kind, r.Title.DisplayTitle,
+                    r.Title.ReleaseDate != null ? r.Title.ReleaseDate.Value.Year : (int?)null,
+                    r.Title.PosterPath, r.Title.ImdbRating, r.Title.ImdbVotes, r.Title.Overview),
+            })
+            .ToListAsync(ct);
+
+        return [.. pool
+            .Select(p => new
+            {
+                p.Card,
+                p.ImdbVotes,
+                Score = p.Score - opts.TasteWeight * TasteScorer.Closeness(ToFloats(p.Embedding!), taste, opts.DislikePenalty, opts.DidNotFinishPenalty),
+            })
+            .OrderBy(p => p.Score)
+            .ThenByDescending(p => p.ImdbVotes ?? 0)
+            .ThenBy(p => p.Card.TitleId)
+            .Skip((page - 1) * opts.PageSize)
+            .Take(opts.PageSize + 1)
+            .Select(p => p.Card)];
     }
 
     private async Task<Dictionary<long, string[]>> LoadServiceSlugsAsync(long[] titleIds, string country, CancellationToken ct)

@@ -182,26 +182,8 @@ public sealed class AccountService(FlixFindDbContext db)
     private Task<bool> CountryExistsAsync(string code, CancellationToken ct) =>
         db.Countries.AsNoTracking().AnyAsync(c => c.Code == code, ct);
 
-    /// <summary>
-    /// Returns the user id for a Cognito sub, creating the row on the first visit only, so reads of an
-    /// existing account write nothing. Safe under concurrency: the unique index on cognito_sub decides,
-    /// and the loser of a race just reads the winner's row.
-    /// </summary>
-    private async Task<int> GetOrCreateUserIdAsync(string sub, CancellationToken ct)
-    {
-        var existing = await FindUserIdAsync(sub, ct);
-        if (existing is { } id) return id;
-
-        await db.Database.ExecuteSqlInterpolatedAsync(
-            $"""INSERT INTO account."user" (cognito_sub) VALUES ({sub}) ON CONFLICT (cognito_sub) DO NOTHING""", ct);
-        return await FindUserIdAsync(sub, ct) ?? throw new InvalidOperationException("The account row could not be created.");
-    }
-
-    private async Task<int?> FindUserIdAsync(string sub, CancellationToken ct) =>
-        await db.Users.AsNoTracking()
-            .Where(u => u.CognitoSub == sub)
-            .Select(u => (int?)u.UserId)
-            .SingleOrDefaultAsync(ct);
+    private Task<int> GetOrCreateUserIdAsync(string sub, CancellationToken ct) =>
+        UserLookup.GetOrCreateUserIdAsync(db, sub, ct);
 
     private async Task<AccountDto> LoadAsync(int userId, CancellationToken ct) =>
         await db.Users.AsNoTracking()

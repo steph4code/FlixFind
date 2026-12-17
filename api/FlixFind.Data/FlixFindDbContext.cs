@@ -31,6 +31,7 @@ public sealed class FlixFindDbContext(DbContextOptions<FlixFindDbContext> option
     public DbSet<TmdbMatchFailure> TmdbMatchFailures => Set<TmdbMatchFailure>();
     public DbSet<UserDefaultExclusion> UserDefaultExclusions => Set<UserDefaultExclusion>();
     public DbSet<UserService> UserServices => Set<UserService>();
+    public DbSet<UserTitleReaction> UserTitleReactions => Set<UserTitleReaction>();
     public DbSet<User> Users => Set<User>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

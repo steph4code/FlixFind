@@ -38,7 +38,12 @@ public sealed class OpenApiDocumentTests(PostgresFixture db) : IAsyncLifetime
                 (op.Value.TryGetProperty("security", out var s) && s.GetArrayLength() > 0 ? secured : open)
                     .Add($"{op.Name.ToUpperInvariant()} {path.Name}");
 
-        Assert.Equal(["GET /api/account", "GET /api/account/filters", "GET /api/account/services", "PUT /api/account/filters", "PUT /api/account/preferences", "PUT /api/account/services"], secured.Order());
+        Assert.Equal(
+        [
+            "DELETE /api/account/reactions/{titleId}", "GET /api/account", "GET /api/account/filters", "GET /api/account/reactions",
+            "GET /api/account/services", "PUT /api/account/filters", "PUT /api/account/preferences",
+            "PUT /api/account/reactions/{titleId}", "PUT /api/account/services",
+        ], secured.Order());
         Assert.Equal(["GET /api/countries", "GET /api/filter-options", "GET /api/streaming-services", "GET /api/tags", "POST /api/search"], open.Order());
     }
 
@@ -53,5 +58,8 @@ public sealed class OpenApiDocumentTests(PostgresFixture db) : IAsyncLifetime
         Assert.True(paths.GetProperty("/api/account/services").GetProperty("put").GetProperty("responses").TryGetProperty("401", out _));
         Assert.True(paths.GetProperty("/api/account/filters").GetProperty("get").GetProperty("responses").TryGetProperty("401", out _));
         Assert.True(paths.GetProperty("/api/account/filters").GetProperty("put").GetProperty("responses").TryGetProperty("401", out _));
+        Assert.True(paths.GetProperty("/api/account/reactions").GetProperty("get").GetProperty("responses").TryGetProperty("401", out _));
+        Assert.True(paths.GetProperty("/api/account/reactions/{titleId}").GetProperty("put").GetProperty("responses").TryGetProperty("401", out _));
+        Assert.True(paths.GetProperty("/api/account/reactions/{titleId}").GetProperty("delete").GetProperty("responses").TryGetProperty("401", out _));
     }
 }

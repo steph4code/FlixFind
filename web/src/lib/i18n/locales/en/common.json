@@ -234,5 +234,16 @@
       "passwordTooShort": "Use at least 8 characters.",
       "codeInvalid": "Enter the 6-digit code from your email."
     }
+  },
+  "reactions": {
+    "groupLabel": "What did you think of {{title}}?",
+    "liked": "Liked it",
+    "okay": "It was okay",
+    "disliked": "Didn't like it",
+    "didNotFinish": "Didn't finish it",
+    "didNotWatch": "Not interested",
+    "clear": "Clear my answer",
+    "saveError": "We couldn't save that. Try again.",
+    "loadError": "We couldn't load your answers."
   }
 }

@@ -635,4 +635,218 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
 
         Assert.Equal(3, (await TitlesAsync("someone-new")).Length);
     }
+
+    // ----- Several reference titles: close to ANY of them counts -----
+
+    [Fact]
+    public async Task A_title_close_to_any_one_reference_beats_one_between_them()
+    {
+        await AddAsync(new Seed { Name = "Ref one", Embedding = Vec(1, 0) });
+        await AddAsync(new Seed { Name = "Ref two", Embedding = Vec(0, 1) });
+        await AddAsync(new Seed { Name = "Between them", Embedding = Vec(0.7f, 0.7f), Votes = 9000 });
+        await AddAsync(new Seed { Name = "Near one", Embedding = Vec(0.95f, 0.05f), Votes = 10 });
+        await AddAsync(new Seed { Name = "Near two", Embedding = Vec(0.05f, 0.95f), Votes = 20 });
+        Intent(("reference_titles", new[]
+        {
+            new { title = "Ref one", year = (int?)null },
+            new { title = "Ref two", year = (int?)null },
+        }));
+
+        var titles = await TitlesAsync();
+
+        // The mean of the two references points at "Between them", which is not close to either.
+        Assert.Equal(["Between them"], titles.TakeLast(1));
+        Assert.Equal(["Near one", "Near two"], titles.Take(2).Order());
+    }
+
+    // ----- IMDb rating nudges relevance -----
+
+    [Fact]
+    public async Task A_better_rated_title_wins_when_relevance_is_equal()
+    {
+        await AddAsync(new Seed { Name = "Meh", Embedding = Vec(1, 0), Rating = 5m, Votes = 9000 });
+        await AddAsync(new Seed { Name = "Great", Embedding = Vec(1, 0), Rating = 9m, Votes = 10 });
+        _embeddings.Vectors["twisty"] = Vec(1, 0);
+        Intent(("search_text", "twisty"));
+
+        Assert.Equal(["Great", "Meh"], await TitlesAsync());
+    }
+
+    [Fact]
+    public async Task A_rating_does_not_outrank_a_clearly_closer_title()
+    {
+        await AddAsync(new Seed { Name = "Close but plain", Embedding = Vec(1, 0), Rating = 5m });
+        await AddAsync(new Seed { Name = "Far but great", Embedding = Vec(0.8f, 0.6f), Rating = 10m });
+        _embeddings.Vectors["twisty"] = Vec(1, 0);
+        Intent(("search_text", "twisty"));
+
+        Assert.Equal(["Close but plain", "Far but great"], await TitlesAsync());
+    }
+
+    [Fact]
+    public async Task Without_anything_to_measure_distance_to_rating_does_not_replace_popularity()
+    {
+        await AddAsync(new Seed { Name = "Beloved by few", Rating = 9.5m, Votes = 10 });
+        await AddAsync(new Seed { Name = "Watched by many", Rating = 5m, Votes = 9000 });
+        Intent();
+
+        Assert.Equal(["Watched by many", "Beloved by few"], await TitlesAsync());
+    }
+
+    // ----- What a signed-in person thinks of titles -----
+
+    private async Task ReactAsync(long titleId, Reaction reaction, DateTimeOffset? at = null) =>
+        await db.ExecAsync($"""
+            INSERT INTO account.user_title_reaction (user_id, title_id, reaction, updated_at)
+            SELECT user_id, {titleId}, '{reaction.ToDb()}', '{(at ?? DateTimeOffset.UtcNow):O}'
+            FROM account."user" WHERE cognito_sub = '{Sub}'
+            """);
+
+    /// <summary>A 1024-dimension vector with only its first three values set.</summary>
+    private static float[] Vec3(float x, float y, float z)
+    {
+        var v = new float[1024];
+        v[0] = x;
+        v[1] = y;
+        v[2] = z;
+        return v;
+    }
+
+    [Theory]
+    [InlineData(Reaction.Liked, false)]
+    [InlineData(Reaction.Okay, false)]
+    [InlineData(Reaction.Disliked, false)]
+    [InlineData(Reaction.DidNotWatch, false)]
+    [InlineData(Reaction.DidNotFinish, true)]
+    public async Task Titles_the_person_has_placed_are_left_out_except_those_they_did_not_finish(Reaction reaction, bool shown)
+    {
+        await AddUserAsync();
+        var reacted = await AddAsync(new Seed { Name = "Reacted to", Votes = 9000 });
+        await AddAsync(new Seed { Name = "Untouched", Votes = 10 });
+        await ReactAsync(reacted, reaction);
+        Intent();
+
+        Assert.Equal(shown ? ["Reacted to", "Untouched"] : ["Untouched"], await TitlesAsync(Sub));
+        Assert.Equal(["Reacted to", "Untouched"], await TitlesAsync());   // a visitor has no reactions
+    }
+
+    [Fact]
+    public async Task One_persons_reactions_do_not_leave_titles_out_for_another()
+    {
+        await AddUserAsync();
+        var reacted = await AddAsync(new Seed { Name = "Reacted to" });
+        await ReactAsync(reacted, Reaction.Liked);
+        Intent();
+
+        Assert.Equal(["Reacted to"], await TitlesAsync("someone-else"));
+    }
+
+    /// <summary>L is what the person likes. P and Q are equally close to L and to the search text, so only a dislike or a did-not-finish can split them.</summary>
+    private async Task<(long Liked, long P, long Q)> SeedTasteCatalogAsync()
+    {
+        var liked = await AddAsync(new Seed { Name = "Liked", Embedding = Vec3(1, 0, 0) });
+        var p = await AddAsync(new Seed { Name = "P", Embedding = Vec3(0.8f, 0.6f, 0), Votes = 9000 });
+        var q = await AddAsync(new Seed { Name = "Q", Embedding = Vec3(0.8f, 0, 0.6f), Votes = 10 });
+        _embeddings.Vectors["mood"] = Vec3(1, 0.5f, 0.5f);
+        Intent(("search_text", "mood"));
+        return (liked, p, q);
+    }
+
+    [Fact]
+    public async Task Titles_close_to_what_the_person_liked_move_up()
+    {
+        await AddUserAsync();
+        var liked = await AddAsync(new Seed { Name = "Liked", Embedding = Vec(1, 0) });
+        await AddAsync(new Seed { Name = "Like it", Embedding = Vec(0.8f, 0.6f), Votes = 10 });
+        await AddAsync(new Seed { Name = "Not like it", Embedding = Vec(0.6f, 0.8f), Votes = 9000 });
+        _embeddings.Vectors["mood"] = Vec(0.7071f, 0.7071f);   // as far from one as from the other
+        Intent(("search_text", "mood"));
+
+        // A visitor, and a person who has not liked anything yet: votes split the tie.
+        Assert.Equal(["Not like it", "Like it"], (await TitlesAsync()).Where(t => t != "Liked"));
+        Assert.Equal(["Not like it", "Like it"], (await TitlesAsync(Sub)).Where(t => t != "Liked"));
+
+        await ReactAsync(liked, Reaction.Liked);
+
+        Assert.Equal(["Like it", "Not like it"], await TitlesAsync(Sub));
+    }
+
+    [Theory]
+    [InlineData(Reaction.Disliked)]
+    [InlineData(Reaction.DidNotFinish)]
+    public async Task Titles_close_to_what_the_person_disliked_or_did_not_finish_move_down(Reaction reaction)
+    {
+        await AddUserAsync();
+        var (liked, _, _) = await SeedTasteCatalogAsync();
+        var other = await AddAsync(new Seed { Name = "Other", Embedding = Vec3(0, 1, 0), Votes = 1 });
+        await ReactAsync(liked, Reaction.Liked);
+
+        Assert.Equal(["P", "Q"], (await TitlesAsync(Sub)).Where(t => t is "P" or "Q"));   // only the vote tie-break
+
+        await ReactAsync(other, reaction);   // P is close to Other, Q is not
+
+        Assert.Equal(["Q", "P"], (await TitlesAsync(Sub)).Where(t => t is "P" or "Q"));
+    }
+
+    [Fact]
+    public async Task Without_a_liked_title_taste_does_nothing_even_with_dislikes()
+    {
+        await AddUserAsync();
+        var (_, _, _) = await SeedTasteCatalogAsync();
+        var other = await AddAsync(new Seed { Name = "Other", Embedding = Vec3(0, 1, 0), Votes = 1 });
+        await ReactAsync(other, Reaction.Disliked);
+
+        Assert.Equal(["P", "Q"], (await TitlesAsync(Sub)).Where(t => t is "P" or "Q"));
+    }
+
+    [Fact]
+    public async Task Only_the_best_titles_by_relevance_are_re_ranked_by_taste()
+    {
+        await AddUserAsync();
+        var liked = await AddAsync(new Seed { Name = "Liked", Embedding = Vec(1, 0) });
+        await AddAsync(new Seed { Name = "First", Embedding = Vec(0.9f, 0.1f) });
+        await AddAsync(new Seed { Name = "Second", Embedding = Vec(0.7f, 0.3f) });
+        await AddAsync(new Seed { Name = "Third", Embedding = Vec(0.2f, 0.8f) });
+        await ReactAsync(liked, Reaction.Liked);
+        _embeddings.Vectors["mood"] = Vec(1, 0.1f);
+        Intent(("search_text", "mood"));
+        _options.TastePoolSize = 2;
+
+        Assert.Equal(["First", "Second"], await TitlesAsync(Sub));
+    }
+
+    [Fact]
+    public async Task Pages_of_taste_ranked_results_follow_on_from_each_other()
+    {
+        await AddUserAsync();
+        var liked = await AddAsync(new Seed { Name = "Liked", Embedding = Vec(1, 0) });
+        await AddAsync(new Seed { Name = "One", Embedding = Vec(0.9f, 0.1f) });
+        await AddAsync(new Seed { Name = "Two", Embedding = Vec(0.8f, 0.2f) });
+        await AddAsync(new Seed { Name = "Three", Embedding = Vec(0.7f, 0.3f) });
+        await ReactAsync(liked, Reaction.Liked);
+        _embeddings.Vectors["mood"] = Vec(1, 0);
+        Intent(("search_text", "mood"));
+        _options.PageSize = 2;
+
+        var first = await SearchAsync(Sub, page: 1);
+        var second = await SearchAsync(Sub, page: 2);
+
+        Assert.Equal(["One", "Two"], first.Titles.Select(t => t.Title));
+        Assert.True(first.HasMore);
+        Assert.Equal(["Three"], second.Titles.Select(t => t.Title));
+        Assert.False(second.HasMore);
+    }
+
+    [Fact]
+    public async Task Taste_does_not_apply_to_another_sort()
+    {
+        await AddUserAsync();
+        var liked = await AddAsync(new Seed { Name = "Liked", Embedding = Vec(1, 0) });
+        await AddAsync(new Seed { Name = "High", Embedding = Vec(0, 1), Rating = 9m });
+        await AddAsync(new Seed { Name = "Low", Embedding = Vec(1, 0), Rating = 5m });
+        await ReactAsync(liked, Reaction.Liked);
+        Intent(("sort", "rating"));
+
+        Assert.Equal(["High", "Low"], await TitlesAsync(Sub));
+    }
 }

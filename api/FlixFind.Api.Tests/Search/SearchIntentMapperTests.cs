@@ -19,10 +19,13 @@ public sealed class SearchIntentMapperTests
     {
         var answer = new Dictionary<string, object?>();
         foreach (var field in SearchIntentFields.All)
-            answer[field] = field is "kind" or "year_min" or "year_max" or "max_runtime_minutes" or "max_seasons"
-                or "series_finished" or "min_imdb_rating" or "sort" or "search_text"
-                ? null
-                : Array.Empty<string>();
+            answer[field] = field switch
+            {
+                "kind" or "sort" or "series_finished" => "any",
+                "year_min" or "year_max" or "max_runtime_minutes" or "max_seasons" or "min_imdb_rating" => 0,
+                "search_text" => "",
+                _ => Array.Empty<string>(),
+            };
 
         if (overrides is IDictionary<string, object?> dictionary)
             foreach (var (name, value) in dictionary) answer[name] = value;
@@ -143,11 +146,12 @@ public sealed class SearchIntentMapperTests
     [Fact]
     public void Runtime_seasons_and_rating_are_clamped()
     {
-        var intent = Map(new { max_runtime_minutes = 99999, max_seasons = 0, min_imdb_rating = 14.2 });
+        var intent = Map(new { max_runtime_minutes = 99999, max_seasons = 500, min_imdb_rating = 14.2 });
 
         Assert.Equal(SearchIntentMapper.MaxRuntime, intent.MaxRuntimeMinutes);
-        Assert.Equal(1, intent.MaxSeasons);
+        Assert.Equal(SearchIntentMapper.MaxSeasonCount, intent.MaxSeasons);
         Assert.Equal(10, intent.MinImdbRating);
+        Assert.Null(Map(new { max_seasons = 0 }).MaxSeasons);   // 0 means not mentioned
 
         Assert.Null(Map(new { min_imdb_rating = 0 }).MinImdbRating);
         Assert.Equal(7.5, Map(new { min_imdb_rating = 7.5 }).MinImdbRating);
@@ -180,6 +184,41 @@ public sealed class SearchIntentMapperTests
         Assert.Equal(
             [new ReferenceTitle("Gossip Girl", null), new ReferenceTitle("Dark", 2017), new ReferenceTitle("Old", null)],
             intent.ReferenceTitles);
+    }
+
+    [Fact]
+    public void The_not_mentioned_values_map_to_null()
+    {
+        var intent = Map();
+
+        Assert.Null(intent.Kind);
+        Assert.Null(intent.Sort);
+        Assert.Null(intent.SeriesFinished);
+        Assert.Null(intent.YearMin);
+        Assert.Null(intent.YearMax);
+        Assert.Null(intent.MaxRuntimeMinutes);
+        Assert.Null(intent.MaxSeasons);
+        Assert.Null(intent.MinImdbRating);
+        Assert.Null(intent.SearchText);
+    }
+
+    [Theory]
+    [InlineData("finished", true)]
+    [InlineData("ongoing", false)]
+    [InlineData("any", null)]
+    [InlineData("FINISHED", true)]
+    [InlineData("whenever", null)]
+    public void Series_finished_reads_its_three_values(string written, bool? expected)
+    {
+        Assert.Equal(expected, Map(new { series_finished = written }).SeriesFinished);
+    }
+
+    [Fact]
+    public void A_reference_title_with_year_zero_has_no_year()
+    {
+        var intent = Map(new { reference_titles = new[] { new { title = "Dark", year = 0 }, new { title = "Lost", year = 2004 } } });
+
+        Assert.Equal([new ReferenceTitle("Dark", null), new ReferenceTitle("Lost", 2004)], intent.ReferenceTitles);
     }
 
     [Fact]

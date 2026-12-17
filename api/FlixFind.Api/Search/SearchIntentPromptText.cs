@@ -11,7 +11,7 @@ internal static class SearchIntentPromptText
 
         ## General rules
 
-        - Every property must be present. "Not mentioned" is null for a single value and [] for a list.
+        - Every property must be present. "Not mentioned" is [] for a list, "any" for kind, sort and series_finished, 0 for a number (years, runtime, seasons, rating) and "" for search_text.
         - Prefer leaving a field empty to guessing. Fill a field only when the text clearly asks for it.
         - Use ONLY the codes and slugs listed below, never the labels, and never invent new values.
         - "Don't want", "no", "without" and "not" go in the exclude_ fields. Everything else goes in the include fields.
@@ -24,10 +24,10 @@ internal static class SearchIntentPromptText
 
         ## Kind, years, length
 
-        - kind: "movie" for films, "tv" for shows and series, null when the text does not say.
-        - year_min and year_max: "from the 90s" is 1990 to 1999. "After 2015" is year_min 2016. "Recent" or "new" is not a year: leave both null and use sort "newest".
-        - max_runtime_minutes: "under two hours" is 120, "a short film" is 40. max_seasons: "one season" or "limited series" is 1. series_finished: true for "finished", "complete" or "with an ending", false for "still running" or "ongoing", otherwise null.
-        - min_imdb_rating: only when the text asks for a score ("rated 8+", "highly rated" is 7.5). sort: "rating" for "best rated", "newest" for "latest", "popular" for "trending" or "what everyone is watching", otherwise null.
+        - kind: "movie" for films, "tv" for shows and series, "any" when the text does not say.
+        - year_min and year_max: "from the 90s" is 1990 to 1999. "After 2015" is year_min 2016. "Recent" or "new" is not a year: leave both 0 and use sort "newest".
+        - max_runtime_minutes: "under two hours" is 120, "a short film" is 40. max_seasons: "one season" or "limited series" is 1. series_finished: "finished" for "finished", "complete" or "with an ending", "ongoing" for "still running" or "ongoing", otherwise "any".
+        - min_imdb_rating: only when the text asks for a score ("rated 8+", "highly rated" is 7.5). sort: "rating" for "best rated", "newest" for "latest", "popular" for "trending" or "what everyone is watching", otherwise "any".
 
         ## Vocabulary fields
 
@@ -45,13 +45,13 @@ internal static class SearchIntentPromptText
 
         ## search_text
 
-        - One or two sentences about what remains after everything above: the plot, mood or vibe, written like the overview of a title ("A group of friends reunite after a funeral and old secrets surface."). Never include exclusions, years, countries, languages or streaming services in it. Null when nothing remains.
+        - One or two sentences about what remains after everything above: the plot, mood or vibe, written like the overview of a title ("A group of friends reunite after a funeral and old secrets surface."). Never include exclusions, years, countries, languages or streaming services in it. "" when nothing remains.
 
         ## Examples
 
-        - "Korean thrillers on Netflix, no gore, like Dark" -> origin_countries ["KR"], include_genres [the thriller slug], streaming_services ["netflix"], exclude_content_warnings [the gore warning], reference_titles [{"title": "Dark", "year": null}], search_text null.
+        - "Korean thrillers on Netflix, no gore, like Dark" -> origin_countries ["KR"], include_genres [the thriller slug], streaming_services ["netflix"], exclude_content_warnings [the gore warning], reference_titles [{"title": "Dark", "year": 0}], search_text "".
         - "something cozy in Spanish from the 2010s" -> original_languages ["es"], year_min 2010, year_max 2019, search_text "A warm, comforting story with likeable characters."
-        - "movies about the Chernobyl disaster" -> kind "movie", events ["Chernobyl disaster"], search_text null.
+        - "movies about the Chernobyl disaster" -> kind "movie", events ["Chernobyl disaster"], search_text "".
 
         ## Vocabulary
 
@@ -65,7 +65,7 @@ internal static class SearchIntentPromptText
         sb.Append("\n### kind\n- movie\n- tv\n");
         sb.Append("\n### sort\n- relevance\n- rating\n- newest\n- popular\n");
 
-        sb.Append("\n### countries (use in origin_countries and exclude_origin_countries, as code: name)\n");
+        sb.Append("\n### countries (write the code, such as KR, in origin_countries and exclude_origin_countries; listed as code: name)\n");
         foreach (var c in v.Countries)
             sb.Append("- ").Append(c.Code).Append(": ").Append(c.Name).Append('\n');
 
@@ -73,7 +73,7 @@ internal static class SearchIntentPromptText
         foreach (var r in v.Regions)
             sb.Append("- ").Append(r).Append('\n');
 
-        sb.Append("\n### languages (use in original_languages, as code: name)\n");
+        sb.Append("\n### languages (write the code, such as ko, in original_languages; listed as code: name)\n");
         foreach (var l in v.Languages)
             sb.Append("- ").Append(l.Code).Append(": ").Append(l.Name).Append('\n');
 

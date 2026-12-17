@@ -5,6 +5,7 @@ using FlixFind.Api.Catalog;
 using FlixFind.Api.Account;
 using FlixFind.Api.FilterOptions;
 using FlixFind.Api.OpenApi;
+using FlixFind.Api.Reactions;
 using FlixFind.Api.Search;
 using FlixFind.Ai;
 using FlixFind.Ai.Embedding;
@@ -58,6 +59,7 @@ api.MapTagEndpoints();
 api.MapCatalogEndpoints();
 api.MapFilterOptionsEndpoints();
 api.MapAccountEndpoints();
+api.MapReactionEndpoints();
 api.MapSearchEndpoints();
 
 app.Run();

@@ -40,11 +40,20 @@ public static class SearchIntentFields
     public const string Title = "title";
     public const string Year = "year";
 
+    // The schema has no nullable fields: unions with null made the compiled grammar too large for the API. "Not
+    // mentioned" is a value instead (0, "", or the first enum value) and the mapper turns it back into null.
+
+    /// <summary>"Not mentioned" for <see cref="Kind"/> and <see cref="Sort"/>.</summary>
+    public const string NotMentioned = "any";
+
     /// <summary>Allowed values of <see cref="Kind"/>.</summary>
-    public static readonly string[] KindValues = ["movie", "tv"];
+    public static readonly string[] KindValues = [NotMentioned, "movie", "tv"];
 
     /// <summary>Allowed values of <see cref="Sort"/>.</summary>
-    public static readonly string[] SortValues = ["relevance", "rating", "newest", "popular"];
+    public static readonly string[] SortValues = [NotMentioned, "relevance", "rating", "newest", "popular"];
+
+    /// <summary>Allowed values of <see cref="SeriesFinished"/>.</summary>
+    public static readonly string[] SeriesFinishedValues = [NotMentioned, "finished", "ongoing"];
 
     /// <summary>Each single-choice classification field and the list field that holds it in the search intent, in schema order.</summary>
     public static readonly (string Classification, string Intent)[] SingleChoice =

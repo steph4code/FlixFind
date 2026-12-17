@@ -71,9 +71,9 @@ public sealed class SearchIntentMapper(ILogger<SearchIntentMapper> logger, TimeP
                 OriginalLanguages = ReadList(root, SearchIntentFields.OriginalLanguages, s => Str(vocab.FindLanguage(s)), MaxPerList, issues),
                 YearMin = yearMin,
                 YearMax = yearMax,
-                MaxRuntimeMinutes = Clamp(ReadInt(root, SearchIntentFields.MaxRuntimeMinutes), 1, MaxRuntime),
-                MaxSeasons = Clamp(ReadInt(root, SearchIntentFields.MaxSeasons), 1, MaxSeasonCount),
-                SeriesFinished = ReadBool(root, SearchIntentFields.SeriesFinished),
+                MaxRuntimeMinutes = Clamp(ReadPositiveInt(root, SearchIntentFields.MaxRuntimeMinutes), 1, MaxRuntime),
+                MaxSeasons = Clamp(ReadPositiveInt(root, SearchIntentFields.MaxSeasons), 1, MaxSeasonCount),
+                SeriesFinished = ReadSeriesFinished(root, issues),
                 FormatIds = ReadSingleChoice(root, vocab, 0, issues),
                 AudienceIds = ReadSingleChoice(root, vocab, 1, issues),
                 BasedOnIds = ReadSingleChoice(root, vocab, 2, issues),
@@ -153,8 +153,8 @@ public sealed class SearchIntentMapper(ILogger<SearchIntentMapper> logger, TimeP
     private (int? Min, int? Max) ReadYears(JsonElement root, List<string> issues)
     {
         var maxYear = time.GetUtcNow().Year + YearsAhead;
-        var min = Clamp(ReadInt(root, SearchIntentFields.YearMin), MinYear, maxYear);
-        var max = Clamp(ReadInt(root, SearchIntentFields.YearMax), MinYear, maxYear);
+        var min = Clamp(ReadPositiveInt(root, SearchIntentFields.YearMin), MinYear, maxYear);
+        var max = Clamp(ReadPositiveInt(root, SearchIntentFields.YearMax), MinYear, maxYear);
         if (min > max)
         {
             issues.Add("year_min is after year_max, swapped");
@@ -176,7 +176,7 @@ public sealed class SearchIntentMapper(ILogger<SearchIntentMapper> logger, TimeP
         var kind = ReadString(root, SearchIntentFields.Kind)?.Trim().ToLowerInvariant();
         switch (kind)
         {
-            case null or "": return null;
+            case null or "" or SearchIntentFields.NotMentioned: return null;
             case "movie": return Kind.Movie;
             case "tv": return Kind.Tv;
             default:
@@ -190,7 +190,7 @@ public sealed class SearchIntentMapper(ILogger<SearchIntentMapper> logger, TimeP
         var sort = ReadString(root, SearchIntentFields.Sort)?.Trim().ToLowerInvariant();
         switch (sort)
         {
-            case null or "": return null;
+            case null or "" or SearchIntentFields.NotMentioned: return null;
             case "relevance": return SearchSort.Relevance;
             case "rating": return SearchSort.Rating;
             case "newest": return SearchSort.Newest;
@@ -214,7 +214,8 @@ public sealed class SearchIntentMapper(ILogger<SearchIntentMapper> logger, TimeP
             if (string.IsNullOrEmpty(title) || title.Length > MaxNameLength) continue;
 
             // A wrong year would hide the right title, so an impossible year is dropped, not clamped.
-            var year = ReadInt(item, SearchIntentFields.Year);
+            // 0 means no year was given.
+            var year = ReadPositiveInt(item, SearchIntentFields.Year);
             if (year is < MinYear || year > maxYear) year = null;
 
             var reference = new ReferenceTitle(title, year);
@@ -261,12 +262,27 @@ public sealed class SearchIntentMapper(ILogger<SearchIntentMapper> logger, TimeP
         return number is null ? null : (int)Math.Clamp(Math.Round(number.Value), int.MinValue, int.MaxValue);
     }
 
-    private static bool? ReadBool(JsonElement element, string name) =>
-        element.ValueKind == JsonValueKind.Object
-        && element.TryGetProperty(name, out var value)
-        && value.ValueKind is JsonValueKind.True or JsonValueKind.False
-            ? value.GetBoolean()
-            : null;
+    /// <summary>A whole number where 0 (or less) means "not mentioned".</summary>
+    private static int? ReadPositiveInt(JsonElement element, string name) =>
+        ReadInt(element, name) is > 0 and var value ? value : null;
+
+    /// <summary>"finished" is true, "ongoing" is false, anything else (including a plain true or false from an older answer) is read as a person would mean it.</summary>
+    private static bool? ReadSeriesFinished(JsonElement root, List<string> issues)
+    {
+        if (root.TryGetProperty(SearchIntentFields.SeriesFinished, out var raw) && raw.ValueKind is JsonValueKind.True or JsonValueKind.False)
+            return raw.GetBoolean();
+
+        var value = ReadString(root, SearchIntentFields.SeriesFinished)?.Trim().ToLowerInvariant();
+        switch (value)
+        {
+            case null or "" or SearchIntentFields.NotMentioned: return null;
+            case "finished": return true;
+            case "ongoing": return false;
+            default:
+                issues.Add($"series_finished: unknown value '{value}' dropped");
+                return null;
+        }
+    }
 
     private static IEnumerable<string> ReadStrings(JsonElement root, string name)
     {

@@ -47,17 +47,19 @@ public static class SearchIntentPromptBuilder
 
             w.WriteStartObject("properties");
 
-            WriteNullableEnum(w, SearchIntentFields.Kind, SearchIntentFields.KindValues);
-            WriteCodeArray(w, SearchIntentFields.OriginCountries, v.Countries.Select(c => c.Code));
-            WriteCodeArray(w, SearchIntentFields.ExcludeOriginCountries, v.Countries.Select(c => c.Code));
+            JsonSchemaWriter.WriteEnum(w, SearchIntentFields.Kind, SearchIntentFields.KindValues);
+            // Countries and languages are plain strings: about 700 enum values made the compiled grammar too large for
+            // the API. The prompt lists the codes and SearchVocabulary.FindCountry/FindLanguage normalize what comes back.
+            JsonSchemaWriter.WriteStringArray(w, SearchIntentFields.OriginCountries);
+            JsonSchemaWriter.WriteStringArray(w, SearchIntentFields.ExcludeOriginCountries);
             WriteCodeArray(w, SearchIntentFields.OriginRegions, v.Regions);
-            WriteCodeArray(w, SearchIntentFields.OriginalLanguages, v.Languages.Select(l => l.Code));
+            JsonSchemaWriter.WriteStringArray(w, SearchIntentFields.OriginalLanguages);
 
-            WriteNullable(w, SearchIntentFields.YearMin, "integer");
-            WriteNullable(w, SearchIntentFields.YearMax, "integer");
-            WriteNullable(w, SearchIntentFields.MaxRuntimeMinutes, "integer");
-            WriteNullable(w, SearchIntentFields.MaxSeasons, "integer");
-            WriteNullable(w, SearchIntentFields.SeriesFinished, "boolean");
+            WriteScalar(w, SearchIntentFields.YearMin, "integer");
+            WriteScalar(w, SearchIntentFields.YearMax, "integer");
+            WriteScalar(w, SearchIntentFields.MaxRuntimeMinutes, "integer");
+            WriteScalar(w, SearchIntentFields.MaxSeasons, "integer");
+            JsonSchemaWriter.WriteEnum(w, SearchIntentFields.SeriesFinished, SearchIntentFields.SeriesFinishedValues);
 
             foreach (var (field, intent) in SearchIntentFields.SingleChoice)
                 WriteCodeArray(w, intent, classification.SingleChoice[field].Select(e => e.Slug));
@@ -76,10 +78,10 @@ public static class SearchIntentPromptBuilder
                 JsonSchemaWriter.WriteStringArray(w, field);
 
             WriteCodeArray(w, SearchIntentFields.StreamingServices, v.Services.Select(s => s.Slug));
-            WriteNullable(w, SearchIntentFields.MinImdbRating, "number");
-            WriteNullableEnum(w, SearchIntentFields.Sort, SearchIntentFields.SortValues);
+            WriteScalar(w, SearchIntentFields.MinImdbRating, "number");
+            JsonSchemaWriter.WriteEnum(w, SearchIntentFields.Sort, SearchIntentFields.SortValues);
             WriteReferenceTitles(w);
-            WriteNullable(w, SearchIntentFields.SearchText, "string");
+            WriteScalar(w, SearchIntentFields.SearchText, "string");
 
             w.WriteEndObject(); // properties
             JsonSchemaWriter.WriteRequired(w, SearchIntentFields.All);
@@ -124,36 +126,11 @@ public static class SearchIntentPromptBuilder
         else JsonSchemaWriter.WriteEnumArray(w, name, list);
     }
 
-    /// <summary>"Not mentioned" is null: <c>anyOf [{type}, {type: null}]</c>, the nullable form structured outputs document.</summary>
-    private static void WriteNullable(Utf8JsonWriter w, string name, string type)
+    /// <summary>A plain scalar. "Not mentioned" is 0 or an empty string; the mapper reads it as null. No <c>anyOf</c> with null: that made the compiled grammar too large.</summary>
+    private static void WriteScalar(Utf8JsonWriter w, string name, string type)
     {
         w.WriteStartObject(name);
-        w.WriteStartArray("anyOf");
-        w.WriteStartObject();
         w.WriteString("type", type);
-        w.WriteEndObject();
-        WriteNullType(w);
-        w.WriteEndArray();
-        w.WriteEndObject();
-    }
-
-    private static void WriteNullableEnum(Utf8JsonWriter w, string name, IEnumerable<string> values)
-    {
-        w.WriteStartObject(name);
-        w.WriteStartArray("anyOf");
-        w.WriteStartObject();
-        w.WriteString("type", "string");
-        WriteEnumValues(w, values);
-        w.WriteEndObject();
-        WriteNullType(w);
-        w.WriteEndArray();
-        w.WriteEndObject();
-    }
-
-    private static void WriteNullType(Utf8JsonWriter w)
-    {
-        w.WriteStartObject();
-        w.WriteString("type", "null");
         w.WriteEndObject();
     }
 
@@ -167,7 +144,7 @@ public static class SearchIntentPromptBuilder
         w.WriteStartObject(SearchIntentFields.Title);
         w.WriteString("type", "string");
         w.WriteEndObject();
-        WriteNullable(w, SearchIntentFields.Year, "integer");
+        WriteScalar(w, SearchIntentFields.Year, "integer");
         w.WriteEndObject();
         JsonSchemaWriter.WriteRequired(w, [SearchIntentFields.Title, SearchIntentFields.Year]);
         w.WriteBoolean("additionalProperties", false);

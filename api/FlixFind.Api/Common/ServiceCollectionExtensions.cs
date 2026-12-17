@@ -1,6 +1,7 @@
 using FlixFind.Api.Account;
 using FlixFind.Api.Catalog;
 using FlixFind.Api.FilterOptions;
+using FlixFind.Api.Reactions;
 using FlixFind.Api.Tags;
 
 namespace FlixFind.Api.Common;
@@ -13,6 +14,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<AccountService>();
         services.AddScoped<CatalogService>();
         services.AddScoped<FilterOptionsService>();
+        services.AddScoped<ReactionService>();
         services.AddScoped<TagService>();
         return services;
     }

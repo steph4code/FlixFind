@@ -76,14 +76,18 @@ public sealed class SearchIntentPromptBuilderTests
     }
 
     [Fact]
-    public void Lookups_are_enums_and_scalars_are_nullable()
+    public void Lookups_are_enums_and_no_field_is_a_union_with_null()
     {
         var root = JsonDocument.Parse(SearchIntentPromptBuilder.Build(TestSearchVocabulary.Create()).SchemaJson).RootElement;
         var props = root.GetProperty("properties");
 
-        Assert.Equal(
-            TestSearchVocabulary.Countries,
-            props.GetProperty("origin_countries").GetProperty("items").GetProperty("enum").EnumerateArray().Select(e => e.GetString()));
+        // Countries and languages are plain strings (their enums made the grammar too large); the mapper normalizes them.
+        foreach (var name in new[] { "origin_countries", "exclude_origin_countries", "original_languages" })
+        {
+            var items = props.GetProperty(name).GetProperty("items");
+            Assert.Equal("string", items.GetProperty("type").GetString());
+            Assert.False(items.TryGetProperty("enum", out _), $"{name} should not list its values in the schema.");
+        }
         Assert.Equal(
             TestSearchVocabulary.Services,
             props.GetProperty("streaming_services").GetProperty("items").GetProperty("enum").EnumerateArray().Select(e => e.GetString()));
@@ -91,12 +95,14 @@ public sealed class SearchIntentPromptBuilderTests
             TestSearchVocabulary.Genres,
             root.GetProperty("$defs").GetProperty("genre").GetProperty("enum").EnumerateArray().Select(e => e.GetString()));
 
-        foreach (var name in new[] { "kind", "year_min", "series_finished", "min_imdb_rating", "sort", "search_text" })
-        {
-            var types = props.GetProperty(name).GetProperty("anyOf").EnumerateArray()
-                .Select(e => e.GetProperty("type").GetString()).ToArray();
-            Assert.Contains("null", types);
-        }
+        // Unions with null made the compiled grammar too large for the API, so "not mentioned" is a value instead.
+        Assert.DoesNotContain("anyOf", SearchIntentPromptBuilder.Build(TestSearchVocabulary.Create()).SchemaJson);
+        Assert.DoesNotContain("\"null\"", SearchIntentPromptBuilder.Build(TestSearchVocabulary.Create()).SchemaJson);
+        Assert.Equal(["any", "movie", "tv"], props.GetProperty("kind").GetProperty("enum").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal(["any", "finished", "ongoing"], props.GetProperty("series_finished").GetProperty("enum").EnumerateArray().Select(e => e.GetString()));
+        Assert.Equal("any", props.GetProperty("sort").GetProperty("enum")[0].GetString());
+        foreach (var (name, type) in new[] { ("year_min", "integer"), ("max_seasons", "integer"), ("min_imdb_rating", "number"), ("search_text", "string") })
+            Assert.Equal(type, props.GetProperty(name).GetProperty("type").GetString());
     }
 
     private static void AssertAllObjectsClosed(JsonElement element)

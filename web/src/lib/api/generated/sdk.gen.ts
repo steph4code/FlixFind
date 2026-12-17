@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetAccountData, GetAccountErrors, GetAccountResponses, GetCountriesData, GetCountriesResponses, GetFilterOptionsData, GetFilterOptionsResponses, GetMyFiltersData, GetMyFiltersErrors, GetMyFiltersResponses, GetMyServicesData, GetMyServicesErrors, GetMyServicesResponses, GetStreamingServicesData, GetStreamingServicesErrors, GetStreamingServicesResponses, GetTagsData, GetTagsErrors, GetTagsResponses, SaveMyFiltersData, SaveMyFiltersErrors, SaveMyFiltersResponses, SaveMyServicesData, SaveMyServicesErrors, SaveMyServicesResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses, SearchTitlesData, SearchTitlesErrors, SearchTitlesResponses } from './types.gen';
+import type { ClearMyReactionData, ClearMyReactionErrors, ClearMyReactionResponses, GetAccountData, GetAccountErrors, GetAccountResponses, GetCountriesData, GetCountriesResponses, GetFilterOptionsData, GetFilterOptionsResponses, GetMyFiltersData, GetMyFiltersErrors, GetMyFiltersResponses, GetMyReactionsData, GetMyReactionsErrors, GetMyReactionsResponses, GetMyServicesData, GetMyServicesErrors, GetMyServicesResponses, GetStreamingServicesData, GetStreamingServicesErrors, GetStreamingServicesResponses, GetTagsData, GetTagsErrors, GetTagsResponses, SaveMyFiltersData, SaveMyFiltersErrors, SaveMyFiltersResponses, SaveMyReactionData, SaveMyReactionErrors, SaveMyReactionResponses, SaveMyServicesData, SaveMyServicesErrors, SaveMyServicesResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses, SearchTitlesData, SearchTitlesErrors, SearchTitlesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -131,6 +131,43 @@ export const getMyFilters = <ThrowOnError extends boolean = false>(options?: Opt
 export const saveMyFilters = <ThrowOnError extends boolean = false>(options: Options<SaveMyFiltersData, ThrowOnError>): RequestResult<SaveMyFiltersResponses, SaveMyFiltersErrors, ThrowOnError> => (options.client ?? client).put<SaveMyFiltersResponses, SaveMyFiltersErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/account/filters',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
+
+/**
+ * Get my reactions
+ *
+ * Returns what the signed-in person thinks of each title they have reacted to, newest first: liked, okay, disliked, didNotFinish or didNotWatch.
+ */
+export const getMyReactions = <ThrowOnError extends boolean = false>(options?: Options<GetMyReactionsData, ThrowOnError>): RequestResult<GetMyReactionsResponses, GetMyReactionsErrors, ThrowOnError> => (options?.client ?? client).get<GetMyReactionsResponses, GetMyReactionsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/account/reactions',
+    ...options
+});
+
+/**
+ * Clear my reaction to a title
+ *
+ * Removes the person's reaction to a title. Succeeds even when they had none.
+ */
+export const clearMyReaction = <ThrowOnError extends boolean = false>(options: Options<ClearMyReactionData, ThrowOnError>): RequestResult<ClearMyReactionResponses, ClearMyReactionErrors, ThrowOnError> => (options.client ?? client).delete<ClearMyReactionResponses, ClearMyReactionErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/account/reactions/{titleId}',
+    ...options
+});
+
+/**
+ * Save my reaction to a title
+ *
+ * Sets what the person thinks of a title, replacing any reaction they had to it, so repeating a request changes nothing. Searches leave out titles they liked, found okay, disliked or did not want to watch, and steer toward what they liked.
+ */
+export const saveMyReaction = <ThrowOnError extends boolean = false>(options: Options<SaveMyReactionData, ThrowOnError>): RequestResult<SaveMyReactionResponses, SaveMyReactionErrors, ThrowOnError> => (options.client ?? client).put<SaveMyReactionResponses, SaveMyReactionErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/account/reactions/{titleId}',
     ...options,
     headers: {
         'Content-Type': 'application/json',

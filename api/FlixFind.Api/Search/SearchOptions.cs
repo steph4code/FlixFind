@@ -33,13 +33,43 @@ public sealed class SearchOptions
     [Range(1, 24 * 60)]
     public int IntentCacheMinutes { get; set; } = 60;
 
-    /// <summary>How much the embedded search text counts toward the query vector, next to the reference titles.</summary>
+    /// <summary>How much the distance to the embedded search text counts, next to the distance to the reference titles.</summary>
     [Range(0, 1)]
     public double TextWeight { get; set; } = 0.5;
 
-    /// <summary>How much the mean of the reference titles counts toward the query vector.</summary>
+    /// <summary>How much the distance to the nearest reference title counts. A title only has to be close to one of them.</summary>
     [Range(0, 1)]
     public double ReferenceWeight { get; set; } = 0.5;
+
+    /// <summary>Subtracted from cosine distance at an IMDb rating of 10, scaled down in proportion for lower ratings. Unrated titles get none.</summary>
+    [Range(0, 1)]
+    public double RatingBoost { get; set; } = 0.02;
+
+    /// <summary>
+    /// How much a person's taste (what they liked, disliked or did not finish) moves the ranking. Taste closeness is
+    /// a similarity difference, so this multiplies it before it is subtracted from cosine distance.
+    /// </summary>
+    [Range(0, 1)]
+    public double TasteWeight { get; set; } = 0.15;
+
+    /// <summary>How much a title's closeness to the nearest disliked title cancels out of its taste score.</summary>
+    [Range(0, 1)]
+    public double DislikePenalty { get; set; } = 0.5;
+
+    /// <summary>How much a title's closeness to the nearest did-not-finish title cancels out of its taste score.</summary>
+    [Range(0, 1)]
+    public double DidNotFinishPenalty { get; set; } = 0.25;
+
+    /// <summary>The newest this many liked, disliked and did-not-finish titles shape taste, each. Older ones are ignored.</summary>
+    [Range(1, 500)]
+    public int MaxTasteTitles { get; set; } = 50;
+
+    /// <summary>
+    /// With taste in play, this many of the best titles by relevance are re-ranked by taste, so a search shows at most
+    /// this many results across all its pages.
+    /// </summary>
+    [Range(20, 1000)]
+    public int TastePoolSize { get; set; } = 200;
 
     /// <summary>Subtracted from cosine distance per matching include tag; a central tag counts double.</summary>
     [Range(0, 1)]
