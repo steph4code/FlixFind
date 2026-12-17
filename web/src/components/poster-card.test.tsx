@@ -25,4 +25,14 @@ describe('PosterCard', () => {
   it('keeps the page language in sync with i18n', () => {
     expect(document.documentElement.lang).toBe('en')
   })
+
+  it('shows a tag in the corner', () => {
+    render(<PosterCard title="Dark" tag="Germany" />)
+    expect(screen.getByText('Germany')).toBeInTheDocument()
+  })
+
+  it('fades when dimmed', () => {
+    const { container } = render(<PosterCard title="Dark" dimmed />)
+    expect(container.firstChild).toHaveClass('opacity-50')
+  })
 })

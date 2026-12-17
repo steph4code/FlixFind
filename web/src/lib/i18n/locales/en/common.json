@@ -153,6 +153,15 @@
       "errors": {
         "ageRequired": "Choose the youngest viewer's age."
       }
+    },
+    "taste": {
+      "title": "Tell us your taste",
+      "intro": "Optional, but it makes your first 10 picks a lot sharper.",
+      "back": "Back",
+      "ratedNone": "Nothing rated yet",
+      "rated": "{{count}} rated so far",
+      "showPicks": "Show my picks",
+      "skip": "Skip"
     }
   },
   "signUp": {
@@ -237,13 +246,42 @@
   },
   "reactions": {
     "groupLabel": "What did you think of {{title}}?",
+    "prompt": "How was what you saw?",
     "liked": "Liked it",
     "okay": "It was okay",
-    "disliked": "Didn't like it",
+    "disliked": "Not for me",
     "didNotFinish": "Didn't finish it",
-    "didNotWatch": "Not interested",
-    "clear": "Clear my answer",
+    "notSeen": "Haven't seen it",
     "saveError": "We couldn't save that. Try again.",
     "loadError": "We couldn't load your answers."
+  },
+  "taste": {
+    "kind": {
+      "tv": "Series",
+      "movie": "Film"
+    },
+    "favorites": {
+      "title": "Add your favorites",
+      "intro": "Up to 3 shows or films you loved. This is the best clue you can give us.",
+      "listLabel": "Your favorites",
+      "searchLabelFirst": "Search for a favorite",
+      "searchLabel": "Search for one more",
+      "placeholder": "Type a name",
+      "add": "Add",
+      "remove": "Remove {{title}}",
+      "searching": "Searching…",
+      "results_one": "{{count}} match for “{{query}}”",
+      "results_other": "{{count}} matches for “{{query}}”",
+      "empty": "We couldn't find “{{query}}”. Try another spelling.",
+      "full": "That's your three. Remove one to add another.",
+      "lookupError": "We couldn't search just now. Try again in a moment.",
+      "loadError": "We couldn't load your favorites."
+    },
+    "grid": {
+      "title": "Seen any of these?",
+      "intro": "Started something and gave up? That tells us something too.",
+      "loading": "Loading…",
+      "loadError": "We couldn't load the titles."
+    }
   }
 }

@@ -180,22 +180,28 @@ public sealed class SearchService(
     {
         var take = options.Value.MaxTasteTitles;
 
-        async Task<float[][]> LoadAsync(Reaction reaction)
+        async Task<float[][]> LoadAsync(Expression<Func<UserTitleReaction, bool>> which, int? limit)
         {
-            var rows = await db.UserTitleReactions.AsNoTracking()
-                .Where(r => r.UserId == userId && r.Reaction == reaction)
+            var query = db.UserTitleReactions.AsNoTracking()
+                .Where(r => r.UserId == userId)
+                .Where(which)
                 .Join(db.Titles.Where(t => t.Embedding != null), r => r.TitleId, t => t.TitleId,
                     (r, t) => new { r.UpdatedAt, t.Embedding })
-                .OrderByDescending(x => x.UpdatedAt)
-                .Take(take)
-                .Select(x => x.Embedding!)
-                .ToListAsync(ct);
+                .OrderByDescending(x => x.UpdatedAt);
+            var rows = await (limit is { } n ? query.Take(n) : query).Select(x => x.Embedding!).ToListAsync(ct);
             return [.. rows.Select(ToFloats)];
         }
 
-        var liked = await LoadAsync(Reaction.Liked);
-        if (liked.Length == 0) return null;
-        return new TasteProfile(liked, await LoadAsync(Reaction.Disliked), await LoadAsync(Reaction.DidNotFinish));
+        // Favorites always count, however many other titles there are; the cap only trims the rest.
+        var favorites = await LoadAsync(r => r.IsFavorite, null);
+        var liked = await LoadAsync(r => r.Rating == Rating.Liked && !r.IsFavorite, take);
+        if (favorites.Length + liked.Length == 0) return null;
+        return new TasteProfile(
+            [.. favorites, .. liked],
+            await LoadAsync(r => r.Rating == Rating.Disliked, take),
+            // A rating says more than "did not finish", so only titles with no rating count here.
+            await LoadAsync(r => r.DidNotFinish && r.Rating == null, take),
+            favorites);
     }
 
     /// <summary>Active, classified titles that satisfy every hard filter. Boosts are not filters, so they are not here.</summary>
@@ -208,13 +214,13 @@ public sealed class SearchService(
         var referenceIds = references.Select(r => r.TitleId).ToArray();
         if (referenceIds.Length > 0) q = q.Where(t => !referenceIds.Contains(t.TitleId));
 
-        // Titles the person has already placed (liked, okay, disliked, not wanting to watch) are not recommendations.
-        // Did-not-finish titles stay: they may be worth another go, and they steer the ranking away from similar ones.
+        // Titles the person has rated (liked, okay, disliked) are not recommendations.
+        // Did-not-finish titles with no rating stay: they may be worth another go, and they steer the ranking away from similar ones.
         if (defaults is { } person)
         {
             var userId = person.UserId;
             q = q.Where(t => !db.UserTitleReactions.Any(r =>
-                r.UserId == userId && r.TitleId == t.TitleId && r.Reaction != Reaction.DidNotFinish));
+                r.UserId == userId && r.TitleId == t.TitleId && r.Rating != null));
         }
 
         if (intent.Kind is { } kind) q = q.Where(t => t.Kind == kind);
@@ -406,7 +412,7 @@ public sealed class SearchService(
             {
                 p.Card,
                 p.ImdbVotes,
-                Score = p.Score - opts.TasteWeight * TasteScorer.Closeness(ToFloats(p.Embedding!), taste, opts.DislikePenalty, opts.DidNotFinishPenalty),
+                Score = p.Score - opts.TasteWeight * TasteScorer.Closeness(ToFloats(p.Embedding!), taste, opts.DislikePenalty, opts.DidNotFinishPenalty, opts.FavoriteBonus),
             })
             .OrderBy(p => p.Score)
             .ThenByDescending(p => p.ImdbVotes ?? 0)

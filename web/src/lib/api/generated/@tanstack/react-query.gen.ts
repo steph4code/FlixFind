@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { clearMyReaction, getAccount, getCountries, getFilterOptions, getMyFilters, getMyReactions, getMyServices, getStreamingServices, getTags, type Options, saveMyFilters, saveMyReaction, saveMyServices, savePreferences, searchTitles } from '../sdk.gen';
-import type { ClearMyReactionData, ClearMyReactionResponse, GetAccountData, GetAccountResponse, GetCountriesData, GetCountriesResponse, GetFilterOptionsData, GetFilterOptionsResponse, GetMyFiltersData, GetMyFiltersResponse, GetMyReactionsData, GetMyReactionsResponse, GetMyServicesData, GetMyServicesResponse, GetStreamingServicesData, GetStreamingServicesError, GetStreamingServicesResponse, GetTagsData, GetTagsError, GetTagsResponse, SaveMyFiltersData, SaveMyFiltersError, SaveMyFiltersResponse, SaveMyReactionData, SaveMyReactionError, SaveMyReactionResponse, SaveMyServicesData, SaveMyServicesError, SaveMyServicesResponse, SavePreferencesData, SavePreferencesError, SavePreferencesResponse, SearchTitlesData, SearchTitlesError, SearchTitlesResponse } from '../types.gen';
+import { clearMyReaction, getAccount, getCountries, getFilterOptions, getMyFavorites, getMyFilters, getMyReactions, getMyServices, getStreamingServices, getTags, getTasteSuggestions, lookupTitles, type Options, saveMyFilters, saveMyReaction, saveMyServices, savePreferences, searchTitles } from '../sdk.gen';
+import type { ClearMyReactionData, ClearMyReactionResponse, GetAccountData, GetAccountResponse, GetCountriesData, GetCountriesResponse, GetFilterOptionsData, GetFilterOptionsResponse, GetMyFavoritesData, GetMyFavoritesResponse, GetMyFiltersData, GetMyFiltersResponse, GetMyReactionsData, GetMyReactionsResponse, GetMyServicesData, GetMyServicesResponse, GetStreamingServicesData, GetStreamingServicesError, GetStreamingServicesResponse, GetTagsData, GetTagsError, GetTagsResponse, GetTasteSuggestionsData, GetTasteSuggestionsResponse, LookupTitlesData, LookupTitlesError, LookupTitlesResponse, SaveMyFiltersData, SaveMyFiltersError, SaveMyFiltersResponse, SaveMyReactionData, SaveMyReactionError, SaveMyReactionResponse, SaveMyServicesData, SaveMyServicesError, SaveMyServicesResponse, SavePreferencesData, SavePreferencesError, SavePreferencesResponse, SearchTitlesData, SearchTitlesError, SearchTitlesResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -117,6 +117,26 @@ export const getFilterOptionsOptions = (options?: Options<GetFilterOptionsData>)
         return data;
     },
     queryKey: getFilterOptionsQueryKey(options)
+});
+
+export const getMyFavoritesQueryKey = (options?: Options<GetMyFavoritesData>) => createQueryKey('getMyFavorites', options);
+
+/**
+ * Get my favorites
+ *
+ * Returns the titles the signed-in person marked as favorites, newest first, ready to show.
+ */
+export const getMyFavoritesOptions = (options?: Options<GetMyFavoritesData>) => queryOptions<GetMyFavoritesResponse, DefaultError, GetMyFavoritesResponse, ReturnType<typeof getMyFavoritesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getMyFavorites({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getMyFavoritesQueryKey(options)
 });
 
 /**
@@ -260,7 +280,7 @@ export const getMyReactionsQueryKey = (options?: Options<GetMyReactionsData>) =>
 /**
  * Get my reactions
  *
- * Returns what the signed-in person thinks of each title they have reacted to, newest first: liked, okay, disliked, didNotFinish or didNotWatch.
+ * Returns what the signed-in person thinks of each title they have reacted to, newest first: a rating (liked, okay or disliked), whether they did not finish it, and whether it is a favorite.
  */
 export const getMyReactionsOptions = (options?: Options<GetMyReactionsData>) => queryOptions<GetMyReactionsResponse, DefaultError, GetMyReactionsResponse, ReturnType<typeof getMyReactionsQueryKey>>({
     queryFn: async ({ queryKey, signal }) => {
@@ -297,7 +317,7 @@ export const clearMyReactionMutation = (options?: Partial<Options<ClearMyReactio
 /**
  * Save my reaction to a title
  *
- * Sets what the person thinks of a title, replacing any reaction they had to it, so repeating a request changes nothing. Searches leave out titles they liked, found okay, disliked or did not want to watch, and steer toward what they liked.
+ * Sets what the person thinks of a title, replacing any reaction they had to it, so repeating a request changes nothing. Send a rating, did-not-finish, or both; a favorite must be liked, and only a few titles can be favorites. Searches leave out rated titles, and steer toward what they liked, loved most of all.
  */
 export const saveMyReactionMutation = (options?: Partial<Options<SaveMyReactionData>>): UseMutationOptions<SaveMyReactionResponse, SaveMyReactionError, Options<SaveMyReactionData>> => {
     const mutationOptions: UseMutationOptions<SaveMyReactionResponse, SaveMyReactionError, Options<SaveMyReactionData>> = {
@@ -312,3 +332,43 @@ export const saveMyReactionMutation = (options?: Partial<Options<SaveMyReactionD
     };
     return mutationOptions;
 };
+
+export const lookupTitlesQueryKey = (options?: Options<LookupTitlesData>) => createQueryKey('lookupTitles', options);
+
+/**
+ * Find titles by name
+ *
+ * Returns up to 10 active shows and films whose name contains the text, names that start with it first, then the most voted. For a type-ahead; it does not read the text as a search request. The text needs at least 2 characters.
+ */
+export const lookupTitlesOptions = (options?: Options<LookupTitlesData>) => queryOptions<LookupTitlesResponse, LookupTitlesError, LookupTitlesResponse, ReturnType<typeof lookupTitlesQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await lookupTitles({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: lookupTitlesQueryKey(options)
+});
+
+export const getTasteSuggestionsQueryKey = (options?: Options<GetTasteSuggestionsData>) => createQueryKey('getTasteSuggestions', options);
+
+/**
+ * Get well-known titles to rate
+ *
+ * Returns a short, international set of well-known shows and films for a person to say what they thought of. The same set for everyone for about an hour.
+ */
+export const getTasteSuggestionsOptions = (options?: Options<GetTasteSuggestionsData>) => queryOptions<GetTasteSuggestionsResponse, DefaultError, GetTasteSuggestionsResponse, ReturnType<typeof getTasteSuggestionsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getTasteSuggestions({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getTasteSuggestionsQueryKey(options)
+});

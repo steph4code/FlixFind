@@ -695,10 +695,10 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
 
     // ----- What a signed-in person thinks of titles -----
 
-    private async Task ReactAsync(long titleId, Reaction reaction, DateTimeOffset? at = null) =>
+    private async Task ReactAsync(long titleId, Rating? rating, DateTimeOffset? at = null, bool didNotFinish = false, bool favorite = false) =>
         await db.ExecAsync($"""
-            INSERT INTO account.user_title_reaction (user_id, title_id, reaction, updated_at)
-            SELECT user_id, {titleId}, '{reaction.ToDb()}', '{(at ?? DateTimeOffset.UtcNow):O}'
+            INSERT INTO account.user_title_reaction (user_id, title_id, rating, did_not_finish, is_favorite, updated_at)
+            SELECT user_id, {titleId}, {(rating is { } r ? $"'{r.ToDb()}'" : "NULL")}, {didNotFinish}, {favorite}, '{(at ?? DateTimeOffset.UtcNow):O}'
             FROM account."user" WHERE cognito_sub = '{Sub}'
             """);
 
@@ -713,17 +713,17 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
     }
 
     [Theory]
-    [InlineData(Reaction.Liked, false)]
-    [InlineData(Reaction.Okay, false)]
-    [InlineData(Reaction.Disliked, false)]
-    [InlineData(Reaction.DidNotWatch, false)]
-    [InlineData(Reaction.DidNotFinish, true)]
-    public async Task Titles_the_person_has_placed_are_left_out_except_those_they_did_not_finish(Reaction reaction, bool shown)
+    [InlineData(Rating.Liked, false, false)]
+    [InlineData(Rating.Okay, false, false)]
+    [InlineData(Rating.Disliked, false, false)]
+    [InlineData(Rating.Okay, true, false)]   // a rating wins over "did not finish"
+    [InlineData(null, true, true)]
+    public async Task Titles_the_person_has_rated_are_left_out_but_not_those_they_only_did_not_finish(Rating? rating, bool didNotFinish, bool shown)
     {
         await AddUserAsync();
         var reacted = await AddAsync(new Seed { Name = "Reacted to", Votes = 9000 });
         await AddAsync(new Seed { Name = "Untouched", Votes = 10 });
-        await ReactAsync(reacted, reaction);
+        await ReactAsync(reacted, rating, didNotFinish: didNotFinish);
         Intent();
 
         Assert.Equal(shown ? ["Reacted to", "Untouched"] : ["Untouched"], await TitlesAsync(Sub));
@@ -735,7 +735,7 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
     {
         await AddUserAsync();
         var reacted = await AddAsync(new Seed { Name = "Reacted to" });
-        await ReactAsync(reacted, Reaction.Liked);
+        await ReactAsync(reacted, Rating.Liked);
         Intent();
 
         Assert.Equal(["Reacted to"], await TitlesAsync("someone-else"));
@@ -766,24 +766,24 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
         Assert.Equal(["Not like it", "Like it"], (await TitlesAsync()).Where(t => t != "Liked"));
         Assert.Equal(["Not like it", "Like it"], (await TitlesAsync(Sub)).Where(t => t != "Liked"));
 
-        await ReactAsync(liked, Reaction.Liked);
+        await ReactAsync(liked, Rating.Liked);
 
         Assert.Equal(["Like it", "Not like it"], await TitlesAsync(Sub));
     }
 
     [Theory]
-    [InlineData(Reaction.Disliked)]
-    [InlineData(Reaction.DidNotFinish)]
-    public async Task Titles_close_to_what_the_person_disliked_or_did_not_finish_move_down(Reaction reaction)
+    [InlineData(Rating.Disliked, false)]
+    [InlineData(null, true)]
+    public async Task Titles_close_to_what_the_person_disliked_or_did_not_finish_move_down(Rating? rating, bool didNotFinish)
     {
         await AddUserAsync();
         var (liked, _, _) = await SeedTasteCatalogAsync();
         var other = await AddAsync(new Seed { Name = "Other", Embedding = Vec3(0, 1, 0), Votes = 1 });
-        await ReactAsync(liked, Reaction.Liked);
+        await ReactAsync(liked, Rating.Liked);
 
         Assert.Equal(["P", "Q"], (await TitlesAsync(Sub)).Where(t => t is "P" or "Q"));   // only the vote tie-break
 
-        await ReactAsync(other, reaction);   // P is close to Other, Q is not
+        await ReactAsync(other, rating, didNotFinish: didNotFinish);   // P is close to Other, Q is not
 
         Assert.Equal(["Q", "P"], (await TitlesAsync(Sub)).Where(t => t is "P" or "Q"));
     }
@@ -794,7 +794,7 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
         await AddUserAsync();
         var (_, _, _) = await SeedTasteCatalogAsync();
         var other = await AddAsync(new Seed { Name = "Other", Embedding = Vec3(0, 1, 0), Votes = 1 });
-        await ReactAsync(other, Reaction.Disliked);
+        await ReactAsync(other, Rating.Disliked);
 
         Assert.Equal(["P", "Q"], (await TitlesAsync(Sub)).Where(t => t is "P" or "Q"));
     }
@@ -807,7 +807,7 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
         await AddAsync(new Seed { Name = "First", Embedding = Vec(0.9f, 0.1f) });
         await AddAsync(new Seed { Name = "Second", Embedding = Vec(0.7f, 0.3f) });
         await AddAsync(new Seed { Name = "Third", Embedding = Vec(0.2f, 0.8f) });
-        await ReactAsync(liked, Reaction.Liked);
+        await ReactAsync(liked, Rating.Liked);
         _embeddings.Vectors["mood"] = Vec(1, 0.1f);
         Intent(("search_text", "mood"));
         _options.TastePoolSize = 2;
@@ -823,7 +823,7 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
         await AddAsync(new Seed { Name = "One", Embedding = Vec(0.9f, 0.1f) });
         await AddAsync(new Seed { Name = "Two", Embedding = Vec(0.8f, 0.2f) });
         await AddAsync(new Seed { Name = "Three", Embedding = Vec(0.7f, 0.3f) });
-        await ReactAsync(liked, Reaction.Liked);
+        await ReactAsync(liked, Rating.Liked);
         _embeddings.Vectors["mood"] = Vec(1, 0);
         Intent(("search_text", "mood"));
         _options.PageSize = 2;
@@ -844,7 +844,7 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
         var liked = await AddAsync(new Seed { Name = "Liked", Embedding = Vec(1, 0) });
         await AddAsync(new Seed { Name = "High", Embedding = Vec(0, 1), Rating = 9m });
         await AddAsync(new Seed { Name = "Low", Embedding = Vec(1, 0), Rating = 5m });
-        await ReactAsync(liked, Reaction.Liked);
+        await ReactAsync(liked, Rating.Liked);
         Intent(("sort", "rating"));
 
         Assert.Equal(["High", "Low"], await TitlesAsync(Sub));

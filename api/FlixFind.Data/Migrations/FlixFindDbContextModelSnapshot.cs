@@ -1436,10 +1436,21 @@ namespace FlixFind.Data.Migrations
                         .HasColumnName("created_at")
                         .HasDefaultValueSql("now()");
 
-                    b.Property<string>("Reaction")
-                        .IsRequired()
+                    b.Property<bool>("DidNotFinish")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("did_not_finish");
+
+                    b.Property<bool>("IsFavorite")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_favorite");
+
+                    b.Property<string>("Rating")
                         .HasColumnType("text")
-                        .HasColumnName("reaction");
+                        .HasColumnName("rating");
 
                     b.Property<DateTimeOffset>("UpdatedAt")
                         .ValueGeneratedOnAdd()
@@ -1453,9 +1464,17 @@ namespace FlixFind.Data.Migrations
                     b.HasIndex("TitleId")
                         .HasDatabaseName("ix_user_title_reaction_title");
 
+                    b.HasIndex("UserId")
+                        .HasDatabaseName("ix_user_title_reaction_favorite")
+                        .HasFilter("is_favorite");
+
                     b.ToTable("user_title_reaction", "account", t =>
                         {
-                            t.HasCheckConstraint("ck_user_title_reaction_reaction", "reaction IN ('liked','okay','disliked','did_not_finish','did_not_watch')");
+                            t.HasCheckConstraint("ck_user_title_reaction_favorite_liked", "NOT is_favorite OR rating = 'liked'");
+
+                            t.HasCheckConstraint("ck_user_title_reaction_rating", "rating IN ('liked','okay','disliked')");
+
+                            t.HasCheckConstraint("ck_user_title_reaction_says_something", "rating IS NOT NULL OR did_not_finish");
                         });
                 });
 

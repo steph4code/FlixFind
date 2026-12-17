@@ -2,8 +2,12 @@ namespace FlixFind.Api.Search;
 
 /// <summary>The embeddings of the titles a person reacted to, newest first within each group. Only the groups that shape search.</summary>
 public sealed record TasteProfile(
-    IReadOnlyList<float[]> Liked, IReadOnlyList<float[]> Disliked, IReadOnlyList<float[]> DidNotFinish)
+    IReadOnlyList<float[]> Liked, IReadOnlyList<float[]> Disliked, IReadOnlyList<float[]> DidNotFinish,
+    IReadOnlyList<float[]>? Favorites = null)
 {
+    /// <summary>The titles they love most. These are also in <see cref="Liked"/>; here they earn a bonus on top.</summary>
+    public IReadOnlyList<float[]> FavoriteTitles => Favorites ?? [];
+
     /// <summary>Taste only counts once the person has liked something; with no likes there is nothing to steer toward.</summary>
     public bool IsActive => Liked.Count > 0;
 }
@@ -12,14 +16,15 @@ public sealed record TasteProfile(
 public static class TasteScorer
 {
     /// <summary>
-    /// The similarity to the nearest liked title, less a share of the similarity to the nearest disliked title and the
+    /// The similarity to the nearest liked title, plus a share of the similarity to the nearest favorite, less a share of the similarity to the nearest disliked title and the
     /// nearest did-not-finish title. Higher means more to their taste. Zero when the person has liked nothing.
     /// </summary>
-    public static double Closeness(float[] title, TasteProfile profile, double dislikePenalty, double didNotFinishPenalty)
+    public static double Closeness(float[] title, TasteProfile profile, double dislikePenalty, double didNotFinishPenalty, double favoriteBonus = 0)
     {
         if (!profile.IsActive) return 0;
 
         return NearestSimilarity(title, profile.Liked)
+            + favoriteBonus * NearestSimilarity(title, profile.FavoriteTitles)
             - dislikePenalty * NearestSimilarity(title, profile.Disliked)
             - didNotFinishPenalty * NearestSimilarity(title, profile.DidNotFinish);
     }

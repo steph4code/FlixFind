@@ -60,6 +60,10 @@ public sealed class SearchOptions
     [Range(0, 1)]
     public double DidNotFinishPenalty { get; set; } = 0.25;
 
+    /// <summary>How much extra a title's closeness to the nearest favorite counts, on top of it being close to a liked title.</summary>
+    [Range(0, 1)]
+    public double FavoriteBonus { get; set; } = 0.5;
+
     /// <summary>The newest this many liked, disliked and did-not-finish titles shape taste, each. Older ones are ignored.</summary>
     [Range(1, 500)]
     public int MaxTasteTitles { get; set; } = 50;

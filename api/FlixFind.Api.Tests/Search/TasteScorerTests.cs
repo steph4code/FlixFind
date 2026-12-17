@@ -58,4 +58,14 @@ public sealed class TasteScorerTests
     {
         Assert.Equal(0.0, TasteScorer.NearestSimilarity(East, []));
     }
+
+    [Fact]
+    public void A_favorite_adds_a_bonus_on_top_of_being_liked()
+    {
+        var profile = new TasteProfile([East, North], [], [], [East]);
+
+        Assert.Equal(1.0, TasteScorer.Closeness(East, profile, 0.5, 0.25), 6);
+        Assert.Equal(1.5, TasteScorer.Closeness(East, profile, 0.5, 0.25, favoriteBonus: 0.5), 6);
+        Assert.Equal(1.0, TasteScorer.Closeness(North, profile, 0.5, 0.25, favoriteBonus: 0.5), 6);   // liked, not a favorite
+    }
 }

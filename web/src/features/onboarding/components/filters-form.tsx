@@ -69,7 +69,7 @@ export function FiltersForm({ choices, defaults }: FiltersFormProps) {
   const saveFilters = (answers: FiltersValues) =>
     save.mutate(
       { body: filtersToRequest(answers) },
-      { onSuccess: () => void navigate({ to: '/' }) },
+      { onSuccess: () => void navigate({ to: '/onboarding/taste' }) },
     )
   const onSubmit = form.handleSubmit((submitted) => {
     const cleaned = cleanFilters(submitted)
@@ -78,7 +78,7 @@ export function FiltersForm({ choices, defaults }: FiltersFormProps) {
   })
   const onSkip = () => {
     clearFilters()
-    void navigate({ to: '/' })
+    void navigate({ to: '/onboarding/taste' })
   }
 
   return (

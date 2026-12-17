@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ClearMyReactionData, ClearMyReactionErrors, ClearMyReactionResponses, GetAccountData, GetAccountErrors, GetAccountResponses, GetCountriesData, GetCountriesResponses, GetFilterOptionsData, GetFilterOptionsResponses, GetMyFiltersData, GetMyFiltersErrors, GetMyFiltersResponses, GetMyReactionsData, GetMyReactionsErrors, GetMyReactionsResponses, GetMyServicesData, GetMyServicesErrors, GetMyServicesResponses, GetStreamingServicesData, GetStreamingServicesErrors, GetStreamingServicesResponses, GetTagsData, GetTagsErrors, GetTagsResponses, SaveMyFiltersData, SaveMyFiltersErrors, SaveMyFiltersResponses, SaveMyReactionData, SaveMyReactionErrors, SaveMyReactionResponses, SaveMyServicesData, SaveMyServicesErrors, SaveMyServicesResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses, SearchTitlesData, SearchTitlesErrors, SearchTitlesResponses } from './types.gen';
+import type { ClearMyReactionData, ClearMyReactionErrors, ClearMyReactionResponses, GetAccountData, GetAccountErrors, GetAccountResponses, GetCountriesData, GetCountriesResponses, GetFilterOptionsData, GetFilterOptionsResponses, GetMyFavoritesData, GetMyFavoritesErrors, GetMyFavoritesResponses, GetMyFiltersData, GetMyFiltersErrors, GetMyFiltersResponses, GetMyReactionsData, GetMyReactionsErrors, GetMyReactionsResponses, GetMyServicesData, GetMyServicesErrors, GetMyServicesResponses, GetStreamingServicesData, GetStreamingServicesErrors, GetStreamingServicesResponses, GetTagsData, GetTagsErrors, GetTagsResponses, GetTasteSuggestionsData, GetTasteSuggestionsErrors, GetTasteSuggestionsResponses, LookupTitlesData, LookupTitlesErrors, LookupTitlesResponses, SaveMyFiltersData, SaveMyFiltersErrors, SaveMyFiltersResponses, SaveMyReactionData, SaveMyReactionErrors, SaveMyReactionResponses, SaveMyServicesData, SaveMyServicesErrors, SaveMyServicesResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses, SearchTitlesData, SearchTitlesErrors, SearchTitlesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -45,6 +45,17 @@ export const getStreamingServices = <ThrowOnError extends boolean = false>(optio
  * Returns the age bands, rating, vote and episode thresholds, and content warnings the filters form offers, so one request fills the whole form.
  */
 export const getFilterOptions = <ThrowOnError extends boolean = false>(options?: Options<GetFilterOptionsData, ThrowOnError>): RequestResult<GetFilterOptionsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetFilterOptionsResponses, unknown, ThrowOnError>({ url: '/api/filter-options', ...options });
+
+/**
+ * Get my favorites
+ *
+ * Returns the titles the signed-in person marked as favorites, newest first, ready to show.
+ */
+export const getMyFavorites = <ThrowOnError extends boolean = false>(options?: Options<GetMyFavoritesData, ThrowOnError>): RequestResult<GetMyFavoritesResponses, GetMyFavoritesErrors, ThrowOnError> => (options?.client ?? client).get<GetMyFavoritesResponses, GetMyFavoritesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/account/favorites',
+    ...options
+});
 
 /**
  * Search for shows and films
@@ -141,7 +152,7 @@ export const saveMyFilters = <ThrowOnError extends boolean = false>(options: Opt
 /**
  * Get my reactions
  *
- * Returns what the signed-in person thinks of each title they have reacted to, newest first: liked, okay, disliked, didNotFinish or didNotWatch.
+ * Returns what the signed-in person thinks of each title they have reacted to, newest first: a rating (liked, okay or disliked), whether they did not finish it, and whether it is a favorite.
  */
 export const getMyReactions = <ThrowOnError extends boolean = false>(options?: Options<GetMyReactionsData, ThrowOnError>): RequestResult<GetMyReactionsResponses, GetMyReactionsErrors, ThrowOnError> => (options?.client ?? client).get<GetMyReactionsResponses, GetMyReactionsErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -163,7 +174,7 @@ export const clearMyReaction = <ThrowOnError extends boolean = false>(options: O
 /**
  * Save my reaction to a title
  *
- * Sets what the person thinks of a title, replacing any reaction they had to it, so repeating a request changes nothing. Searches leave out titles they liked, found okay, disliked or did not want to watch, and steer toward what they liked.
+ * Sets what the person thinks of a title, replacing any reaction they had to it, so repeating a request changes nothing. Send a rating, did-not-finish, or both; a favorite must be liked, and only a few titles can be favorites. Searches leave out rated titles, and steer toward what they liked, loved most of all.
  */
 export const saveMyReaction = <ThrowOnError extends boolean = false>(options: Options<SaveMyReactionData, ThrowOnError>): RequestResult<SaveMyReactionResponses, SaveMyReactionErrors, ThrowOnError> => (options.client ?? client).put<SaveMyReactionResponses, SaveMyReactionErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
@@ -173,4 +184,26 @@ export const saveMyReaction = <ThrowOnError extends boolean = false>(options: Op
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Find titles by name
+ *
+ * Returns up to 10 active shows and films whose name contains the text, names that start with it first, then the most voted. For a type-ahead; it does not read the text as a search request. The text needs at least 2 characters.
+ */
+export const lookupTitles = <ThrowOnError extends boolean = false>(options?: Options<LookupTitlesData, ThrowOnError>): RequestResult<LookupTitlesResponses, LookupTitlesErrors, ThrowOnError> => (options?.client ?? client).get<LookupTitlesResponses, LookupTitlesErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/titles/lookup',
+    ...options
+});
+
+/**
+ * Get well-known titles to rate
+ *
+ * Returns a short, international set of well-known shows and films for a person to say what they thought of. The same set for everyone for about an hour.
+ */
+export const getTasteSuggestions = <ThrowOnError extends boolean = false>(options?: Options<GetTasteSuggestionsData, ThrowOnError>): RequestResult<GetTasteSuggestionsResponses, GetTasteSuggestionsErrors, ThrowOnError> => (options?.client ?? client).get<GetTasteSuggestionsResponses, GetTasteSuggestionsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/titles/taste-suggestions',
+    ...options
 });

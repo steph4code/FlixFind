@@ -70,8 +70,8 @@ function renderPage() {
     routeTree: root.addChildren([
       createRoute({
         getParentRoute: () => root,
-        path: '/',
-        component: () => <p>Home page</p>,
+        path: '/onboarding/taste',
+        component: () => <p>Taste page</p>,
       }),
       createRoute({
         getParentRoute: () => root,
@@ -262,7 +262,7 @@ describe('FiltersPage', () => {
         name: "Choose the youngest viewer's age.",
       }),
     ).toBeInTheDocument()
-    expect(screen.queryByText('Home page')).not.toBeInTheDocument()
+    expect(screen.queryByText('Taste page')).not.toBeInTheDocument()
   })
 
   it('keeps the answers and moves on when continuing', async () => {
@@ -282,7 +282,7 @@ describe('FiltersPage', () => {
     await userEvent.click(button('Jump scares'))
     await userEvent.click(button('Continue'))
 
-    await screen.findByText('Home page')
+    await screen.findByText('Taste page')
     expect(saveRequests).toEqual([
       { minRating: 7, minVotes: 1000, leaveOut: ['jump-scares'] },
     ])
@@ -309,7 +309,7 @@ describe('FiltersPage', () => {
     await userEvent.click(button('With kids'))
     await userEvent.click(button('Continue'))
 
-    await screen.findByText('Home page')
+    await screen.findByText('Taste page')
     expect(readFilters()).toMatchObject({ viewers: [], youngestViewer: '' })
   })
 
@@ -325,7 +325,7 @@ describe('FiltersPage', () => {
 
     await userEvent.click(button('Skip and use defaults'))
 
-    await screen.findByText('Home page')
+    await screen.findByText('Taste page')
     expect(readFilters()).toEqual(DEFAULT_FILTERS)
     expect(saveRequests).toEqual([])
   })
@@ -386,7 +386,7 @@ describe('FiltersPage', () => {
     await userEvent.click(button('Drug use'))
     await userEvent.click(button('Continue'))
 
-    await screen.findByText('Home page')
+    await screen.findByText('Taste page')
     expect(saveRequests).toEqual([
       { minRating: null, minVotes: null, leaveOut: ['drug-use'] },
     ])
@@ -402,7 +402,7 @@ describe('FiltersPage', () => {
     await userEvent.click(screen.getAllByRole('radio', { name: 'Any' })[0])
     await userEvent.click(button('Continue'))
 
-    await screen.findByText('Home page')
+    await screen.findByText('Taste page')
     expect(saveRequests[0]).toMatchObject({ minRating: null, leaveOut: [] })
   })
 
@@ -419,12 +419,12 @@ describe('FiltersPage', () => {
         "We couldn't save your filters. Check your connection and try again.",
       ),
     ).toBeInTheDocument()
-    expect(screen.queryByText('Home page')).not.toBeInTheDocument()
+    expect(screen.queryByText('Taste page')).not.toBeInTheDocument()
     expect(button('Drug use')).toHaveAttribute('aria-pressed', 'true')
 
     saveStatus = 200
     await userEvent.click(screen.getByRole('button', { name: 'Try again' }))
-    await screen.findByText('Home page')
+    await screen.findByText('Taste page')
     expect(saveRequests).toHaveLength(2)
   })
 

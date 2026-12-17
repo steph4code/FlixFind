@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { LoadError } from './load-error'
+import { LoadError } from '@/components/load-error'
 
 type QueryFallbackText = {
   /** Shown while loading, already translated. */

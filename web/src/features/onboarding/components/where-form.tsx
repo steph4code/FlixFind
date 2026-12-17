@@ -18,7 +18,7 @@ import type { WhereDefaults } from '../hooks/use-where-defaults'
 import { whereYouWatchSchema, type WhereYouWatchValues } from '../schemas'
 import { queryFallback } from './query-fallback'
 import { useWhereStore } from '../where-store'
-import { LoadError } from './load-error'
+import { LoadError } from '@/components/load-error'
 import { ServiceSearch } from './service-search'
 
 type WhereFormProps = { defaults: WhereDefaults }

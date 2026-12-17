@@ -3,6 +3,7 @@ using FlixFind.Api.Catalog;
 using FlixFind.Api.FilterOptions;
 using FlixFind.Api.Reactions;
 using FlixFind.Api.Tags;
+using FlixFind.Api.Titles;
 
 namespace FlixFind.Api.Common;
 
@@ -16,6 +17,17 @@ public static class ServiceCollectionExtensions
         services.AddScoped<FilterOptionsService>();
         services.AddScoped<ReactionService>();
         services.AddScoped<TagService>();
+
+        services.AddMemoryCache();
+        services.AddOptions<TitleOptions>()
+            .BindConfiguration(TitleOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddOptions<ReactionOptions>()
+            .BindConfiguration(ReactionOptions.SectionName)
+            .ValidateDataAnnotations()
+            .ValidateOnStart();
+        services.AddScoped<TitleService>();
         return services;
     }
 }

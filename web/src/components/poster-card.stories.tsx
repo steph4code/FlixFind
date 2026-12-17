@@ -34,3 +34,13 @@ export const WithImage: Story = {
     imageUrl: 'https://image.tmdb.org/t/p/w500/3zbb5XD0hEA8IpAcUmv1J9Rej3B.jpg',
   },
 }
+
+/** The tag names where a title comes from. */
+export const WithTag: Story = {
+  args: { title: 'Dark', gradient: 'forest', tag: 'Germany' },
+}
+
+/** Set aside, for example when the person says they haven't seen it. */
+export const Dimmed: Story = {
+  args: { title: 'Squid Game', tag: 'South Korea', dimmed: true },
+}

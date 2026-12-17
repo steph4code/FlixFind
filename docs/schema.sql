@@ -343,21 +343,27 @@ CREATE TABLE account.user_default_exclusion (
 );
 CREATE INDEX ix_user_default_exclusion_warning ON account.user_default_exclusion (content_warning_id);
 
--- What a person thinks of a title: one reaction per person and title, so choosing another replaces the last.
--- Search uses it: liked / okay / disliked / did_not_watch titles are left out of results, liked titles pull similar
--- ones up, disliked and did_not_finish titles push similar ones down. did_not_finish titles still show up.
+-- What a person thinks of a title: one row per person and title, replaced as a whole on each save. A row says a rating,
+-- that they did not finish it, or both; "haven't seen it" is no row. Search uses it: rated titles are left out of
+-- results, liked titles pull similar ones up (favorites most of all), disliked and did-not-finish-only titles push
+-- similar ones down. did-not-finish-only titles still show up.
 CREATE TABLE account.user_title_reaction (
-  user_id    integer     NOT NULL,
-  title_id   bigint      NOT NULL,
-  reaction   text        NOT NULL,                      -- 'liked' | 'okay' | 'disliked' | 'did_not_finish' | 'did_not_watch'
-  created_at timestamptz NOT NULL DEFAULT now(),
-  updated_at timestamptz NOT NULL DEFAULT now(),        -- when the reaction last changed; newest reactions shape taste first
+  user_id        integer     NOT NULL,
+  title_id       bigint      NOT NULL,
+  rating         text,                                       -- 'liked' | 'okay' | 'disliked'; NULL when they only did not finish it
+  did_not_finish boolean     NOT NULL DEFAULT false,         -- started it and stopped; can go with a rating
+  is_favorite    boolean     NOT NULL DEFAULT false,         -- one of a few titles they love most; at most Reactions:MaxFavorites per person (enforced by the API)
+  created_at     timestamptz NOT NULL DEFAULT now(),
+  updated_at     timestamptz NOT NULL DEFAULT now(),         -- when the reaction last changed; newest reactions shape taste first
   CONSTRAINT pk_user_title_reaction PRIMARY KEY (user_id, title_id),
-  CONSTRAINT ck_user_title_reaction_reaction CHECK (reaction IN ('liked','okay','disliked','did_not_finish','did_not_watch')),
+  CONSTRAINT ck_user_title_reaction_rating CHECK (rating IN ('liked','okay','disliked')),
+  CONSTRAINT ck_user_title_reaction_says_something CHECK (rating IS NOT NULL OR did_not_finish),
+  CONSTRAINT ck_user_title_reaction_favorite_liked CHECK (NOT is_favorite OR rating = 'liked'),
   CONSTRAINT fk_user_title_reaction_user  FOREIGN KEY (user_id)  REFERENCES account."user" (user_id) ON DELETE CASCADE,
   CONSTRAINT fk_user_title_reaction_title FOREIGN KEY (title_id) REFERENCES catalog.title (title_id) ON DELETE CASCADE
 );
 CREATE INDEX ix_user_title_reaction_title ON account.user_title_reaction (title_id);
+CREATE INDEX ix_user_title_reaction_favorite ON account.user_title_reaction (user_id) WHERE is_favorite;
 
 -- Which streaming service carries a title in a country.
 CREATE TABLE avail.title_provider (

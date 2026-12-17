@@ -1,6 +1,6 @@
 import { useTranslation } from 'react-i18next'
 import { useWhereDefaults } from '../hooks/use-where-defaults'
-import { LoadError } from './load-error'
+import { LoadError } from '@/components/load-error'
 import { OnboardingHeader } from './onboarding-header'
 import { WhereForm } from './where-form'
 

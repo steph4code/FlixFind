@@ -22,6 +22,10 @@ type PosterCardProps = {
    * with the title is shown on the gradient instead.
    */
   imageUrl?: string
+  /** A short label on the top-left corner, such as the country. Already translated. */
+  tag?: string
+  /** Fades the card to say it is set aside, for example "haven't seen it". */
+  dimmed?: boolean
   className?: string
 }
 
@@ -29,6 +33,8 @@ export function PosterCard({
   title,
   gradient = 'indigo',
   imageUrl,
+  tag,
+  dimmed = false,
   className,
 }: PosterCardProps) {
   const { t } = useTranslation()
@@ -37,10 +43,17 @@ export function PosterCard({
     <Card
       className={cn(
         'relative aspect-2/3 items-center justify-center gap-2 overflow-hidden rounded-poster border-0 p-3 text-center',
+        'transition-opacity',
         gradients[gradient],
+        dimmed && 'opacity-50',
         className,
       )}
     >
+      {tag ? (
+        <span className="absolute top-2.5 left-2.5 z-10 rounded-full bg-ink-deep/80 px-2.5 py-1 text-xs font-medium text-white">
+          {tag}
+        </span>
+      ) : null}
       {imageUrl ? (
         <img
           src={imageUrl}

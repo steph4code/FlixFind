@@ -6,7 +6,7 @@ import {
 } from '../hooks/use-filter-options'
 import { useFiltersDefaults } from '../hooks/use-filters-defaults'
 import { FiltersForm } from './filters-form'
-import { LoadError } from './load-error'
+import { LoadError } from '@/components/load-error'
 import { OnboardingHeader } from './onboarding-header'
 
 /** Onboarding step 3: the filters that narrow every pick. All of them are optional. */

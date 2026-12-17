@@ -1,10 +1,12 @@
 using System.Security.Claims;
 using FlixFind.Api.Reactions;
+using FlixFind.Api.Titles;
 using FlixFind.Data;
 using FlixFind.Data.Entities;
 using FlixFind.Tests.Shared;
 using Microsoft.AspNetCore.Http.HttpResults;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Options;
 
 namespace FlixFind.Api.Tests;
 
@@ -53,22 +55,32 @@ public sealed class ReactionServiceTests(PostgresFixture db) : IAsyncLifetime
     private async Task<MyReactionsDto> GetAsync(string sub)
     {
         await using var ctx = NewContext();
-        return (await ReactionEndpoints.GetReactions(Principal(sub), new ReactionService(ctx), CancellationToken.None)).Value!;
+        return (await ReactionEndpoints.GetReactions(Principal(sub), Service(ctx), CancellationToken.None)).Value!;
     }
 
-    private async Task<Results<Ok<ReactionDto>, ValidationProblem>> SaveAsync(string sub, long titleId, Reaction reaction)
+    private static ReactionService Service(FlixFindDbContext ctx) => new(ctx, Options.Create(new ReactionOptions()));
+
+    private async Task<Results<Ok<ReactionDto>, ValidationProblem>> SaveAsync(
+        string sub, long titleId, Rating? rating, bool didNotFinish = false, bool favorite = false)
     {
         await using var ctx = NewContext();
-        return await ReactionEndpoints.SaveReaction(titleId, new SaveReactionRequest(reaction), Principal(sub), new ReactionService(ctx), CancellationToken.None);
+        return await ReactionEndpoints.SaveReaction(
+            titleId, new SaveReactionRequest(rating, didNotFinish, favorite), Principal(sub), Service(ctx), CancellationToken.None);
     }
 
-    private async Task<ReactionDto> SaveOkAsync(string sub, long titleId, Reaction reaction) =>
-        Assert.IsType<Ok<ReactionDto>>((await SaveAsync(sub, titleId, reaction)).Result).Value!;
+    private async Task<ReactionDto> SaveOkAsync(string sub, long titleId, Rating? rating, bool didNotFinish = false, bool favorite = false) =>
+        Assert.IsType<Ok<ReactionDto>>((await SaveAsync(sub, titleId, rating, didNotFinish, favorite)).Result).Value!;
+
+    private async Task<TitleSummaryDto[]> FavoritesAsync(string sub)
+    {
+        await using var ctx = NewContext();
+        return (await ReactionEndpoints.GetFavorites(Principal(sub), Service(ctx), CancellationToken.None)).Value!;
+    }
 
     private async Task ClearAsync(string sub, long titleId)
     {
         await using var ctx = NewContext();
-        Assert.IsType<NoContent>(await ReactionEndpoints.ClearReaction(titleId, Principal(sub), new ReactionService(ctx), CancellationToken.None));
+        Assert.IsType<NoContent>(await ReactionEndpoints.ClearReaction(titleId, Principal(sub), Service(ctx), CancellationToken.None));
     }
 
     private Task<long> RowCount(string sub) =>
@@ -91,21 +103,35 @@ public sealed class ReactionServiceTests(PostgresFixture db) : IAsyncLifetime
     {
         var title = await AddTitleAsync();
 
-        var saved = await SaveOkAsync("test-reaction-save", title, Reaction.Liked);
+        var saved = await SaveOkAsync("test-reaction-save", title, Rating.Liked);
 
-        Assert.Equal(new ReactionDto(title, Reaction.Liked), saved);
-        Assert.Equal([new ReactionDto(title, Reaction.Liked)], (await GetAsync("test-reaction-save")).Reactions);
+        Assert.Equal(new ReactionDto(title, Rating.Liked, false, false), saved);
+        Assert.Equal([saved], (await GetAsync("test-reaction-save")).Reactions);
     }
 
     [Fact]
-    public async Task Choosing_another_reaction_replaces_the_last_one()
+    public async Task A_rating_and_did_not_finish_can_go_together_and_did_not_finish_can_stand_alone()
+    {
+        var rated = await AddTitleAsync();
+        var alone = await AddTitleAsync();
+
+        await SaveOkAsync("test-reaction-both", rated, Rating.Okay, didNotFinish: true);
+        await SaveOkAsync("test-reaction-both", alone, null, didNotFinish: true);
+
+        var saved = (await GetAsync("test-reaction-both")).Reactions.ToDictionary(r => r.TitleId);
+        Assert.Equal(new ReactionDto(rated, Rating.Okay, true, false), saved[rated]);
+        Assert.Equal(new ReactionDto(alone, null, true, false), saved[alone]);
+    }
+
+    [Fact]
+    public async Task Saving_again_replaces_the_whole_reaction()
     {
         var title = await AddTitleAsync();
-        await SaveOkAsync("test-reaction-replace", title, Reaction.Liked);
+        await SaveOkAsync("test-reaction-replace", title, Rating.Liked, didNotFinish: true);
 
-        await SaveOkAsync("test-reaction-replace", title, Reaction.DidNotFinish);
+        await SaveOkAsync("test-reaction-replace", title, Rating.Disliked);
 
-        Assert.Equal([new ReactionDto(title, Reaction.DidNotFinish)], (await GetAsync("test-reaction-replace")).Reactions);
+        Assert.Equal([new ReactionDto(title, Rating.Disliked, false, false)], (await GetAsync("test-reaction-replace")).Reactions);
         Assert.Equal(1, await RowCount("test-reaction-replace"));
     }
 
@@ -114,8 +140,8 @@ public sealed class ReactionServiceTests(PostgresFixture db) : IAsyncLifetime
     {
         var title = await AddTitleAsync();
 
-        await SaveOkAsync("test-reaction-idem", title, Reaction.Okay);
-        await SaveOkAsync("test-reaction-idem", title, Reaction.Okay);
+        await SaveOkAsync("test-reaction-idem", title, Rating.Okay);
+        await SaveOkAsync("test-reaction-idem", title, Rating.Okay);
 
         Assert.Equal(1, await RowCount("test-reaction-idem"));
     }
@@ -125,35 +151,23 @@ public sealed class ReactionServiceTests(PostgresFixture db) : IAsyncLifetime
     {
         var first = await AddTitleAsync("First");
         var second = await AddTitleAsync("Second");
-        await SaveOkAsync("test-reaction-order", first, Reaction.Liked);
+        await SaveOkAsync("test-reaction-order", first, Rating.Liked);
         await Task.Delay(20);
-        await SaveOkAsync("test-reaction-order", second, Reaction.Disliked);
+        await SaveOkAsync("test-reaction-order", second, Rating.Disliked);
 
         Assert.Equal([second, first], (await GetAsync("test-reaction-order")).Reactions.Select(r => r.TitleId));
 
         await Task.Delay(20);
-        await SaveOkAsync("test-reaction-order", first, Reaction.Okay);   // changing one makes it the newest
+        await SaveOkAsync("test-reaction-order", first, Rating.Okay);   // changing one makes it the newest
 
         Assert.Equal([first, second], (await GetAsync("test-reaction-order")).Reactions.Select(r => r.TitleId));
-    }
-
-    [Fact]
-    public async Task Every_reaction_can_be_saved()
-    {
-        foreach (var reaction in Enum.GetValues<Reaction>())
-        {
-            var title = await AddTitleAsync();
-            Assert.Equal(reaction, (await SaveOkAsync("test-reaction-all", title, reaction)).Reaction);
-        }
-
-        Assert.Equal(Enum.GetValues<Reaction>().Length, await RowCount("test-reaction-all"));
     }
 
     [Fact]
     public async Task Clearing_removes_it_and_clearing_nothing_is_fine()
     {
         var title = await AddTitleAsync();
-        await SaveOkAsync("test-reaction-clear", title, Reaction.Liked);
+        await SaveOkAsync("test-reaction-clear", title, Rating.Liked);
 
         await ClearAsync("test-reaction-clear", title);
         await ClearAsync("test-reaction-clear", title);
@@ -165,14 +179,14 @@ public sealed class ReactionServiceTests(PostgresFixture db) : IAsyncLifetime
     public async Task People_do_not_see_or_clear_each_others_reactions()
     {
         var title = await AddTitleAsync();
-        await SaveOkAsync("test-reaction-a", title, Reaction.Liked);
-        await SaveOkAsync("test-reaction-b", title, Reaction.Disliked);
+        await SaveOkAsync("test-reaction-a", title, Rating.Liked);
+        await SaveOkAsync("test-reaction-b", title, Rating.Disliked);
 
-        Assert.Equal([Reaction.Liked], (await GetAsync("test-reaction-a")).Reactions.Select(r => r.Reaction));
+        Assert.Equal([Rating.Liked], (await GetAsync("test-reaction-a")).Reactions.Select(r => r.Rating));
 
         await ClearAsync("test-reaction-a", title);
 
-        Assert.Equal([Reaction.Disliked], (await GetAsync("test-reaction-b")).Reactions.Select(r => r.Reaction));
+        Assert.Equal([Rating.Disliked], (await GetAsync("test-reaction-b")).Reactions.Select(r => r.Rating));
     }
 
     [Fact]
@@ -182,7 +196,7 @@ public sealed class ReactionServiceTests(PostgresFixture db) : IAsyncLifetime
 
         foreach (var titleId in new[] { long.MaxValue, inactive })
         {
-            var result = await SaveAsync("test-reaction-bad-title", titleId, Reaction.Liked);
+            var result = await SaveAsync("test-reaction-bad-title", titleId, Rating.Liked);
 
             Assert.Equal(["titleId"], Assert.IsType<ValidationProblem>(result.Result).ProblemDetails.Errors.Keys);
         }
@@ -191,14 +205,83 @@ public sealed class ReactionServiceTests(PostgresFixture db) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task A_reaction_that_is_not_offered_is_rejected()
+    public async Task A_rating_that_is_not_offered_is_rejected()
     {
         var title = await AddTitleAsync();
 
-        var result = await SaveAsync("test-reaction-bad", title, (Reaction)99);
+        var result = await SaveAsync("test-reaction-bad", title, (Rating)99);
 
-        Assert.Equal(["reaction"], Assert.IsType<ValidationProblem>(result.Result).ProblemDetails.Errors.Keys);
+        Assert.Equal(["rating"], Assert.IsType<ValidationProblem>(result.Result).ProblemDetails.Errors.Keys);
         Assert.Equal(0, await RowCount("test-reaction-bad"));
+    }
+
+    [Fact]
+    public async Task A_reaction_that_says_nothing_is_rejected()
+    {
+        var title = await AddTitleAsync();
+
+        var result = await SaveAsync("test-reaction-empty", title, null);
+
+        Assert.Equal(["rating"], Assert.IsType<ValidationProblem>(result.Result).ProblemDetails.Errors.Keys);
+        Assert.Equal(0, await RowCount("test-reaction-empty"));
+    }
+
+    [Theory]
+    [InlineData(Rating.Okay)]
+    [InlineData(Rating.Disliked)]
+    [InlineData(null)]
+    public async Task Only_a_liked_title_can_be_a_favorite(Rating? rating)
+    {
+        var title = await AddTitleAsync();
+
+        var result = await SaveAsync("test-reaction-fav-liked", title, rating, didNotFinish: rating is null, favorite: true);
+
+        Assert.Equal(["isFavorite"], Assert.IsType<ValidationProblem>(result.Result).ProblemDetails.Errors.Keys);
+        Assert.Equal(0, await RowCount("test-reaction-fav-liked"));
+    }
+
+    [Fact]
+    public async Task Favorites_are_listed_as_titles_newest_first_and_a_fourth_is_refused()
+    {
+        var titles = new List<long>();
+        for (var i = 0; i < 4; i++) titles.Add(await AddTitleAsync($"Favorite {i}"));
+        await SaveOkAsync("test-reaction-favs", titles[0], Rating.Liked, favorite: true);
+        await Task.Delay(20);
+        await SaveOkAsync("test-reaction-favs", titles[1], Rating.Liked, favorite: true);
+        await SaveOkAsync("test-reaction-favs", titles[2], Rating.Liked, favorite: true);
+
+        var refused = await SaveAsync("test-reaction-favs", titles[3], Rating.Liked, favorite: true);
+
+        Assert.Equal(["isFavorite"], Assert.IsType<ValidationProblem>(refused.Result).ProblemDetails.Errors.Keys);
+        Assert.Equal(3, (await FavoritesAsync("test-reaction-favs")).Length);
+        Assert.Equal(titles[0], (await FavoritesAsync("test-reaction-favs"))[^1].TitleId);
+        Assert.False((await GetAsync("test-reaction-favs")).Reactions.Any(r => r.TitleId == titles[3]));
+    }
+
+    [Fact]
+    public async Task A_favorite_can_be_saved_again_when_the_person_is_at_the_limit_and_can_be_given_up()
+    {
+        var titles = new List<long>();
+        for (var i = 0; i < 4; i++) titles.Add(await AddTitleAsync());
+        foreach (var t in titles.Take(3)) await SaveOkAsync("test-reaction-limit", t, Rating.Liked, favorite: true);
+
+        await SaveOkAsync("test-reaction-limit", titles[0], Rating.Liked, didNotFinish: true, favorite: true);   // not a new favorite
+        await SaveOkAsync("test-reaction-limit", titles[1], Rating.Liked);                                       // no longer a favorite
+        await SaveOkAsync("test-reaction-limit", titles[3], Rating.Liked, favorite: true);                       // room again
+
+        Assert.Equal(3, (await FavoritesAsync("test-reaction-limit")).Length);
+    }
+
+    [Fact]
+    public async Task Each_person_has_their_own_favorites_allowance()
+    {
+        var titles = new List<long>();
+        for (var i = 0; i < 4; i++) titles.Add(await AddTitleAsync());
+        foreach (var t in titles.Take(3)) await SaveOkAsync("test-reaction-own-a", t, Rating.Liked, favorite: true);
+
+        await SaveOkAsync("test-reaction-own-b", titles[3], Rating.Liked, favorite: true);
+
+        Assert.Single(await FavoritesAsync("test-reaction-own-b"));
     }
 
     [Fact]
@@ -207,10 +290,23 @@ public sealed class ReactionServiceTests(PostgresFixture db) : IAsyncLifetime
         var title = await AddTitleAsync();
 
         var results = await Task.WhenAll(Enumerable.Range(0, 8).Select(i =>
-            SaveAsync("test-reaction-race", title, i % 2 == 0 ? Reaction.Liked : Reaction.Disliked)));
+            SaveAsync("test-reaction-race", title, i % 2 == 0 ? Rating.Liked : Rating.Disliked)));
 
         Assert.All(results, r => Assert.IsType<Ok<ReactionDto>>(r.Result));
         Assert.Equal(1, await RowCount("test-reaction-race"));
+    }
+
+    [Fact]
+    public async Task Concurrent_favorites_never_pass_the_limit()
+    {
+        var titles = new List<long>();
+        for (var i = 0; i < 6; i++) titles.Add(await AddTitleAsync());
+        await SaveOkAsync("test-reaction-race-fav", titles[0], Rating.Okay);   // makes sure the person exists
+
+        var results = await Task.WhenAll(titles.Select(t => SaveAsync("test-reaction-race-fav", t, Rating.Liked, favorite: true)));
+
+        Assert.Equal(3, results.Count(r => r.Result is Ok<ReactionDto>));
+        Assert.Equal(3, (await FavoritesAsync("test-reaction-race-fav")).Length);
     }
 
     [Fact]
@@ -218,8 +314,8 @@ public sealed class ReactionServiceTests(PostgresFixture db) : IAsyncLifetime
     {
         var kept = await AddTitleAsync();
         var gone = await AddTitleAsync();
-        await SaveOkAsync("test-reaction-cascade", kept, Reaction.Liked);
-        await SaveOkAsync("test-reaction-cascade", gone, Reaction.Liked);
+        await SaveOkAsync("test-reaction-cascade", kept, Rating.Liked);
+        await SaveOkAsync("test-reaction-cascade", gone, Rating.Liked);
 
         await db.ExecAsync($"DELETE FROM catalog.title WHERE title_id = {gone}");
         Assert.Equal(1, await RowCount("test-reaction-cascade"));
