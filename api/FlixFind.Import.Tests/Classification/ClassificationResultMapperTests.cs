@@ -19,6 +19,7 @@ public sealed class ClassificationResultMapperTests
         string otherTags = """["grief"]""",
         string people = "[]",
         string overview = "A short overview.",
+        string tagline = "A time loop and a family secret. Twisty and tense.",
         string warnings = """
             "self_harm_or_suicide": {"status":"present","note":"A hanging.","source":"own knowledge"},
             "vomit": {"status":"absent","note":"None.","source":"own knowledge"}
@@ -29,7 +30,7 @@ public sealed class ClassificationResultMapperTests
           "central_genres": {{centralGenres}}, "other_genres": {{otherGenres}},
           "central_tags": {{centralTags}}, "other_tags": {{otherTags}},
           "story_elements": ["a loop"], "people": {{people}}, "events": [], "places": ["Germany"], "subjects": [],
-          "overview": "{{overview}}",
+          "overview": "{{overview}}", "tagline": "{{tagline}}",
           "content_warnings": { {{warnings}} },
           "uncertain": ["ending: chose bittersweet over ambiguous"], "missing_vocabulary": []
         }
@@ -111,6 +112,27 @@ public sealed class ClassificationResultMapperTests
         Assert.Equal(6, t.People.Length);
         Assert.Contains(t.Issues, i => i.StartsWith("people:"));
         Assert.Contains(t.Issues, i => i.StartsWith("overview:"));
+    }
+
+    [Fact]
+    public void The_tagline_is_trimmed_and_saved()
+    {
+        Assert.Equal("Sharp and funny.", Map(Answer(tagline: "  Sharp and funny.  ")).Tagline);
+    }
+
+    [Fact]
+    public void A_blank_tagline_becomes_null()
+    {
+        Assert.Null(Map(Answer(tagline: "   ")).Tagline);
+    }
+
+    [Fact]
+    public void A_tagline_over_the_word_limit_is_logged_not_rejected()
+    {
+        var t = Map(Answer(tagline: "one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen"));
+
+        Assert.NotNull(t.Tagline);
+        Assert.Contains(t.Issues, i => i.StartsWith("tagline:"));
     }
 
     [Fact]

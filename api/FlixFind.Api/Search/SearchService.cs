@@ -31,7 +31,7 @@ public sealed class SearchService(
     private sealed record Relevance(HalfVector? Text, IReadOnlyList<HalfVector> References);
 
     private sealed record CardRow(
-        long TitleId, Kind Kind, string Title, int? Year, string? PosterPath, decimal? ImdbRating, int? ImdbVotes, string? Overview, string OriginCountry);
+        long TitleId, Kind Kind, string Title, int? Year, string? PosterPath, decimal? ImdbRating, int? ImdbVotes, string? Overview, string? Tagline, string OriginCountry);
 
     /// <summary>Validates, then searches. <paramref name="sub"/> is the signed-in person's Cognito sub, or null for a visitor.</summary>
     public async Task<ServiceResult<SearchResponseDto>> SearchAsync(string? sub, SearchRequest request, CancellationToken ct)
@@ -82,7 +82,7 @@ public sealed class SearchService(
             SearchIntentDtoMapper.Map(intent, vocabulary),
             [.. references.Select(r => new ReferenceTitleDto(r.TitleId, r.Title, r.Year))],
             [.. pageRows.Select(c => new TitleCardDto(
-                c.TitleId, c.Kind, c.Title, c.Year, c.PosterPath, c.ImdbRating, c.ImdbVotes, c.Overview, c.OriginCountry,
+                c.TitleId, c.Kind, c.Title, c.Year, c.PosterPath, c.ImdbRating, c.ImdbVotes, c.Overview, c.Tagline, c.OriginCountry,
                 serviceSlugs.GetValueOrDefault(c.TitleId, [])))],
             page,
             hasMore));
@@ -380,7 +380,7 @@ public sealed class SearchService(
             .Select(r => new CardRow(
                 r.Title.TitleId, r.Title.Kind, r.Title.DisplayTitle,
                 r.Title.ReleaseDate != null ? r.Title.ReleaseDate.Value.Year : (int?)null,
-                r.Title.PosterPath, r.Title.ImdbRating, r.Title.ImdbVotes, r.Title.Overview, r.Title.OriginCountries[0]))
+                r.Title.PosterPath, r.Title.ImdbRating, r.Title.ImdbVotes, r.Title.Overview, r.Title.Tagline, r.Title.OriginCountries[0]))
             .ToListAsync(ct);
     }
 
@@ -403,7 +403,7 @@ public sealed class SearchService(
                 Card = new CardRow(
                     r.Title.TitleId, r.Title.Kind, r.Title.DisplayTitle,
                     r.Title.ReleaseDate != null ? r.Title.ReleaseDate.Value.Year : (int?)null,
-                    r.Title.PosterPath, r.Title.ImdbRating, r.Title.ImdbVotes, r.Title.Overview, r.Title.OriginCountries[0]),
+                    r.Title.PosterPath, r.Title.ImdbRating, r.Title.ImdbVotes, r.Title.Overview, r.Title.Tagline, r.Title.OriginCountries[0]),
             })
             .ToListAsync(ct);
 

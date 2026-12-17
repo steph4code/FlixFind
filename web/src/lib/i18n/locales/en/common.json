@@ -176,7 +176,46 @@
       "message": "Something went wrong while searching. Your answers are saved."
     },
     "results": {
-      "title": "Your picks"
+      "title": "Your 10 for tonight",
+      "subtitle_one": "{{moods}} picks from {{count}} country, all on services you have.",
+      "subtitle_other": "{{moods}} picks from {{count}} countries, all on services you have.",
+      "subtitleGeneric_one": "Picks from {{count}} country, all on services you have.",
+      "subtitleGeneric_other": "Picks from {{count}} countries, all on services you have.",
+      "list": "Your picks",
+      "editFilters": "Edit filters",
+      "filtersLabel": "Filters for these picks"
+    },
+    "chips": {
+      "kind": {
+        "either": "Shows and films",
+        "tv": "Shows only",
+        "movie": "Films only"
+      },
+      "minRating": "IMDb {{value}}+",
+      "leaveOut": "No {{warning}}"
+    },
+    "card": {
+      "top": "Your top pick tonight",
+      "imdb": "IMDb {{value}}",
+      "onService": "On {{service}}",
+      "like": "Like {{title}}",
+      "dislike": "Not for me: {{title}}",
+      "save": "Save {{title}} to watch later",
+      "actions": "Your reactions to {{title}}"
+    },
+    "more": {
+      "title": "Want 10 more?",
+      "body": "Every thumbs up or down above makes the next batch sharper.",
+      "button": "Show 10 more",
+      "loading": "Finding more…"
+    },
+    "empty": {
+      "title": "We couldn't find anything for those answers",
+      "body": "Try loosening a filter, or choose a different mood."
+    },
+    "credits": {
+      "justwatch": "Streaming data from JustWatch",
+      "imdb": "Information courtesy of <imdb>IMDb (https://www.imdb.com)<sr> (opens in a new tab)</sr></imdb>. Used with permission."
     }
   },
   "signUp": {
@@ -298,5 +337,11 @@
       "loading": "Loading…",
       "loadError": "We couldn't load the titles."
     }
+  },
+  "appHeader": {
+    "nav": "Main",
+    "picks": "Your picks",
+    "account": "Signed in as {{email}}",
+    "accountUnknown": "Your account"
   }
 }

@@ -50,3 +50,13 @@ export const Interactive: Story = {
     )
   },
 }
+
+/** Round 44px buttons with no caption, for cards. */
+export const Icon: Story = {
+  args: {
+    size: 'icon',
+    options: [options[0], options[2]],
+    value: 'liked',
+  },
+  decorators: [],
+}

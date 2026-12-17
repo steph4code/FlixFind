@@ -18,6 +18,9 @@ public sealed record ClassifiedTitle
 
     /// <summary>Null when the model returned a blank overview, so the caller keeps the TMDB one.</summary>
     public string? Overview { get; init; }
+
+    /// <summary>A short hook for users. Null when the model returned a blank one.</summary>
+    public string? Tagline { get; init; }
     public required string[] StoryElements { get; init; }
     public required string[] People { get; init; }
     public required string[] Events { get; init; }

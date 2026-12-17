@@ -1041,6 +1041,10 @@ namespace FlixFind.Data.Migrations
                         .HasColumnName("story_elements")
                         .HasDefaultValueSql("'{}'");
 
+                    b.Property<string>("Tagline")
+                        .HasColumnType("text")
+                        .HasColumnName("tagline");
+
                     b.Property<short?>("TimePeriodId")
                         .HasColumnType("smallint")
                         .HasColumnName("time_period_id");

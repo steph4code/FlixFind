@@ -51,6 +51,7 @@ CREATE TABLE catalog.title (
   origin_countries  text[] NOT NULL,              -- TMDB order; origin_countries[1] = primary
   overview          text,                         -- NULL when TMDB has none (never ''); shown to users, never replaced
   search_overview   text,                         -- the classifier's overview, written for search; embedded. NULL until classified
+  tagline           text,                         -- classifier's spoiler-free hook, under 15 words, shown on cards. NULL until classified
   status            text NOT NULL,
   is_limited_series boolean NOT NULL DEFAULT false,
   release_date      date,                         -- movie release / TV first air date

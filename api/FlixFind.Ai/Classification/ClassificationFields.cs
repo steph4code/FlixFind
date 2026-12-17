@@ -20,6 +20,7 @@ public static class ClassificationFields
     public const string Places = "places";
     public const string Subjects = "subjects";
     public const string Overview = "overview";
+    public const string Tagline = "tagline";
     public const string ContentWarnings = "content_warnings";
     public const string Uncertain = "uncertain";
     public const string MissingVocabulary = "missing_vocabulary";

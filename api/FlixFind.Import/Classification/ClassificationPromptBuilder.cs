@@ -87,7 +87,7 @@ public sealed class ClassificationPromptBuilder(FlixFindDbContext db)
                 ClassificationFields.CentralTags, ClassificationFields.OtherTags,
                 ClassificationFields.StoryElements, ClassificationFields.People, ClassificationFields.Events,
                 ClassificationFields.Places, ClassificationFields.Subjects, ClassificationFields.Overview,
-                ClassificationFields.ContentWarnings, ClassificationFields.Uncertain, ClassificationFields.MissingVocabulary,
+                ClassificationFields.Tagline, ClassificationFields.ContentWarnings, ClassificationFields.Uncertain, ClassificationFields.MissingVocabulary,
             ];
 
             w.WriteStartObject();
@@ -109,6 +109,10 @@ public sealed class ClassificationPromptBuilder(FlixFindDbContext db)
                 JsonSchemaWriter.WriteStringArray(w, field);
 
             w.WriteStartObject(ClassificationFields.Overview);
+            w.WriteString("type", "string");
+            w.WriteEndObject();
+
+            w.WriteStartObject(ClassificationFields.Tagline);
             w.WriteString("type", "string");
             w.WriteEndObject();
 

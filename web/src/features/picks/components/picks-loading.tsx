@@ -1,6 +1,7 @@
 import { useTranslation } from 'react-i18next'
 import { GlobeLoader } from '@/components/globe-loader'
 import { SkeletonTiles } from '@/components/skeleton-tiles'
+import { formatMoods } from '../format-moods'
 
 type PicksLoadingProps = {
   /** The moods the person chose, already translated. Named in the subtitle. */
@@ -11,14 +12,7 @@ type PicksLoadingProps = {
 export function PicksLoading({ moodLabels }: PicksLoadingProps) {
   const { t, i18n } = useTranslation()
 
-  const moods = new Intl.ListFormat(i18n.language, {
-    style: 'long',
-    type: 'conjunction',
-  }).format(
-    moodLabels
-      .map((label) => label.trim().toLocaleLowerCase(i18n.language))
-      .filter(Boolean),
-  )
+  const moods = formatMoods(moodLabels, i18n.language)
 
   return (
     <main className="flex min-h-screen flex-col items-center justify-center gap-8 bg-ink px-6 py-12 text-center">

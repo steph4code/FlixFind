@@ -114,6 +114,7 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
         public bool Classified { get; init; } = true;
         public bool Active { get; init; } = true;
         public string? OriginalName { get; init; }
+        public string? Tagline { get; init; }
     }
 
     private async Task<long> AddAsync(Seed s)
@@ -140,6 +141,7 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
             FormatId = s.Classified ? await IdOf("format", s.Format) : null,
             AboutPeople = s.People,
             AboutPlaces = s.Places,
+            Tagline = s.Tagline,
         };
         if (s.Embedding is not null)
         {
@@ -288,6 +290,18 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
 
         Assert.Equal("US", cards["Hollywood"].OriginCountry);
         Assert.Equal("KR", cards["Seoul"].OriginCountry);
+    }
+
+    [Fact]
+    public async Task Cards_carry_the_tagline_and_leave_it_null_when_there_is_none()
+    {
+        await AddAsync(new Seed { Name = "Hooked", Tagline = "A heist with a heart. Slick and warm." });
+        await AddAsync(new Seed { Name = "Plain" });
+
+        var cards = (await SearchAsync()).Titles.ToDictionary(c => c.Title);
+
+        Assert.Equal("A heist with a heart. Slick and warm.", cards["Hooked"].Tagline);
+        Assert.Null(cards["Plain"].Tagline);
     }
 
     [Fact]

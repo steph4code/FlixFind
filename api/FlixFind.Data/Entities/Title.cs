@@ -30,6 +30,9 @@ public sealed class Title
 
     /// <summary>The classifier's spoiler-free overview, written for search. This is the text that gets embedded. Null until classified, or when the model gave none.</summary>
     public string? SearchOverview { get; set; }
+
+    /// <summary>A spoiler-free hook of under 15 words that makes someone curious: the premise plus how it feels to watch. Written by the classifier from the TMDB overview. Null until classified, or when the model gave none.</summary>
+    public string? Tagline { get; set; }
     public required string Status { get; set; }
     public bool IsLimitedSeries { get; set; }
     public DateOnly? ReleaseDate { get; set; }

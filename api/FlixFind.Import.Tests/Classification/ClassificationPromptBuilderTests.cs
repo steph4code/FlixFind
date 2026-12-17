@@ -80,6 +80,7 @@ public sealed class ClassificationPromptBuilderTests(PostgresFixture db)
         Assert.Equal(properties, root.GetProperty("required").EnumerateArray().Select(e => e.GetString()!).Order());
         Assert.False(root.GetProperty("additionalProperties").GetBoolean());
         Assert.Contains("overview", properties);
+        Assert.Contains("tagline", properties);
         Assert.DoesNotContain("premise", properties);
     }
 

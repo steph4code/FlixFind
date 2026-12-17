@@ -179,6 +179,7 @@ export type TitleCardDto = {
     imdbRating: null | number | string;
     imdbVotes: null | number | string;
     overview: null | string;
+    tagline: null | string;
     originCountry: string;
     serviceSlugs: Array<string>;
 };

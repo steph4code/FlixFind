@@ -50,6 +50,7 @@ public sealed record SearchIntentDto(
 
 /// <summary>One title in the results.</summary>
 /// <param name="Year">Release year, or null when unknown.</param>
+/// <param name="Tagline">A short hook of under 15 words to make someone curious, or null when the title has none yet.</param>
 /// <param name="OriginCountry">ISO 3166-1 alpha-2 code of the main country it comes from.</param>
 /// <param name="ServiceSlugs">Slugs of the streaming services that carry it in the searched country. Empty when no country is known.</param>
 public sealed record TitleCardDto(
@@ -61,6 +62,7 @@ public sealed record TitleCardDto(
     decimal? ImdbRating,
     int? ImdbVotes,
     string? Overview,
+    string? Tagline,
     string OriginCountry,
     string[] ServiceSlugs);
 

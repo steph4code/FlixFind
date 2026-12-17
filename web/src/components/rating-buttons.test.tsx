@@ -73,4 +73,19 @@ describe('RatingButtons', () => {
 
     expect(onChange).not.toHaveBeenCalled()
   })
+
+  it('shows no caption in icon size', () => {
+    render(
+      <RatingButtons
+        aria-label="What did you think of Dark?"
+        options={options}
+        value={null}
+        onValueChange={() => {}}
+        caption="How was what you saw?"
+        size="icon"
+      />,
+    )
+    expect(screen.queryByText('How was what you saw?')).not.toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'Liked it' })).toBeInTheDocument()
+  })
 })

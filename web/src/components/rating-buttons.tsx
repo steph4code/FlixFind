@@ -20,6 +20,8 @@ type RatingButtonsProps<T extends string> = {
   /** A line under the buttons: the chosen label, or a prompt. Announced politely when it changes. */
   caption?: string
   disabled?: boolean
+  /** "fill" stretches the buttons across the row; "icon" keeps each one a 44px circle with no caption, for tight spaces. */
+  size?: 'fill' | 'icon'
   className?: string
 }
 
@@ -34,10 +36,18 @@ export function RatingButtons<T extends string>({
   'aria-label': ariaLabel,
   caption,
   disabled,
+  size = 'fill',
   className,
 }: RatingButtonsProps<T>) {
+  const isIcon = size === 'icon'
   return (
-    <div className={cn('flex flex-col items-center gap-1.5', className)}>
+    <div
+      className={cn(
+        'flex flex-col gap-1.5',
+        isIcon ? 'items-start' : 'items-center',
+        className,
+      )}
+    >
       <ToggleGroup
         type="single"
         value={value ?? ''}
@@ -45,22 +55,27 @@ export function RatingButtons<T extends string>({
         disabled={disabled}
         spacing={2}
         aria-label={ariaLabel}
-        className="w-full"
+        className={isIcon ? 'w-auto' : 'w-full'}
       >
         {options.map(({ value: optionValue, label, icon: Icon }) => (
           <ToggleGroupItem
             key={optionValue}
             value={optionValue}
             aria-label={label}
-            className="h-touch flex-1 rounded-full border-[1.5px] border-line-strong bg-transparent text-white hover:bg-ink-selected hover:text-white data-[state=on]:border-marigold data-[state=on]:bg-marigold data-[state=on]:text-ink data-[state=on]:hover:bg-marigold data-[state=on]:hover:text-ink"
+            className={cn(
+              'h-touch rounded-full border-[1.5px] border-line-strong bg-transparent text-white hover:bg-ink-selected hover:text-white data-[state=on]:border-marigold data-[state=on]:bg-marigold data-[state=on]:text-ink data-[state=on]:hover:bg-marigold data-[state=on]:hover:text-ink',
+              isIcon ? 'w-touch min-w-touch px-0' : 'flex-1',
+            )}
           >
             <Icon aria-hidden="true" className="size-5" />
           </ToggleGroupItem>
         ))}
       </ToggleGroup>
-      <p aria-live="polite" className="min-h-5 text-center text-sm text-haze">
-        {caption}
-      </p>
+      {isIcon ? null : (
+        <p aria-live="polite" className="min-h-5 text-center text-sm text-haze">
+          {caption}
+        </p>
+      )}
     </div>
   )
 }

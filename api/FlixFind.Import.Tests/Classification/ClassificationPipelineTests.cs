@@ -129,6 +129,7 @@ public sealed class ClassificationPipelineTests(PostgresFixture db) : IAsyncLife
             ["places"] = new[] { "Seoul" },
             ["subjects"] = Array.Empty<string>(),
             ["overview"] = overview,
+            ["tagline"] = "Two brothers, one love. Tense and tender.",
             ["content_warnings"] = new Dictionary<string, object>
             {
                 ["vomit"] = new { status = vomitStatus ?? (vomit ? "present" : "absent"), note = "A scene.", source = "own knowledge" },
@@ -271,6 +272,7 @@ public sealed class ClassificationPipelineTests(PostgresFixture db) : IAsyncLife
 
         Assert.Equal("TMDB text", await db.ScalarAsync<string>($"SELECT overview FROM catalog.title WHERE title_id = {id}"));
         Assert.Equal("A spoiler-free setup.", await db.ScalarAsync<string>($"SELECT search_overview FROM catalog.title WHERE title_id = {id}"));
+        Assert.Equal("Two brothers, one love. Tense and tender.", await db.ScalarAsync<string>($"SELECT tagline FROM catalog.title WHERE title_id = {id}"));
         Assert.NotNull(await db.ScalarAsync<short?>($"SELECT format_id FROM catalog.title WHERE title_id = {id}"));
         Assert.Equal(["Seoul"], await db.ScalarAsync<string[]>($"SELECT about_places FROM catalog.title WHERE title_id = {id}"));
         Assert.Null(await db.ScalarAsync<string>($"SELECT embedding_model FROM catalog.title WHERE title_id = {id}"));

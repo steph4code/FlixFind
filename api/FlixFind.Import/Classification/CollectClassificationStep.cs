@@ -294,6 +294,7 @@ public sealed class CollectClassificationStep(
             title.AboutSubjects = r.Subjects;
             // The TMDB overview (title.Overview) is what users see and is never replaced.
             title.SearchOverview = r.Overview;
+            title.Tagline = r.Tagline;
             // The embedding was made from the old text. Clear both columns together (ck_title_embedding_model).
             title.Embedding = null;
             title.EmbeddingModel = null;

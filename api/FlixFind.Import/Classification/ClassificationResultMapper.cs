@@ -13,6 +13,7 @@ public sealed class ClassificationResultMapper(ILogger<ClassificationResultMappe
     public const int MaxPeople = 5;
     public const int MinOverviewWords = 80;
     public const int MaxOverviewWords = 120;
+    public const int MaxTaglineWords = 14;
 
     public ClassificationOutcome Map(string json, ClassificationVocabulary vocab, long titleId)
     {
@@ -69,6 +70,18 @@ public sealed class ClassificationResultMapper(ILogger<ClassificationResultMappe
                     issues.Add($"overview: {words} words, outside {MinOverviewWords}-{MaxOverviewWords}");
             }
 
+            var tagline = ReadString(root, ClassificationFields.Tagline)?.ReplaceLineEndings(" ").Trim();
+            if (string.IsNullOrEmpty(tagline))
+            {
+                tagline = null;
+            }
+            else
+            {
+                var words = tagline.Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries).Length;
+                if (words > MaxTaglineWords)
+                    issues.Add($"tagline: {words} words, more than {MaxTaglineWords}");
+            }
+
             var audit = ReadWarnings(root, vocab, issues);
             List<short> present = overviewOnly
                 ? []
@@ -92,6 +105,7 @@ public sealed class ClassificationResultMapper(ILogger<ClassificationResultMappe
                 EndingId = ending,
                 TimePeriodId = timePeriod,
                 Overview = overview,
+                Tagline = tagline,
                 StoryElements = ReadStrings(root, ClassificationFields.StoryElements),
                 People = people,
                 Events = ReadStrings(root, ClassificationFields.Events),

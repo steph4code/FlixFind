@@ -37,6 +37,7 @@ public sealed class TitleConfiguration : IEntityTypeConfiguration<Title>
         b.Property(x => x.OriginCountries).HasColumnName("origin_countries").HasColumnType("text[]");
         b.Property(x => x.Overview).HasColumnName("overview");
         b.Property(x => x.SearchOverview).HasColumnName("search_overview");
+        b.Property(x => x.Tagline).HasColumnName("tagline");
         b.Property(x => x.Status).HasColumnName("status");
         b.Property(x => x.IsLimitedSeries).HasColumnName("is_limited_series").HasDefaultValue(false);
         b.Property(x => x.ReleaseDate).HasColumnName("release_date");
