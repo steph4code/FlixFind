@@ -164,6 +164,21 @@
       "skip": "Skip"
     }
   },
+  "picks": {
+    "loading": {
+      "title": "Finding your 10...",
+      "status": "Finding your picks",
+      "subtitle": "Checking {{moods}} shows, and where they stream for you.",
+      "subtitleGeneric": "Checking shows and films from around the world, and where they stream for you."
+    },
+    "loadError": {
+      "title": "We couldn't find your picks",
+      "message": "Something went wrong while searching. Your answers are saved."
+    },
+    "results": {
+      "title": "Your picks"
+    }
+  },
   "signUp": {
     "back": "Back to the homepage",
     "title": "Create your free account",

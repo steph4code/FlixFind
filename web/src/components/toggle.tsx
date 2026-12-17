@@ -3,8 +3,10 @@ import { Toggle as TogglePrimitive } from '@/components/shadcn/toggle'
 import { cn } from '@/lib/utils'
 
 type ToggleProps = {
-  /** Already translated. */
+  /** Already translated. An icon works too, as long as `aria-label` names the button. */
   children: ReactNode
+  /** Already translated. Needed when `children` is only an icon. */
+  'aria-label'?: string
   pressed: boolean
   onPressedChange: (pressed: boolean) => void
   disabled?: boolean
@@ -14,6 +16,7 @@ type ToggleProps = {
 /** A text button that stays pressed (`aria-pressed`). Quiet until pressed, then it gets a bordered, raised tile. */
 export function Toggle({
   children,
+  'aria-label': ariaLabel,
   pressed,
   onPressedChange,
   disabled,
@@ -21,6 +24,7 @@ export function Toggle({
 }: ToggleProps) {
   return (
     <TogglePrimitive
+      aria-label={ariaLabel}
       pressed={pressed}
       onPressedChange={onPressedChange}
       disabled={disabled}

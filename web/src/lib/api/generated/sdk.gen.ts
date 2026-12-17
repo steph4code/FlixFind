@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { ClearMyReactionData, ClearMyReactionErrors, ClearMyReactionResponses, GetAccountData, GetAccountErrors, GetAccountResponses, GetCountriesData, GetCountriesResponses, GetFilterOptionsData, GetFilterOptionsResponses, GetMyFavoritesData, GetMyFavoritesErrors, GetMyFavoritesResponses, GetMyFiltersData, GetMyFiltersErrors, GetMyFiltersResponses, GetMyReactionsData, GetMyReactionsErrors, GetMyReactionsResponses, GetMyServicesData, GetMyServicesErrors, GetMyServicesResponses, GetStreamingServicesData, GetStreamingServicesErrors, GetStreamingServicesResponses, GetTagsData, GetTagsErrors, GetTagsResponses, GetTasteSuggestionsData, GetTasteSuggestionsErrors, GetTasteSuggestionsResponses, LookupTitlesData, LookupTitlesErrors, LookupTitlesResponses, SaveMyFiltersData, SaveMyFiltersErrors, SaveMyFiltersResponses, SaveMyReactionData, SaveMyReactionErrors, SaveMyReactionResponses, SaveMyServicesData, SaveMyServicesErrors, SaveMyServicesResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses, SearchTitlesData, SearchTitlesErrors, SearchTitlesResponses } from './types.gen';
+import type { AddToMyWatchlistData, AddToMyWatchlistErrors, AddToMyWatchlistResponses, ClearMyReactionData, ClearMyReactionErrors, ClearMyReactionResponses, GetAccountData, GetAccountErrors, GetAccountResponses, GetCountriesData, GetCountriesResponses, GetFilterOptionsData, GetFilterOptionsResponses, GetMyFavoritesData, GetMyFavoritesErrors, GetMyFavoritesResponses, GetMyFiltersData, GetMyFiltersErrors, GetMyFiltersResponses, GetMyReactionsData, GetMyReactionsErrors, GetMyReactionsResponses, GetMyServicesData, GetMyServicesErrors, GetMyServicesResponses, GetMyWatchlistData, GetMyWatchlistErrors, GetMyWatchlistResponses, GetStreamingServicesData, GetStreamingServicesErrors, GetStreamingServicesResponses, GetTagsData, GetTagsErrors, GetTagsResponses, GetTasteSuggestionsData, GetTasteSuggestionsErrors, GetTasteSuggestionsResponses, LookupTitlesData, LookupTitlesErrors, LookupTitlesResponses, RemoveFromMyWatchlistData, RemoveFromMyWatchlistErrors, RemoveFromMyWatchlistResponses, SaveMyFiltersData, SaveMyFiltersErrors, SaveMyFiltersResponses, SaveMyReactionData, SaveMyReactionErrors, SaveMyReactionResponses, SaveMyServicesData, SaveMyServicesErrors, SaveMyServicesResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses, SearchTitlesData, SearchTitlesErrors, SearchTitlesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -184,6 +184,39 @@ export const saveMyReaction = <ThrowOnError extends boolean = false>(options: Op
         'Content-Type': 'application/json',
         ...options.headers
     }
+});
+
+/**
+ * Get my watchlist
+ *
+ * Returns the ids of the titles the signed-in person saved to watch later, newest first.
+ */
+export const getMyWatchlist = <ThrowOnError extends boolean = false>(options?: Options<GetMyWatchlistData, ThrowOnError>): RequestResult<GetMyWatchlistResponses, GetMyWatchlistErrors, ThrowOnError> => (options?.client ?? client).get<GetMyWatchlistResponses, GetMyWatchlistErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/account/watchlist',
+    ...options
+});
+
+/**
+ * Remove a title from my watchlist
+ *
+ * Takes a title off the watchlist. Succeeds even when it was not there.
+ */
+export const removeFromMyWatchlist = <ThrowOnError extends boolean = false>(options: Options<RemoveFromMyWatchlistData, ThrowOnError>): RequestResult<RemoveFromMyWatchlistResponses, RemoveFromMyWatchlistErrors, ThrowOnError> => (options.client ?? client).delete<RemoveFromMyWatchlistResponses, RemoveFromMyWatchlistErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/account/watchlist/{titleId}',
+    ...options
+});
+
+/**
+ * Add a title to my watchlist
+ *
+ * Saves a title to watch later. Repeating a request changes nothing.
+ */
+export const addToMyWatchlist = <ThrowOnError extends boolean = false>(options: Options<AddToMyWatchlistData, ThrowOnError>): RequestResult<AddToMyWatchlistResponses, AddToMyWatchlistErrors, ThrowOnError> => (options.client ?? client).put<AddToMyWatchlistResponses, AddToMyWatchlistErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/account/watchlist/{titleId}',
+    ...options
 });
 
 /**

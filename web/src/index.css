@@ -45,6 +45,29 @@
 
   --spacing-touch: 44px; /* size-touch / min-h-touch: minimum touch target */
   --spacing-cta: 52px; /* h-cta: primary buttons and inputs */
+
+  /* Loading screen: the globe's arc orbits, and the skeleton tiles fill and empty in turn. */
+  --animate-globe-orbit: globe-orbit 6s linear infinite;
+  --animate-tile-fill: tile-fill 3s ease-in-out infinite both;
+
+  @keyframes globe-orbit {
+    to {
+      transform: rotate(360deg);
+    }
+  }
+
+  @keyframes tile-fill {
+    0%,
+    100% {
+      background-color: transparent;
+      border-color: var(--color-line-strong);
+    }
+    20%,
+    70% {
+      background-color: var(--color-marigold);
+      border-color: var(--color-marigold);
+    }
+  }
 }
 
 /* ---------- shadcn/ui theme variables, mapped to the brand ---------- */

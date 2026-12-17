@@ -365,6 +365,18 @@ CREATE TABLE account.user_title_reaction (
 CREATE INDEX ix_user_title_reaction_title ON account.user_title_reaction (title_id);
 CREATE INDEX ix_user_title_reaction_favorite ON account.user_title_reaction (user_id) WHERE is_favorite;
 
+-- Titles a person saved to watch later. At most one row per person and title; the watchlist lists newest first.
+CREATE TABLE account.watchlist_item (
+  user_id  integer     NOT NULL,
+  title_id bigint      NOT NULL,
+  added_at timestamptz NOT NULL DEFAULT now(),
+  CONSTRAINT pk_watchlist_item PRIMARY KEY (user_id, title_id),
+  CONSTRAINT fk_watchlist_item_user  FOREIGN KEY (user_id)  REFERENCES account."user" (user_id) ON DELETE CASCADE,
+  CONSTRAINT fk_watchlist_item_title FOREIGN KEY (title_id) REFERENCES catalog.title (title_id) ON DELETE CASCADE
+);
+CREATE INDEX ix_watchlist_item_title ON account.watchlist_item (title_id);
+CREATE INDEX ix_watchlist_item_user_added ON account.watchlist_item (user_id, added_at DESC);
+
 -- Which streaming service carries a title in a country.
 CREATE TABLE avail.title_provider (
   title_id   bigint   NOT NULL,

@@ -26,4 +26,13 @@ describe('Toggle', () => {
     await user.keyboard('{Enter}')
     expect(button).toHaveAttribute('aria-pressed', 'false')
   })
+
+  it('can be named by aria-label when it holds only an icon', () => {
+    render(
+      <Toggle aria-label="Save" pressed={false} onPressedChange={() => {}}>
+        <svg aria-hidden="true" />
+      </Toggle>,
+    )
+    expect(screen.getByRole('button', { name: 'Save' })).toBeInTheDocument()
+  })
 })

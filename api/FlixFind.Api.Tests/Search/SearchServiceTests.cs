@@ -279,6 +279,18 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
     }
 
     [Fact]
+    public async Task Cards_carry_the_origin_country()
+    {
+        await AddAsync(new Seed { Name = "Hollywood", Country = "US", Language = "en" });
+        await AddAsync(new Seed { Name = "Seoul" });
+
+        var cards = (await SearchAsync()).Titles.ToDictionary(c => c.Title);
+
+        Assert.Equal("US", cards["Hollywood"].OriginCountry);
+        Assert.Equal("KR", cards["Seoul"].OriginCountry);
+    }
+
+    [Fact]
     public async Task Inactive_and_unclassified_titles_are_never_found()
     {
         await AddAsync(new Seed { Name = "Visible" });

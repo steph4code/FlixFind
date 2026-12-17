@@ -4,6 +4,7 @@ using FlixFind.Api.FilterOptions;
 using FlixFind.Api.Reactions;
 using FlixFind.Api.Tags;
 using FlixFind.Api.Titles;
+using FlixFind.Api.Watchlist;
 
 namespace FlixFind.Api.Common;
 
@@ -17,6 +18,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<FilterOptionsService>();
         services.AddScoped<ReactionService>();
         services.AddScoped<TagService>();
+        services.AddScoped<WatchlistService>();
 
         services.AddMemoryCache();
         services.AddOptions<TitleOptions>()

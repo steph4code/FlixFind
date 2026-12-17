@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { clearMyReaction, getAccount, getCountries, getFilterOptions, getMyFavorites, getMyFilters, getMyReactions, getMyServices, getStreamingServices, getTags, getTasteSuggestions, lookupTitles, type Options, saveMyFilters, saveMyReaction, saveMyServices, savePreferences, searchTitles } from '../sdk.gen';
-import type { ClearMyReactionData, ClearMyReactionResponse, GetAccountData, GetAccountResponse, GetCountriesData, GetCountriesResponse, GetFilterOptionsData, GetFilterOptionsResponse, GetMyFavoritesData, GetMyFavoritesResponse, GetMyFiltersData, GetMyFiltersResponse, GetMyReactionsData, GetMyReactionsResponse, GetMyServicesData, GetMyServicesResponse, GetStreamingServicesData, GetStreamingServicesError, GetStreamingServicesResponse, GetTagsData, GetTagsError, GetTagsResponse, GetTasteSuggestionsData, GetTasteSuggestionsResponse, LookupTitlesData, LookupTitlesError, LookupTitlesResponse, SaveMyFiltersData, SaveMyFiltersError, SaveMyFiltersResponse, SaveMyReactionData, SaveMyReactionError, SaveMyReactionResponse, SaveMyServicesData, SaveMyServicesError, SaveMyServicesResponse, SavePreferencesData, SavePreferencesError, SavePreferencesResponse, SearchTitlesData, SearchTitlesError, SearchTitlesResponse } from '../types.gen';
+import { addToMyWatchlist, clearMyReaction, getAccount, getCountries, getFilterOptions, getMyFavorites, getMyFilters, getMyReactions, getMyServices, getMyWatchlist, getStreamingServices, getTags, getTasteSuggestions, lookupTitles, type Options, removeFromMyWatchlist, saveMyFilters, saveMyReaction, saveMyServices, savePreferences, searchTitles } from '../sdk.gen';
+import type { AddToMyWatchlistData, AddToMyWatchlistError, AddToMyWatchlistResponse, ClearMyReactionData, ClearMyReactionResponse, GetAccountData, GetAccountResponse, GetCountriesData, GetCountriesResponse, GetFilterOptionsData, GetFilterOptionsResponse, GetMyFavoritesData, GetMyFavoritesResponse, GetMyFiltersData, GetMyFiltersResponse, GetMyReactionsData, GetMyReactionsResponse, GetMyServicesData, GetMyServicesResponse, GetMyWatchlistData, GetMyWatchlistResponse, GetStreamingServicesData, GetStreamingServicesError, GetStreamingServicesResponse, GetTagsData, GetTagsError, GetTagsResponse, GetTasteSuggestionsData, GetTasteSuggestionsResponse, LookupTitlesData, LookupTitlesError, LookupTitlesResponse, RemoveFromMyWatchlistData, RemoveFromMyWatchlistResponse, SaveMyFiltersData, SaveMyFiltersError, SaveMyFiltersResponse, SaveMyReactionData, SaveMyReactionError, SaveMyReactionResponse, SaveMyServicesData, SaveMyServicesError, SaveMyServicesResponse, SavePreferencesData, SavePreferencesError, SavePreferencesResponse, SearchTitlesData, SearchTitlesError, SearchTitlesResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -323,6 +323,64 @@ export const saveMyReactionMutation = (options?: Partial<Options<SaveMyReactionD
     const mutationOptions: UseMutationOptions<SaveMyReactionResponse, SaveMyReactionError, Options<SaveMyReactionData>> = {
         mutationFn: async (fnOptions) => {
             const { data } = await saveMyReaction({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+export const getMyWatchlistQueryKey = (options?: Options<GetMyWatchlistData>) => createQueryKey('getMyWatchlist', options);
+
+/**
+ * Get my watchlist
+ *
+ * Returns the ids of the titles the signed-in person saved to watch later, newest first.
+ */
+export const getMyWatchlistOptions = (options?: Options<GetMyWatchlistData>) => queryOptions<GetMyWatchlistResponse, DefaultError, GetMyWatchlistResponse, ReturnType<typeof getMyWatchlistQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getMyWatchlist({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getMyWatchlistQueryKey(options)
+});
+
+/**
+ * Remove a title from my watchlist
+ *
+ * Takes a title off the watchlist. Succeeds even when it was not there.
+ */
+export const removeFromMyWatchlistMutation = (options?: Partial<Options<RemoveFromMyWatchlistData>>): UseMutationOptions<RemoveFromMyWatchlistResponse, DefaultError, Options<RemoveFromMyWatchlistData>> => {
+    const mutationOptions: UseMutationOptions<RemoveFromMyWatchlistResponse, DefaultError, Options<RemoveFromMyWatchlistData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await removeFromMyWatchlist({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
+
+/**
+ * Add a title to my watchlist
+ *
+ * Saves a title to watch later. Repeating a request changes nothing.
+ */
+export const addToMyWatchlistMutation = (options?: Partial<Options<AddToMyWatchlistData>>): UseMutationOptions<AddToMyWatchlistResponse, AddToMyWatchlistError, Options<AddToMyWatchlistData>> => {
+    const mutationOptions: UseMutationOptions<AddToMyWatchlistResponse, AddToMyWatchlistError, Options<AddToMyWatchlistData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await addToMyWatchlist({
                 ...options,
                 ...fnOptions,
                 throwOnError: true

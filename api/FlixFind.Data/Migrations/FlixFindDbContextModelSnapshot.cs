@@ -1478,6 +1478,35 @@ namespace FlixFind.Data.Migrations
                         });
                 });
 
+            modelBuilder.Entity("FlixFind.Data.Entities.WatchlistItem", b =>
+                {
+                    b.Property<int>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<long>("TitleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("title_id");
+
+                    b.Property<DateTimeOffset>("AddedAt")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("added_at")
+                        .HasDefaultValueSql("now()");
+
+                    b.HasKey("UserId", "TitleId")
+                        .HasName("pk_watchlist_item");
+
+                    b.HasIndex("TitleId")
+                        .HasDatabaseName("ix_watchlist_item_title");
+
+                    b.HasIndex("UserId", "AddedAt")
+                        .IsDescending(false, true)
+                        .HasDatabaseName("ix_watchlist_item_user_added");
+
+                    b.ToTable("watchlist_item", "account");
+                });
+
             modelBuilder.Entity("FlixFind.Data.Entities.AgeRating", b =>
                 {
                     b.HasOne("FlixFind.Data.Entities.Country", null)
@@ -1898,6 +1927,23 @@ namespace FlixFind.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_user_title_reaction_user");
+                });
+
+            modelBuilder.Entity("FlixFind.Data.Entities.WatchlistItem", b =>
+                {
+                    b.HasOne("FlixFind.Data.Entities.Title", null)
+                        .WithMany()
+                        .HasForeignKey("TitleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_watchlist_item_title");
+
+                    b.HasOne("FlixFind.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_watchlist_item_user");
                 });
 #pragma warning restore 612, 618
         }

@@ -38,10 +38,10 @@ export function TastePage() {
                 ? t('onboarding.taste.rated', { count })
                 : t('onboarding.taste.ratedNone')}
             </p>
-            <Link to="/" appearance="button" size="cta" fullWidth>
+            <Link to="/picks" appearance="button" size="cta" fullWidth>
               {t('onboarding.taste.showPicks')}
             </Link>
-            <Link to="/" appearance="button" variant="ghost" fullWidth>
+            <Link to="/picks" appearance="button" variant="ghost" fullWidth>
               {t('onboarding.taste.skip')}
             </Link>
           </div>
@@ -52,10 +52,10 @@ export function TastePage() {
 
         <Separator />
         <div className="flex items-center justify-end gap-4">
-          <Link to="/" appearance="button" variant="ghost">
+          <Link to="/picks" appearance="button" variant="ghost">
             {t('onboarding.taste.skip')}
           </Link>
-          <Link to="/" appearance="button" size="cta">
+          <Link to="/picks" appearance="button" size="cta">
             {t('onboarding.taste.showPicks')}
           </Link>
         </div>
