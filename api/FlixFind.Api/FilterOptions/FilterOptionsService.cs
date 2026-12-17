@@ -9,7 +9,8 @@ namespace FlixFind.Api.FilterOptions;
 /// </summary>
 public sealed class FilterOptionsService(FlixFindDbContext db)
 {
-    // Age bands are not per country yet: that needs certification data we don't store.
+    // The bands are the same everywhere. Each country's ratings map to a minimum age in catalog.age_rating,
+    // and title_age_rating links titles to those ratings, so a search can match a band against a viewer's country.
     private static readonly AgeBandDto[] AgeBands =
     [
         new("under-7", 0, 6),

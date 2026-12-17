@@ -13,6 +13,12 @@ public sealed class ImportStats
     public long LanguagesSeeded { get; set; }
     public long CountriesSeeded { get; set; }
     public long ServicesRefreshed { get; set; }
+
+    /// <summary>Age ratings TMDB listed that weren't in catalog.age_rating yet.</summary>
+    public long AgeRatingsAdded { get; set; }
+
+    /// <summary>Age ratings still waiting for someone to set a minimum age.</summary>
+    public long AgeRatingsWithoutAge { get; set; }
     public long Matched { get; set; }
     public long NotFound { get; set; }
     public long Errors { get; set; }
@@ -51,6 +57,9 @@ public sealed class ImportStats
 
         if (LanguagesSeeded + CountriesSeeded > 0)
             sb.AppendLine($"  reference data: {LanguagesSeeded:N0} languages, {CountriesSeeded:N0} countries");
+
+        if (AgeRatingsAdded + AgeRatingsWithoutAge > 0)
+            sb.AppendLine($"  age ratings: {AgeRatingsAdded:N0} added, {AgeRatingsWithoutAge:N0} without a minimum age");
 
         if (ServicesRefreshed > 0)
             sb.AppendLine($"  streaming services refreshed: {ServicesRefreshed:N0}");

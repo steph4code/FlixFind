@@ -17,6 +17,7 @@ public sealed class TitleEnrichmentTests(PostgresFixture db) : IAsyncLifetime
     public async Task InitializeAsync()
     {
         await db.ExecAsync("DELETE FROM catalog.title");
+        await db.ExecAsync("DELETE FROM catalog.age_rating");
         await db.ExecAsync("DELETE FROM catalog.person");
         await db.ExecAsync("""
             INSERT INTO catalog.language (code, english_name) VALUES ('en', 'English') ON CONFLICT DO NOTHING;
@@ -103,7 +104,7 @@ public sealed class TitleEnrichmentTests(PostgresFixture db) : IAsyncLifetime
     public async Task Deleting_a_title_removes_its_credits_ratings_and_providers()
     {
         await db.ExecAsync(Credit("cast"));
-        await db.ExecAsync($"INSERT INTO catalog.title_age_rating (title_id, country, raw_rating, min_age) VALUES ({_titleId}, 'US', 'TV-MA', 17)");
+        await LinkRating("TV-MA");
         await db.ExecAsync($"""
             INSERT INTO avail.title_provider (title_id, country, service_id, first_seen)
             SELECT {_titleId}, 'US', min(service_id), current_date FROM avail.streaming_service
@@ -116,17 +117,41 @@ public sealed class TitleEnrichmentTests(PostgresFixture db) : IAsyncLifetime
         Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM avail.title_provider"));
     }
 
-    [Fact]
-    public async Task Age_rating_is_one_per_title_and_country_and_min_age_may_be_null()
+    /// <summary>Adds the rating to the lookup if needed, then links the test title to it.</summary>
+    private async Task LinkRating(string rating)
     {
-        await db.ExecAsync($"INSERT INTO catalog.title_age_rating (title_id, country, raw_rating) VALUES ({_titleId}, 'US', 'NR')");
-        await AssertRejected(Unique,
-            $"INSERT INTO catalog.title_age_rating (title_id, country, raw_rating, min_age) VALUES ({_titleId}, 'US', 'R', 17)");
+        await db.ExecAsync($"INSERT INTO catalog.age_rating (country, rating, min_age) VALUES ('US', '{rating}', 17) ON CONFLICT DO NOTHING");
+        await db.ExecAsync($"""
+            INSERT INTO catalog.title_age_rating (title_id, age_rating_id)
+            SELECT {_titleId}, age_rating_id FROM catalog.age_rating WHERE country = 'US' AND rating = '{rating}'
+            """);
     }
 
     [Fact]
-    public Task Age_rating_for_unknown_country_is_rejected() => AssertRejected(ForeignKey,
-        $"INSERT INTO catalog.title_age_rating (title_id, country, raw_rating) VALUES ({_titleId}, 'ZZ', 'R')");
+    public async Task A_title_links_to_a_rating_once()
+    {
+        await LinkRating("R");
+
+        await AssertRejected(Unique, $"""
+            INSERT INTO catalog.title_age_rating (title_id, age_rating_id)
+            SELECT {_titleId}, age_rating_id FROM catalog.age_rating WHERE country = 'US' AND rating = 'R'
+            """);
+    }
+
+    [Fact]
+    public Task A_title_cannot_link_to_a_rating_that_does_not_exist() => AssertRejected(ForeignKey,
+        $"INSERT INTO catalog.title_age_rating (title_id, age_rating_id) VALUES ({_titleId}, -1)");
+
+    [Fact]
+    public async Task A_rating_is_unique_per_country_and_min_age_may_be_null()
+    {
+        await db.ExecAsync("INSERT INTO catalog.age_rating (country, rating) VALUES ('US', 'NR')");
+        await AssertRejected(Unique, "INSERT INTO catalog.age_rating (country, rating, min_age) VALUES ('US', 'NR', 17)");
+    }
+
+    [Fact]
+    public Task A_rating_for_an_unknown_country_is_rejected() => AssertRejected(ForeignKey,
+        "INSERT INTO catalog.age_rating (country, rating) VALUES ('ZZ', 'R')");
 
     [Fact]
     public async Task Provider_rows_are_unique_per_title_country_and_service_and_the_service_must_exist()

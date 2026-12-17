@@ -5,6 +5,7 @@ namespace FlixFind.Data;
 
 public sealed class FlixFindDbContext(DbContextOptions<FlixFindDbContext> options) : DbContext(options)
 {
+    public DbSet<AgeRating> AgeRatings => Set<AgeRating>();
     public DbSet<Audience> Audiences => Set<Audience>();
     public DbSet<BasedOn> BasedOn => Set<BasedOn>();
     public DbSet<ContentWarning> ContentWarnings => Set<ContentWarning>();

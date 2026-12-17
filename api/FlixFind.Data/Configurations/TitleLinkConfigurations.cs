@@ -103,29 +103,49 @@ public sealed class TitleCreditConfiguration : IEntityTypeConfiguration<TitleCre
     }
 }
 
+public sealed class AgeRatingConfiguration : IEntityTypeConfiguration<AgeRating>
+{
+    public void Configure(EntityTypeBuilder<AgeRating> b)
+    {
+        b.ToTable("age_rating");
+
+        b.HasKey(x => x.AgeRatingId).HasName("pk_age_rating");
+        b.Property(x => x.AgeRatingId).HasColumnName("age_rating_id").ValueGeneratedOnAdd();
+        b.Property(x => x.Country).HasColumnName("country").HasColumnType("char(2)");
+        b.Property(x => x.Rating).HasColumnName("rating");
+        b.Property(x => x.MinAge).HasColumnName("min_age");
+
+        // A rating row belongs to its country, so it goes when the country does.
+        b.HasOne<Country>().WithMany()
+            .HasForeignKey(x => x.Country)
+            .HasConstraintName("fk_age_rating_country")
+            .OnDelete(DeleteBehavior.Cascade);
+
+        b.HasIndex(x => new { x.Country, x.Rating }).IsUnique().HasDatabaseName("ux_age_rating_country_rating");
+    }
+}
+
 public sealed class TitleAgeRatingConfiguration : IEntityTypeConfiguration<TitleAgeRating>
 {
     public void Configure(EntityTypeBuilder<TitleAgeRating> b)
     {
         b.ToTable("title_age_rating");
 
-        b.HasKey(x => new { x.TitleId, x.Country }).HasName("pk_title_age_rating");
+        b.HasKey(x => new { x.TitleId, x.AgeRatingId }).HasName("pk_title_age_rating");
         b.Property(x => x.TitleId).HasColumnName("title_id");
-        b.Property(x => x.Country).HasColumnName("country").HasColumnType("char(2)");
-        b.Property(x => x.RawRating).HasColumnName("raw_rating");
-        b.Property(x => x.MinAge).HasColumnName("min_age");
+        b.Property(x => x.AgeRatingId).HasColumnName("age_rating_id");
 
         b.HasOne<Title>().WithMany()
             .HasForeignKey(x => x.TitleId)
             .HasConstraintName("fk_title_age_rating_title")
             .OnDelete(DeleteBehavior.Cascade);
-        b.HasOne<Country>().WithMany()
-            .HasForeignKey(x => x.Country)
-            .HasConstraintName("fk_title_age_rating_country")
+        b.HasOne<AgeRating>().WithMany()
+            .HasForeignKey(x => x.AgeRatingId)
+            .HasConstraintName("fk_title_age_rating_age_rating")
             .OnDelete(DeleteBehavior.Restrict);
 
-        // "Suitable for this age in my country."
-        b.HasIndex(x => new { x.Country, x.MinAge }).HasDatabaseName("ix_title_age_rating_country_age");
+        // "Which titles carry this rating", the way the age filter looks them up.
+        b.HasIndex(x => new { x.AgeRatingId, x.TitleId }).HasDatabaseName("ix_title_age_rating_rating_title");
     }
 }
 

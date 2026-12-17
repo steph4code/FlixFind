@@ -25,6 +25,39 @@ namespace FlixFind.Data.Migrations
             NpgsqlModelBuilderExtensions.HasPostgresExtension(modelBuilder, "vector");
             NpgsqlModelBuilderExtensions.UseIdentityByDefaultColumns(modelBuilder);
 
+            modelBuilder.Entity("FlixFind.Data.Entities.AgeRating", b =>
+                {
+                    b.Property<int>("AgeRatingId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("age_rating_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("AgeRatingId"));
+
+                    b.Property<string>("Country")
+                        .IsRequired()
+                        .HasColumnType("char(2)")
+                        .HasColumnName("country");
+
+                    b.Property<short?>("MinAge")
+                        .HasColumnType("smallint")
+                        .HasColumnName("min_age");
+
+                    b.Property<string>("Rating")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("rating");
+
+                    b.HasKey("AgeRatingId")
+                        .HasName("pk_age_rating");
+
+                    b.HasIndex("Country", "Rating")
+                        .IsUnique()
+                        .HasDatabaseName("ux_age_rating_country_rating");
+
+                    b.ToTable("age_rating", "catalog");
+                });
+
             modelBuilder.Entity("FlixFind.Data.Entities.Audience", b =>
                 {
                     b.Property<short>("Id")
@@ -1088,24 +1121,15 @@ namespace FlixFind.Data.Migrations
                         .HasColumnType("bigint")
                         .HasColumnName("title_id");
 
-                    b.Property<string>("Country")
-                        .HasColumnType("char(2)")
-                        .HasColumnName("country");
+                    b.Property<int>("AgeRatingId")
+                        .HasColumnType("integer")
+                        .HasColumnName("age_rating_id");
 
-                    b.Property<short?>("MinAge")
-                        .HasColumnType("smallint")
-                        .HasColumnName("min_age");
-
-                    b.Property<string>("RawRating")
-                        .IsRequired()
-                        .HasColumnType("text")
-                        .HasColumnName("raw_rating");
-
-                    b.HasKey("TitleId", "Country")
+                    b.HasKey("TitleId", "AgeRatingId")
                         .HasName("pk_title_age_rating");
 
-                    b.HasIndex("Country", "MinAge")
-                        .HasDatabaseName("ix_title_age_rating_country_age");
+                    b.HasIndex("AgeRatingId", "TitleId")
+                        .HasDatabaseName("ix_title_age_rating_rating_title");
 
                     b.ToTable("title_age_rating", "catalog");
                 });
@@ -1370,6 +1394,16 @@ namespace FlixFind.Data.Migrations
                     b.ToTable("user_service", "account");
                 });
 
+            modelBuilder.Entity("FlixFind.Data.Entities.AgeRating", b =>
+                {
+                    b.HasOne("FlixFind.Data.Entities.Country", null)
+                        .WithMany()
+                        .HasForeignKey("Country")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_age_rating_country");
+                });
+
             modelBuilder.Entity("FlixFind.Data.Entities.ImportRun", b =>
                 {
                     b.OwnsMany("FlixFind.Data.Entities.ClassificationBatch", "ClassificationBatches", b1 =>
@@ -1609,12 +1643,12 @@ namespace FlixFind.Data.Migrations
 
             modelBuilder.Entity("FlixFind.Data.Entities.TitleAgeRating", b =>
                 {
-                    b.HasOne("FlixFind.Data.Entities.Country", null)
+                    b.HasOne("FlixFind.Data.Entities.AgeRating", null)
                         .WithMany()
-                        .HasForeignKey("Country")
+                        .HasForeignKey("AgeRatingId")
                         .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired()
-                        .HasConstraintName("fk_title_age_rating_country");
+                        .HasConstraintName("fk_title_age_rating_age_rating");
 
                     b.HasOne("FlixFind.Data.Entities.Title", null)
                         .WithMany()

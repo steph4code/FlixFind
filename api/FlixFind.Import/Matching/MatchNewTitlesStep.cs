@@ -2,6 +2,7 @@ using System.Diagnostics;
 using FlixFind.Data;
 using FlixFind.Data.Entities;
 using FlixFind.Import.Pipeline;
+using FlixFind.Import.Tmdb;
 using Microsoft.Extensions.Options;
 using Npgsql;
 
@@ -56,8 +57,8 @@ public sealed class MatchNewTitlesStep(
             var (outcomes, tripped) = await MatchPageAsync(matcher, candidates, opts.MaxConcurrency, consecutiveFailed, ct);
             consecutiveFailed = tripped.Consecutive;
 
-            var (titles, failures, matched, notFound, errors) = await SortOutcomesAsync(candidates, outcomes, languages, ctx.RunId, ct);
-            var inserted = await writer.SavePageAsync(titles, failures, ct);
+            var (titles, failures, matched, notFound, errors, ageRatings) = await SortOutcomesAsync(candidates, outcomes, languages, ctx.RunId, ct);
+            var inserted = await writer.SavePageAsync(titles, failures, ct, ageRatings);
 
             ctx.Stats.Matched += matched;
             ctx.Stats.NotFound += notFound;
@@ -132,7 +133,8 @@ public sealed class MatchNewTitlesStep(
         return (outcomes, (consecutive, aborted));
     }
 
-    private async Task<(List<Title> Titles, List<MatchFailure> Failures, int Matched, int NotFound, int Errors)> SortOutcomesAsync(
+    private async Task<(List<Title> Titles, List<MatchFailure> Failures, int Matched, int NotFound, int Errors,
+        Dictionary<(Kind, int), IReadOnlyList<AgeRatingKey>> AgeRatings)> SortOutcomesAsync(
         List<Candidate> candidates, MatchResult?[] outcomes, HashSet<string> languages, Guid runId, CancellationToken ct)
     {
         var titles = new List<Title>();
@@ -140,6 +142,7 @@ public sealed class MatchNewTitlesStep(
         int matched = 0, notFound = 0, errors = 0;
         var seen = new Dictionary<(Kind, int), string>();
         var toCheck = new List<Title>();
+        var ageRatings = new Dictionary<(Kind, int), IReadOnlyList<AgeRatingKey>>();
 
         for (var i = 0; i < candidates.Count; i++)
         {
@@ -184,6 +187,7 @@ public sealed class MatchNewTitlesStep(
                     }
 
                     seen[(title.Kind, title.TmdbId)] = c.ImdbId;
+                    ageRatings[(title.Kind, title.TmdbId)] = m.Details.AgeRatings;
                     toCheck.Add(title);
                     break;
             }
@@ -198,6 +202,6 @@ public sealed class MatchNewTitlesStep(
                 titles.Add(title);
         }
 
-        return (titles, failures, matched, notFound, errors);
+        return (titles, failures, matched, notFound, errors, ageRatings);
     }
 }

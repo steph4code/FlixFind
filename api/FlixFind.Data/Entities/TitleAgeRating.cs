@@ -1,17 +1,28 @@
 namespace FlixFind.Data.Entities;
 
-/// <summary>A title's age rating in one country, as published ("TV-MA", "15") and as a minimum age.</summary>
-public sealed class TitleAgeRating
+/// <summary>
+/// A rating one country publishes ("TV-MA" in US, "15" in GB) and the minimum age it means.
+/// Seeded by a migration, then grown by the import as TMDB shows ratings we haven't seen.
+/// </summary>
+public sealed class AgeRating
 {
-    public long TitleId { get; set; }
+    public int AgeRatingId { get; set; }
 
     /// <summary>ISO 3166-1 alpha-2 code.</summary>
     public required string Country { get; set; }
 
-    public required string RawRating { get; set; }
+    /// <summary>The rating exactly as TMDB publishes it.</summary>
+    public required string Rating { get; set; }
 
-    /// <summary>Null when the rating carries no age, such as "NR".</summary>
+    /// <summary>Null when the rating carries no age, such as "NR", or when nobody has decided yet.</summary>
     public short? MinAge { get; set; }
+}
+
+/// <summary>A title carries an age rating. The rating row says which country it is for and what age it means.</summary>
+public sealed class TitleAgeRating
+{
+    public long TitleId { get; set; }
+    public int AgeRatingId { get; set; }
 }
 
 /// <summary>A streaming service that carries a title in one country.</summary>

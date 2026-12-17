@@ -1,4 +1,5 @@
 using FlixFind.Data.Entities;
+using FlixFind.Import.Tmdb;
 
 namespace FlixFind.Import.Matching;
 
@@ -26,4 +27,7 @@ public sealed record TitleDetails
     public int? RuntimeMinutes { get; init; }
     public int? SeasonCount { get; init; }
     public int? EpisodeCount { get; init; }
+
+    /// <summary>The ratings TMDB lists for this title, one per country at most.</summary>
+    public IReadOnlyList<AgeRatingKey> AgeRatings { get; init; } = [];
 }

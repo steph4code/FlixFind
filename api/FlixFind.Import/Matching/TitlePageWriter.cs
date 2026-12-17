@@ -1,6 +1,7 @@
 using FlixFind.Data;
 using FlixFind.Data.Entities;
 using Microsoft.EntityFrameworkCore;
+using FlixFind.Import.Tmdb;
 using Npgsql;
 
 namespace FlixFind.Import.Matching;
@@ -36,7 +37,9 @@ public sealed class TitlePageWriter(
     private static string KindName(Kind kind) => kind == Kind.Movie ? "movie" : "tv";
 
     /// <summary>Saves titles and failure rows in one transaction; if a title is rejected, redoes the page row by row.</summary>
-    public async Task<int> SavePageAsync(List<Title> titles, List<MatchFailure> failures, CancellationToken ct)
+    public async Task<int> SavePageAsync(
+        List<Title> titles, List<MatchFailure> failures, CancellationToken ct,
+        IReadOnlyDictionary<(Kind, int), IReadOnlyList<AgeRatingKey>>? ageRatings = null)
     {
         if (titles.Count == 0 && failures.Count == 0) return 0;
 
@@ -47,6 +50,7 @@ public sealed class TitlePageWriter(
             await using var tx = await db.Database.BeginTransactionAsync(ct);
             db.Titles.AddRange(titles);
             await db.SaveChangesAsync(ct);
+            await SaveAgeRatingsAsync(db, titles, ageRatings, ct);
             await ClearFailuresAsync(db, titles.Select(t => t.ImdbId).ToArray(), ct);
             await UpsertFailuresAsync(db, failures, ct);
             await tx.CommitAsync(ct);
@@ -65,8 +69,10 @@ public sealed class TitlePageWriter(
             {
                 await using var scope = scopes.CreateAsyncScope();
                 var db = scope.ServiceProvider.GetRequiredService<FlixFindDbContext>();
-                db.Titles.Add(Clone(title));
+                var copy = Clone(title);
+                db.Titles.Add(copy);
                 await db.SaveChangesAsync(ct);
+                await SaveAgeRatingsAsync(db, [copy], ageRatings, ct);
                 await ClearFailuresAsync(db, [title.ImdbId], ct);
                 saved++;
             }
@@ -92,6 +98,63 @@ public sealed class TitlePageWriter(
         ImdbRating = t.ImdbRating, ImdbVotes = t.ImdbVotes, IsActive = t.IsActive,
         CreatedAt = t.CreatedAt, UpdatedAt = t.UpdatedAt, CreatedByRunId = t.CreatedByRunId,
     };
+
+    /// <summary>
+    /// Links saved titles to their age ratings. A rating we haven't seen is added to catalog.age_rating with the age
+    /// its text implies, or null, so nothing TMDB says is lost. Ratings for a country not in the catalog are skipped.
+    /// </summary>
+    private static async Task SaveAgeRatingsAsync(
+        FlixFindDbContext db, List<Title> saved,
+        IReadOnlyDictionary<(Kind, int), IReadOnlyList<AgeRatingKey>>? ageRatings, CancellationToken ct)
+    {
+        if (ageRatings is null || ageRatings.Count == 0) return;
+
+        var wanted = saved
+            .SelectMany(t => ageRatings.TryGetValue((t.Kind, t.TmdbId), out var list) ? list : [])
+            .Distinct()
+            .ToList();
+        if (wanted.Count == 0) return;
+
+        var countries = wanted.Select(r => r.Country).ToArray();
+        var ratings = wanted.Select(r => r.Rating).ToArray();
+        var ages = wanted.Select(r => AgeRatingRules.MinAgeFor(r.Rating) is { } a ? (int?)a : null).ToArray();
+        await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO catalog.age_rating (country, rating, min_age)
+            SELECT u.country, u.rating, u.min_age::smallint
+            FROM unnest({countries}::char(2)[], {ratings}::text[], {ages}::int[]) AS u(country, rating, min_age)
+            JOIN catalog.country c ON c.code = u.country
+            ON CONFLICT (country, rating) DO NOTHING
+            """, ct);
+
+        var distinctCountries = countries.Distinct().ToArray();
+        var ids = (await db.AgeRatings.AsNoTracking()
+                .Where(r => distinctCountries.Contains(r.Country))
+                .Select(r => new { r.Country, r.Rating, r.AgeRatingId })
+                .ToListAsync(ct))
+            .ToDictionary(r => new AgeRatingKey(r.Country, r.Rating), r => r.AgeRatingId);
+
+        var titleIds = new List<long>();
+        var ratingIds = new List<int>();
+        foreach (var title in saved)
+        {
+            if (!ageRatings.TryGetValue((title.Kind, title.TmdbId), out var list)) continue;
+            foreach (var key in list)
+            {
+                if (!ids.TryGetValue(key, out var id)) continue;
+                titleIds.Add(title.TitleId);
+                ratingIds.Add(id);
+            }
+        }
+        if (titleIds.Count == 0) return;
+
+        var titleIdArray = titleIds.ToArray();
+        var ratingIdArray = ratingIds.ToArray();
+        await db.Database.ExecuteSqlAsync($"""
+            INSERT INTO catalog.title_age_rating (title_id, age_rating_id)
+            SELECT * FROM unnest({titleIdArray}::bigint[], {ratingIdArray}::int[])
+            ON CONFLICT DO NOTHING
+            """, ct);
+    }
 
     private static Task<int> ClearFailuresAsync(FlixFindDbContext db, string[] imdbIds, CancellationToken ct) =>
         imdbIds.Length == 0

@@ -21,7 +21,18 @@ public sealed record TmdbMovie(
     string? Status,
     int? Runtime,
     string[]? OriginCountry,
-    List<TmdbCountryRef>? ProductionCountries);
+    List<TmdbCountryRef>? ProductionCountries,
+    TmdbReleaseDates? ReleaseDates = null);
+
+/// <summary>Movie ratings, sent when the request asks for append_to_response=release_dates.</summary>
+public sealed record TmdbReleaseDates(List<TmdbCountryReleases>? Results);
+
+public sealed record TmdbCountryReleases(
+    [property: JsonPropertyName("iso_3166_1")] string? Code,
+    List<TmdbReleaseDate>? ReleaseDates);
+
+/// <summary>Type is TMDB's release type: 1 premiere, 2 limited theatrical, 3 theatrical, 4 digital, 5 physical, 6 tv.</summary>
+public sealed record TmdbReleaseDate(string? Certification, int? Type);
 
 public sealed record TmdbTv(
     int Id,
@@ -36,7 +47,20 @@ public sealed record TmdbTv(
     string? Status,
     string[]? OriginCountry,
     int? NumberOfSeasons,
-    int? NumberOfEpisodes);
+    int? NumberOfEpisodes,
+    TmdbContentRatings? ContentRatings = null);
+
+/// <summary>Tv ratings, sent when the request asks for append_to_response=content_ratings.</summary>
+public sealed record TmdbContentRatings(List<TmdbContentRating>? Results);
+
+public sealed record TmdbContentRating(
+    [property: JsonPropertyName("iso_3166_1")] string? Code,
+    string? Rating);
+
+/// <summary>The ratings TMDB knows, by country code, from /certification/movie/list and /certification/tv/list.</summary>
+public sealed record TmdbCertificationsResponse(Dictionary<string, List<TmdbCertification>>? Certifications);
+
+public sealed record TmdbCertification(string? Certification);
 
 public sealed record TmdbLanguage(
     [property: JsonPropertyName("iso_639_1")] string Code,

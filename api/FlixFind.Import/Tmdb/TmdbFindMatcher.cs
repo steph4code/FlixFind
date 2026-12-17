@@ -83,6 +83,7 @@ public sealed class TmdbFindMatcher(TmdbClient client, ILogger<TmdbFindMatcher> 
             Status = m.Status,
             OriginCountries = countries,
             RuntimeMinutes = m.Runtime is > 0 ? m.Runtime : null,
+            AgeRatings = MovieRatings(m),
         });
     }
 
@@ -107,8 +108,23 @@ public sealed class TmdbFindMatcher(TmdbClient client, ILogger<TmdbFindMatcher> 
             OriginCountries = NonBlank(t.OriginCountry),
             SeasonCount = t.NumberOfSeasons,
             EpisodeCount = t.NumberOfEpisodes,
+            AgeRatings = AgeRatingRules.Clean(
+                (t.ContentRatings?.Results ?? []).Select(r => new AgeRatingKey(r.Code ?? "", r.Rating ?? ""))),
         });
     }
+
+    /// <summary>Release types in the order we trust them: theatrical first, then the ways people watch at home.</summary>
+    private static readonly int[] ReleaseTypeOrder = [3, 2, 4, 5, 6, 1];
+
+    /// <summary>One rating per country: the first non-blank certification, taking release types in <see cref="ReleaseTypeOrder"/>.</summary>
+    private static IReadOnlyList<AgeRatingKey> MovieRatings(TmdbMovie m) =>
+        AgeRatingRules.Clean((m.ReleaseDates?.Results ?? []).Select(country => new AgeRatingKey(
+            country.Code ?? "",
+            (country.ReleaseDates ?? [])
+                .Where(r => !string.IsNullOrWhiteSpace(r.Certification))
+                .OrderBy(r => Array.IndexOf(ReleaseTypeOrder, r.Type ?? 0) is var i and >= 0 ? i : int.MaxValue)
+                .Select(r => r.Certification!)
+                .FirstOrDefault() ?? "")));
 
     private static (TitleDetails?, string?) Validate(TitleDetails d)
     {
