@@ -41,6 +41,23 @@ public sealed class WhyService(FlixFindDbContext db, IWhyClient client, IOptions
             db.TitleTags.Where(g => ids.Contains(g.TitleId) && g.IsCentral)
                 .Join(db.Tags, g => g.TagId, x => x.TagId, (g, x) => new Labelled(g.TitleId, x.Label, g.IsCentral)), ct);
 
+        // The tags and genres this title has that the titles they love have in common.
+        var common = taste?.CommonGround ?? TasteSignature.Empty;
+        var commonTags = common.TagIds;
+        var commonGenres = common.GenreIds;
+        var shared = new Dictionary<long, string[]>();
+        if (commonTags.Length + commonGenres.Length > 0)
+        {
+            var sharedTags = await LabelsAsync(
+                db.TitleTags.Where(g => ids.Contains(g.TitleId) && commonTags.Contains(g.TagId))
+                    .Join(db.Tags, g => g.TagId, x => x.TagId, (g, x) => new Labelled(g.TitleId, x.Label, g.IsCentral)), ct);
+            var sharedGenres = await LabelsAsync(
+                db.TitleGenres.Where(g => ids.Contains(g.TitleId) && commonGenres.Contains(g.GenreId))
+                    .Join(db.Genres, g => g.GenreId, x => x.Id, (g, x) => new Labelled(g.TitleId, x.Label, g.IsCentral)), ct);
+            foreach (var id in ids)
+                shared[id] = [.. sharedGenres.GetValueOrDefault(id, []).Concat(sharedTags.GetValueOrDefault(id, [])).Distinct()];
+        }
+
         var closest = new Dictionary<long, string>();
         var active = taste is { IsActive: true } && taste.NamedLiked.Count == taste.Liked.Count;
         var titles = new List<WhyTitle>();
@@ -68,7 +85,8 @@ public sealed class WhyService(FlixFindDbContext db, IWhyClient client, IOptions
             titles.Add(new WhyTitle(
                 card.TitleId, card.Title, card.Year, card.Kind.ToString().ToLowerInvariant(),
                 Truncate(row?.SearchOverview ?? row?.Overview),
-                genres.GetValueOrDefault(card.TitleId, []), themes.GetValueOrDefault(card.TitleId, []), closestLiked));
+                genres.GetValueOrDefault(card.TitleId, []), themes.GetValueOrDefault(card.TitleId, []), closestLiked,
+                shared.GetValueOrDefault(card.TitleId)));
         }
 
         var input = new WhyInput(

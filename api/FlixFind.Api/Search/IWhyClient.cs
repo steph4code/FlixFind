@@ -3,7 +3,8 @@ namespace FlixFind.Api.Search;
 /// <summary>One title to explain, with what the model may say about it.</summary>
 /// <param name="ClosestLiked">The title the person liked that this one is nearest to, or null when they have no taste yet.</param>
 public sealed record WhyTitle(
-    long TitleId, string Title, int? Year, string Kind, string? About, string[] Genres, string[] Themes, string? ClosestLiked);
+    long TitleId, string Title, int? Year, string Kind, string? About, string[] Genres, string[] Themes, string? ClosestLiked,
+    string[]? SharedTaste = null);
 
 /// <summary>Everything the model is told: what the person asked for, what they like, and the titles to explain.</summary>
 public sealed record WhyInput(

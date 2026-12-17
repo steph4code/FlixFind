@@ -29,6 +29,9 @@ public sealed class AnthropicWhyClient(
           title's description, genres and themes. Never add plot, cast or facts that are not there.
         - "closest_liked" is the liked title this one is nearest to. Name it (for example "Like Inception, which you liked,
           ...") only when the description, genres or themes make the link believable. If it is a stretch, leave it out.
+        - "liked_titles" starts with the person's favorites. "shared_taste" lists the genres and themes this title has in
+          common with the titles they love. When it is not empty, prefer saying what they share ("the same warm romance
+          as ...") over repeating only the mood they asked for.
         - If the match to the request is weak, say honestly what the title does offer. Do not invent a link.
         - No spoilers, no ratings, no hype words ("masterpiece", "must-watch"), no quoting the request back word for word.
         - Return one entry for every title_id in the input.

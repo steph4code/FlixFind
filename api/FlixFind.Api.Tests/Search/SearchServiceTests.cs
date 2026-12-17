@@ -803,6 +803,44 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
         Assert.Equal(["Like it", "Not like it"], await TitlesAsync(Sub));
     }
 
+    [Fact]
+    public async Task Tags_and_genres_the_favorites_share_lift_a_title_even_when_its_vector_is_no_closer()
+    {
+        await AddUserAsync();
+        var first = await AddAsync(new Seed { Name = "Fave one", Country = "US", Language = "en", Embedding = Vec(1, 0), Tags = ["time_travel"], Genres = ["comedy"] });
+        var second = await AddAsync(new Seed { Name = "Fave two", Country = "US", Language = "en", Embedding = Vec(1, 0), Tags = ["time_travel"], Genres = ["comedy", "drama"] });
+        await AddAsync(new Seed { Name = "Popular, nothing shared", Country = "US", Language = "en", Embedding = Vec(1, 0), Votes = 9000 });
+        await AddAsync(new Seed { Name = "Shares their tag and genre", Country = "US", Language = "en", Embedding = Vec(1, 0), Votes = 10, Tags = ["time_travel"], Genres = ["comedy"] });
+        _embeddings.Vectors["mood"] = Vec(1, 0);
+        Intent(("search_text", "mood"));
+
+        // No taste yet: votes decide.
+        Assert.Equal(["Popular, nothing shared", "Shares their tag and genre"], (await TitlesAsync(Sub)).Where(t => !t.StartsWith("Fave")));
+
+        await ReactAsync(first, Rating.Liked, favorite: true);
+        await ReactAsync(second, Rating.Liked, favorite: true);
+
+        Assert.Equal(["Shares their tag and genre", "Popular, nothing shared"], await TitlesAsync(Sub));
+    }
+
+    [Fact]
+    public async Task A_title_from_another_country_than_the_favorites_is_nudged_up()
+    {
+        await AddUserAsync();
+        var favorite = await AddAsync(new Seed { Name = "Favorite", Country = "US", Language = "en", Embedding = Vec(1, 0) });
+        await AddAsync(new Seed { Name = "Same country", Country = "US", Language = "en", Embedding = Vec(1, 0), Votes = 9000 });
+        await AddAsync(new Seed { Name = "Elsewhere", Country = "KR", Embedding = Vec(1, 0), Votes = 10 });
+        _embeddings.Vectors["mood"] = Vec(1, 0);
+        Intent(("search_text", "mood"));
+        await ReactAsync(favorite, Rating.Liked);   // liked, not a favorite: no countries to stay away from
+
+        Assert.Equal(["Same country", "Elsewhere"], await TitlesAsync(Sub));
+
+        await db.ExecAsync($"UPDATE account.user_title_reaction SET is_favorite = true WHERE title_id = {favorite}");
+
+        Assert.Equal(["Elsewhere", "Same country"], await TitlesAsync(Sub));
+    }
+
     [Theory]
     [InlineData(Rating.Disliked, false)]
     [InlineData(null, true)]

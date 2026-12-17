@@ -2,7 +2,7 @@ import { useTranslation } from 'react-i18next'
 import type { TitleCardDto } from '@/lib/api/generated/types.gen'
 import type { OwnedService } from '../../onboarding'
 import { countCountries } from '../pick-meta'
-import { PicksCredits } from './credits'
+import { TitleCredits } from '@/components/title-credits'
 import { EmptyResults } from './empty-results'
 import { PickCard } from './pick-card'
 import { PicksHeader } from './picks-header'
@@ -63,7 +63,7 @@ export function PicksResults({
           {canShowMore ? (
             <ShowMore onShowMore={onShowMore} isLoading={isFetchingMore} />
           ) : null}
-          <PicksCredits />
+          <TitleCredits />
         </>
       )}
     </main>

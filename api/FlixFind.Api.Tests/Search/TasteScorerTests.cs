@@ -68,4 +68,45 @@ public sealed class TasteScorerTests
         Assert.Equal(1.5, TasteScorer.Closeness(East, profile, 0.5, 0.25, favoriteBonus: 0.5), 6);
         Assert.Equal(1.0, TasteScorer.Closeness(North, profile, 0.5, 0.25, favoriteBonus: 0.5), 6);   // liked, not a favorite
     }
+
+    private static SignatureTitle Title(bool favorite, short[] tags, short[] genres, params string[] countries) =>
+        new(favorite, [.. tags.Select(t => (t, false))], [.. genres.Select(g => (g, false))], countries);
+
+    [Fact]
+    public void The_signature_keeps_only_tags_and_genres_that_at_least_two_titles_share()
+    {
+        var signature = TasteSignature.Build(
+        [
+            Title(true, [1, 2, 9], [10], "US"),
+            Title(true, [1, 2, 8], [10, 11], "US"),
+            Title(true, [1, 7], [12], "GB"),
+        ], maxTags: 8, maxGenres: 3);
+
+        Assert.Equal([1, 2], signature.TagIds);   // 1 is in all three, 2 in two; 7, 8 and 9 are one-offs
+        Assert.Equal([10], signature.GenreIds);
+        Assert.Equal(["US", "GB"], signature.FavoriteCountries);
+    }
+
+    [Fact]
+    public void A_central_tag_and_a_favorite_weigh_more_when_trimming_to_the_top()
+    {
+        var signature = TasteSignature.Build(
+        [
+            new SignatureTitle(true, [(1, false), (2, true)], [], ["US"]),
+            new SignatureTitle(false, [(1, false), (2, false)], [], ["FR"]),
+        ], maxTags: 1, maxGenres: 3);
+
+        Assert.Equal([2], signature.TagIds);
+        Assert.Equal(["US"], signature.FavoriteCountries);   // only favorites set the countries
+    }
+
+    [Fact]
+    public void One_title_alone_is_all_its_own_common_ground_and_none_means_empty()
+    {
+        var one = TasteSignature.Build([Title(true, [1, 2], [10], "JP")], 8, 3);
+
+        Assert.Equal([1, 2], one.TagIds);
+        Assert.Equal(TasteSignature.Empty, TasteSignature.Build([], 8, 3));
+        Assert.False(TasteSignature.Empty.HasTagsOrGenres);
+    }
 }

@@ -85,7 +85,27 @@ public sealed class SearchOptions
 
     /// <summary>How much extra a title's closeness to the nearest favorite counts, on top of it being close to a liked title.</summary>
     [Range(0, 1)]
-    public double FavoriteBonus { get; set; } = 0.5;
+    public double FavoriteBonus { get; set; } = 1.0;
+
+    /// <summary>Most the shared tags of the titles they like can subtract from the score: all of them on a title earns this much.</summary>
+    [Range(0, 1)]
+    public double TasteTagWeight { get; set; } = 0.12;
+
+    /// <summary>Most the shared genres of the titles they like can subtract from the score.</summary>
+    [Range(0, 1)]
+    public double TasteGenreWeight { get; set; } = 0.06;
+
+    /// <summary>Subtracted from the score of a title that shares no origin country with any favorite, to bring in titles from elsewhere.</summary>
+    [Range(0, 1)]
+    public double ForeignBoost { get; set; } = 0.03;
+
+    /// <summary>Most tags kept as common ground between the titles they like.</summary>
+    [Range(1, 50)]
+    public int MaxSignatureTags { get; set; } = 8;
+
+    /// <summary>Most genres kept as common ground between the titles they like.</summary>
+    [Range(1, 20)]
+    public int MaxSignatureGenres { get; set; } = 3;
 
     /// <summary>The newest this many liked, disliked and did-not-finish titles shape taste, each. Older ones are ignored.</summary>
     [Range(1, 500)]

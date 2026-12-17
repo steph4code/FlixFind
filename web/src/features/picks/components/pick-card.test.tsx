@@ -18,7 +18,7 @@ const watchlist = vi.hoisted(() => ({
 vi.mock('../../reactions', () => ({
   useTitleReaction: () => reaction,
 }))
-vi.mock('../hooks/use-watchlist', () => ({
+vi.mock('../../watchlist', () => ({
   useWatchlist: () => ({
     ids: watchlist.ids,
     has: () => watchlist.saved,
@@ -140,7 +140,7 @@ describe('PickCard', () => {
     })
     expect(save).toHaveAttribute('aria-pressed', 'false')
     await user.click(save)
-    expect(watchlist.toggle).toHaveBeenCalledWith(1)
+    expect(watchlist.toggle).toHaveBeenCalledWith(1, 'picks')
   })
 
   it('shows a saved title as pressed', async () => {

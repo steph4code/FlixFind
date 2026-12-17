@@ -27,7 +27,7 @@ vi.mock('../../onboarding', () => ({
 vi.mock('../../reactions', () => ({
   useTitleReaction: () => ({ state: { rating: null }, setRating: vi.fn() }),
 }))
-vi.mock('../hooks/use-watchlist', () => ({
+vi.mock('../../watchlist', () => ({
   useWatchlist: () => ({ ids: [], has: () => false, toggle: vi.fn() }),
 }))
 

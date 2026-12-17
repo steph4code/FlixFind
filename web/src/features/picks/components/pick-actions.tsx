@@ -3,7 +3,7 @@ import { useTranslation } from 'react-i18next'
 import { BookmarkToggle } from '@/components/bookmark-toggle'
 import { RatingButtons, type RatingOption } from '@/components/rating-buttons'
 import { useTitleReaction, type Rating } from '../../reactions'
-import { useWatchlist } from '../hooks/use-watchlist'
+import { useWatchlist } from '../../watchlist'
 
 type PickActionsProps = {
   titleId: number | string
@@ -47,7 +47,7 @@ export function PickActions({ titleId, titleName }: PickActionsProps) {
       <BookmarkToggle
         label={t('picks.card.save', { title: titleName })}
         pressed={watchlist.has(titleId)}
-        onPressedChange={() => watchlist.toggle(titleId)}
+        onPressedChange={() => watchlist.toggle(titleId, 'picks')}
         disabled={!watchlist.ids}
       />
     </div>

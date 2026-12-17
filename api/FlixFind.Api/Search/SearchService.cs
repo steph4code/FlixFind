@@ -186,33 +186,57 @@ public sealed class SearchService(
     {
         var take = options.Value.MaxTasteTitles;
 
-        async Task<List<(TasteTitle Title, float[] Vector)>> LoadAsync(Expression<Func<UserTitleReaction, bool>> which, int? limit)
+        async Task<List<(TasteTitle Title, float[] Vector, string[] Countries)>> LoadAsync(Expression<Func<UserTitleReaction, bool>> which, int? limit)
         {
             var query = db.UserTitleReactions.AsNoTracking()
                 .Where(r => r.UserId == userId)
                 .Where(which)
                 .Join(db.Titles.Where(t => t.Embedding != null), r => r.TitleId, t => t.TitleId,
-                    (r, t) => new { r.UpdatedAt, t.TitleId, t.DisplayTitle, t.Embedding })
+                    (r, t) => new { r.UpdatedAt, t.TitleId, t.DisplayTitle, t.Embedding, t.OriginCountries })
                 .OrderByDescending(x => x.UpdatedAt);
             var rows = await (limit is { } n ? query.Take(n) : query)
-                .Select(x => new { x.TitleId, x.DisplayTitle, x.Embedding })
+                .Select(x => new { x.TitleId, x.DisplayTitle, x.Embedding, x.OriginCountries })
                 .ToListAsync(ct);
-            return [.. rows.Select(x => (new TasteTitle(x.TitleId, x.DisplayTitle), ToFloats(x.Embedding!)))];
+            return [.. rows.Select(x => (new TasteTitle(x.TitleId, x.DisplayTitle), ToFloats(x.Embedding!), x.OriginCountries))];
         }
 
-        static float[][] Vectors(List<(TasteTitle Title, float[] Vector)> rows) => [.. rows.Select(r => r.Vector)];
+        static float[][] Vectors(List<(TasteTitle Title, float[] Vector, string[] Countries)> rows) => [.. rows.Select(r => r.Vector)];
 
         // Favorites always count, however many other titles there are; the cap only trims the rest.
         var favorites = await LoadAsync(r => r.IsFavorite, null);
         var liked = await LoadAsync(r => r.Rating == Rating.Liked && !r.IsFavorite, take);
         if (favorites.Count + liked.Count == 0) return null;
+        var signature = await BuildSignatureAsync(favorites, liked, ct);
         return new TasteProfile(
             [.. Vectors(favorites), .. Vectors(liked)],
             Vectors(await LoadAsync(r => r.Rating == Rating.Disliked, take)),
             // A rating says more than "did not finish", so only titles with no rating count here.
             Vectors(await LoadAsync(r => r.DidNotFinish && r.Rating == null, take)),
             Vectors(favorites),
-            [.. favorites.Concat(liked).Select(r => r.Title)]);
+            [.. favorites.Concat(liked).Select(r => r.Title)],
+            signature);
+    }
+
+    /// <summary>What the favorites and liked titles have in common: shared tags and genres, and the favorites' countries.</summary>
+    private async Task<TasteSignature> BuildSignatureAsync(
+        List<(TasteTitle Title, float[] Vector, string[] Countries)> favorites,
+        List<(TasteTitle Title, float[] Vector, string[] Countries)> liked, CancellationToken ct)
+    {
+        var opts = options.Value;
+        var ids = favorites.Concat(liked).Select(r => r.Title.TitleId).ToArray();
+        var tags = (await db.TitleTags.AsNoTracking().Where(x => ids.Contains(x.TitleId))
+            .Select(x => new { x.TitleId, x.TagId, x.IsCentral }).ToListAsync(ct))
+            .ToLookup(x => x.TitleId, x => (x.TagId, x.IsCentral));
+        var genres = (await db.TitleGenres.AsNoTracking().Where(x => ids.Contains(x.TitleId))
+            .Select(x => new { x.TitleId, x.GenreId, x.IsCentral }).ToListAsync(ct))
+            .ToLookup(x => x.TitleId, x => (x.GenreId, x.IsCentral));
+
+        SignatureTitle Of(bool favorite, (TasteTitle Title, float[] Vector, string[] Countries) row) =>
+            new(favorite, [.. tags[row.Title.TitleId]], [.. genres[row.Title.TitleId]], row.Countries);
+
+        return TasteSignature.Build(
+            [.. favorites.Select(r => Of(true, r)), .. liked.Select(r => Of(false, r))],
+            opts.MaxSignatureTags, opts.MaxSignatureGenres);
     }
 
     /// <summary>Active, classified titles that satisfy every hard filter. Boosts are not filters, so they are not here.</summary>
@@ -338,7 +362,8 @@ public sealed class SearchService(
     /// Orders the filtered titles and reads one page (plus one row, to know whether another page follows). Relevance is
     /// cosine distance (to the text and to the NEAREST reference title) minus the boosts for tags, places, subjects and
     /// IMDb rating; without anything to measure distance to it is the tag, place and subject boosts alone, then
-    /// popularity. When the person has taste, the best titles by relevance are then re-ranked by it. The other sorts
+    /// popularity. When the person has taste, the tags and genres their favorites share and a nudge toward titles from other
+    /// countries than the favorites' also count, and the best titles by relevance are then re-ranked by it. The other sorts
     /// replace all of this.
     /// </summary>
     private async Task<List<TitleCardRow>> RankAsync(
@@ -361,6 +386,33 @@ public sealed class SearchService(
             - subjectBoost * (t.AboutSubjects.Any(s => subjects.Contains(s)) ? 1.0 : 0.0);
 
         var parts = new List<Expression<Func<Title, double>>> { boosts };
+
+        // What the titles they love have in common, and a nudge toward titles from elsewhere. These sit in the score
+        // (not only the taste re-rank) so they also decide which titles reach the pool that taste re-ranks.
+        if (taste is { IsActive: true })
+        {
+            var common = taste.CommonGround;
+            var commonTags = common.TagIds;
+            var commonGenres = common.GenreIds;
+            var favoriteCountries = common.FavoriteCountries;
+
+            if (commonTags.Length > 0 && opts.TasteTagWeight > 0)
+            {
+                // Share of the most a title could match (every tag, all central), so the weight is the most it can move.
+                var scale = opts.TasteTagWeight / (2.0 * commonTags.Length);
+                parts.Add(t => -scale * (double)db.TitleTags.Where(x => x.TitleId == t.TitleId && commonTags.Contains(x.TagId)).Sum(x => x.IsCentral ? 2 : 1));
+            }
+            if (commonGenres.Length > 0 && opts.TasteGenreWeight > 0)
+            {
+                var scale = opts.TasteGenreWeight / (2.0 * commonGenres.Length);
+                parts.Add(t => -scale * (double)db.TitleGenres.Where(x => x.TitleId == t.TitleId && commonGenres.Contains(x.GenreId)).Sum(x => x.IsCentral ? 2 : 1));
+            }
+            if (favoriteCountries.Length > 0 && opts.ForeignBoost > 0)
+            {
+                var foreign = opts.ForeignBoost;
+                parts.Add(t => -foreign * (t.OriginCountries.Any(c => favoriteCountries.Contains(c)) ? 0.0 : 1.0));
+            }
+        }
         var distance = relevance is null
             ? null
             : RelevanceDistance.Build(relevance.Text, relevance.References, opts.TextWeight, opts.ReferenceWeight);

@@ -1,14 +1,14 @@
 import { Trans, useTranslation } from 'react-i18next'
 
 /** The credits our data sources require wherever their data shows: JustWatch for where to watch, IMDb for ratings. */
-export function PicksCredits() {
+export function TitleCredits() {
   const { t } = useTranslation()
   return (
     <footer className="flex flex-col gap-1 text-sm text-haze">
-      <p>{t('picks.credits.justwatch')}</p>
+      <p>{t('credits.justwatch')}</p>
       <p>
         <Trans
-          i18nKey="picks.credits.imdb"
+          i18nKey="credits.imdb"
           components={{
             imdb: (
               <a

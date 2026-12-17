@@ -140,6 +140,12 @@
     color-scheme: dark;
   }
 
+  /* Never scroll sideways: `clip` (unlike `hidden`) doesn't turn the page into a scroll container. */
+  html,
+  body {
+    overflow-x: clip;
+  }
+
   body {
     @apply bg-background text-foreground font-sans antialiased;
   }

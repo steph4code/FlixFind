@@ -4,7 +4,7 @@ import type { TitleCardDto } from '@/lib/api/generated/types.gen'
 import { posterUrl } from '@/lib/tmdb'
 import { cn } from '@/lib/utils'
 import type { OwnedService } from '../../onboarding'
-import { firstOwnedService, pickMeta } from '../pick-meta'
+import { firstOwnedService, pickMeta } from '@/lib/title-meta'
 import { PickActions } from './pick-actions'
 
 type PickCardProps = {

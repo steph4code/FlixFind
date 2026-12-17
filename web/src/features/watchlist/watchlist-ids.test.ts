@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasTitle, withoutTitle, withTitle } from './watchlist'
+import { hasTitle, withoutTitle, withTitle } from './watchlist-ids'
 
 describe('watchlist helpers', () => {
   it('puts a new title first', () => {
