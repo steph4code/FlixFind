@@ -16,6 +16,7 @@ const manyCountries = Array.from({ length: 50 }, (_, i) => ({
 }))
 
 type DemoProps = {
+  variant?: 'field' | 'pill'
   options?: readonly { value: string; label: string }[]
   initial?: string
   invalid?: boolean
@@ -23,6 +24,7 @@ type DemoProps = {
 }
 
 function Demo({
+  variant,
   options = fewCountries,
   initial,
   invalid,
@@ -33,6 +35,7 @@ function Demo({
     <div className="flex max-w-sm flex-col gap-2">
       <Label htmlFor="country">Country</Label>
       <Select
+        variant={variant}
         id="country"
         options={options}
         value={value}
@@ -60,4 +63,10 @@ export const Invalid: Story = { render: () => <Demo invalid /> }
 export const Disabled: Story = { render: () => <Demo initial="us" disabled /> }
 export const LongList: Story = {
   render: () => <Demo options={manyCountries} />,
+}
+export const Pill: Story = {
+  render: () => <Demo variant="pill" initial="gb" />,
+}
+export const PillDisabled: Story = {
+  render: () => <Demo variant="pill" initial="gb" disabled />,
 }

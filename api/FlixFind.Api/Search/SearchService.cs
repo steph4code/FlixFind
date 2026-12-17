@@ -1,6 +1,7 @@
 using System.Linq.Expressions;
 using FlixFind.Ai.Embedding;
 using FlixFind.Api.Common;
+using FlixFind.Api.Titles;
 using FlixFind.Data;
 using FlixFind.Data.Entities;
 using Microsoft.EntityFrameworkCore;
@@ -29,9 +30,6 @@ public sealed class SearchService(
 
     /// <summary>What a search is ranked by distance to: the embedded text, the reference titles, or both.</summary>
     private sealed record Relevance(HalfVector? Text, IReadOnlyList<HalfVector> References);
-
-    private sealed record CardRow(
-        long TitleId, Kind Kind, string Title, int? Year, string? PosterPath, decimal? ImdbRating, int? ImdbVotes, string? Overview, string? Tagline, string OriginCountry);
 
     /// <summary>Validates, then searches. <paramref name="sub"/> is the signed-in person's Cognito sub, or null for a visitor.</summary>
     public async Task<ServiceResult<SearchResponseDto>> SearchAsync(string? sub, SearchRequest request, CancellationToken ct)
@@ -76,14 +74,12 @@ public sealed class SearchService(
         var pageRows = cards.Take(opts.PageSize).ToList();
         var serviceSlugs = country is null
             ? new Dictionary<long, string[]>()
-            : await LoadServiceSlugsAsync(pageRows.Select(c => c.TitleId).ToArray(), country, ct);
+            : await db.LoadServiceSlugsAsync(pageRows.Select(c => c.TitleId).ToArray(), country, ct);
 
         return ServiceResult<SearchResponseDto>.Ok(new SearchResponseDto(
             SearchIntentDtoMapper.Map(intent, vocabulary),
             [.. references.Select(r => new ReferenceTitleDto(r.TitleId, r.Title, r.Year))],
-            [.. pageRows.Select(c => new TitleCardDto(
-                c.TitleId, c.Kind, c.Title, c.Year, c.PosterPath, c.ImdbRating, c.ImdbVotes, c.Overview, c.Tagline, c.OriginCountry,
-                serviceSlugs.GetValueOrDefault(c.TitleId, [])))],
+            [.. pageRows.Select(c => c.ToDto(serviceSlugs.GetValueOrDefault(c.TitleId, [])))],
             page,
             hasMore));
     }
@@ -330,7 +326,7 @@ public sealed class SearchService(
     /// popularity. When the person has taste, the best titles by relevance are then re-ranked by it. The other sorts
     /// replace all of this.
     /// </summary>
-    private async Task<List<CardRow>> RankAsync(
+    private async Task<List<TitleCardRow>> RankAsync(
         IQueryable<Title> titles, SearchIntent intent, Relevance? relevance, TasteProfile? taste, int page, CancellationToken ct)
     {
         var opts = options.Value;
@@ -377,10 +373,7 @@ public sealed class SearchService(
         return await stable
             .Skip((page - 1) * opts.PageSize)
             .Take(opts.PageSize + 1)
-            .Select(r => new CardRow(
-                r.Title.TitleId, r.Title.Kind, r.Title.DisplayTitle,
-                r.Title.ReleaseDate != null ? r.Title.ReleaseDate.Value.Year : (int?)null,
-                r.Title.PosterPath, r.Title.ImdbRating, r.Title.ImdbVotes, r.Title.Overview, r.Title.Tagline, r.Title.OriginCountries[0]))
+            .Select(TitleProjections.CardOf<Scored>(r => r.Title))
             .ToListAsync(ct);
     }
 
@@ -388,52 +381,35 @@ public sealed class SearchService(
     /// Takes the best titles by relevance, moves each by how close it is to the person's taste, and reads one page of
     /// the result. Taste is a similarity, so it is scaled and taken off the cosine-distance score like the boosts are.
     /// </summary>
-    private async Task<List<CardRow>> RankByTasteAsync(
+    private async Task<List<TitleCardRow>> RankByTasteAsync(
         IOrderedQueryable<Scored> byRelevance, TasteProfile taste, int page, CancellationToken ct)
     {
         var opts = options.Value;
 
         var pool = await byRelevance
             .Take(opts.TastePoolSize)
-            .Select(r => new
-            {
-                r.Score,
-                r.Title.ImdbVotes,
-                r.Title.Embedding,
-                Card = new CardRow(
-                    r.Title.TitleId, r.Title.Kind, r.Title.DisplayTitle,
-                    r.Title.ReleaseDate != null ? r.Title.ReleaseDate.Value.Year : (int?)null,
-                    r.Title.PosterPath, r.Title.ImdbRating, r.Title.ImdbVotes, r.Title.Overview, r.Title.Tagline, r.Title.OriginCountries[0]),
-            })
+            .Select(r => new { r.Title.TitleId, r.Score, r.Title.ImdbVotes, r.Title.Embedding })
             .ToListAsync(ct);
 
-        return [.. pool
+        var pageIds = pool
             .Select(p => new
             {
-                p.Card,
+                p.TitleId,
                 p.ImdbVotes,
                 Score = p.Score - opts.TasteWeight * TasteScorer.Closeness(ToFloats(p.Embedding!), taste, opts.DislikePenalty, opts.DidNotFinishPenalty, opts.FavoriteBonus),
             })
             .OrderBy(p => p.Score)
             .ThenByDescending(p => p.ImdbVotes ?? 0)
-            .ThenBy(p => p.Card.TitleId)
+            .ThenBy(p => p.TitleId)
             .Skip((page - 1) * opts.PageSize)
             .Take(opts.PageSize + 1)
-            .Select(p => p.Card)];
-    }
+            .Select(p => p.TitleId)
+            .ToArray();
 
-    private async Task<Dictionary<long, string[]>> LoadServiceSlugsAsync(long[] titleIds, string country, CancellationToken ct)
-    {
-        if (titleIds.Length == 0) return [];
-
-        var rows = await db.TitleProviders.AsNoTracking()
-            .Where(p => titleIds.Contains(p.TitleId) && p.Country == country)
-            .Join(db.StreamingServices, p => p.ServiceId, s => s.ServiceId, (p, s) => new { p.TitleId, s.Slug, s.SortOrder, s.ServiceId })
-            .ToListAsync(ct);
-
-        return rows.GroupBy(r => r.TitleId).ToDictionary(
-            g => g.Key,
-            g => g.OrderBy(r => r.SortOrder).ThenBy(r => r.ServiceId).Select(r => r.Slug).Distinct().ToArray());
+        // Only the page's cards are read, in the order just worked out.
+        var cards = (await db.Titles.AsNoTracking().Where(t => pageIds.Contains(t.TitleId)).SelectCard().ToListAsync(ct))
+            .ToDictionary(c => c.TitleId);
+        return [.. pageIds.Select(id => cards[id])];
     }
 
     private static float[] ToFloats(HalfVector vector) => [.. vector.ToArray().Select(h => (float)h)];

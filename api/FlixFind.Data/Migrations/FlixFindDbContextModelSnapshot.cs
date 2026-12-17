@@ -1498,6 +1498,21 @@ namespace FlixFind.Data.Migrations
                         .HasColumnName("added_at")
                         .HasDefaultValueSql("now()");
 
+                    b.Property<DateTimeOffset?>("DeletedAt")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("deleted_at");
+
+                    b.Property<bool>("IsDeleted")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(false)
+                        .HasColumnName("is_deleted");
+
+                    b.Property<string>("Source")
+                        .HasMaxLength(100)
+                        .HasColumnType("character varying(100)")
+                        .HasColumnName("source");
+
                     b.HasKey("UserId", "TitleId")
                         .HasName("pk_watchlist_item");
 
@@ -1506,7 +1521,8 @@ namespace FlixFind.Data.Migrations
 
                     b.HasIndex("UserId", "AddedAt")
                         .IsDescending(false, true)
-                        .HasDatabaseName("ix_watchlist_item_user_added");
+                        .HasDatabaseName("ix_watchlist_item_user_added")
+                        .HasFilter("NOT is_deleted");
 
                     b.ToTable("watchlist_item", "account");
                 });

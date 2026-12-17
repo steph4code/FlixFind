@@ -12,7 +12,8 @@ const title = {
   imdbVotes: 120000,
   overview:
     'A family business full of power struggles, like Succession, except everyone here would take a bullet for each other.',
-  tagline: 'A family-run corner store in Toronto. Warm, funny and easy to watch.',
+  tagline:
+    'A family-run corner store in Toronto. Warm, funny and easy to watch.',
   originCountry: 'CA',
   serviceSlugs: ['netflix'],
 }

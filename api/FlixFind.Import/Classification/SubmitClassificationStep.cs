@@ -23,9 +23,6 @@ public sealed class SubmitClassificationStep(
     public async Task ExecuteAsync(ImportContext ctx, CancellationToken ct)
     {
         var opts = options.Value;
-        var cap = ctx.Limit is { } limit ? Math.Min(opts.MaxTitlesPerRun, limit) : opts.MaxTitlesPerRun;
-        if (cap <= 0) return;
-
         var open = await audit.OpenBatchesAsync(ct);
         var failures = await audit.FailureHistoryAsync(ct);
 
@@ -35,9 +32,32 @@ public sealed class SubmitClassificationStep(
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<FlixFindDbContext>();
 
+        // Titles this run may classify. With an excluded country, a title that lists it among its origin countries is out,
+        // and it doesn't count towards the target either.
+        var eligible = db.Titles.AsNoTracking().Where(t => t.IsActive);
+        if (ctx.ClassifyExcludeCountry is { } excluded)
+            eligible = eligible.Where(t => !t.OriginCountries.Contains(excluded));
+
+        int cap;
+        if (ctx.ClassifyLimit is { } target)
+        {
+            // A total, not a per-run count: titles already classified or waiting in an open batch count towards it,
+            // so running the same command again doesn't classify more.
+            var classified = await eligible.CountAsync(t => t.FormatId != null, ct);
+            var inFlightIds = open.Where(b => b.Kind == ClassificationBatch.Kinds.Classification).SelectMany(b => b.TitleIds).ToArray();
+            var inFlight = await eligible.CountAsync(t => inFlightIds.Contains(t.TitleId), ct);
+            cap = Math.Min(opts.MaxTitlesPerRun, target - classified - inFlight);
+        }
+        else
+        {
+            cap = ctx.Limit is { } limit ? Math.Min(opts.MaxTitlesPerRun, limit) : opts.MaxTitlesPerRun;
+        }
+
+        if (cap <= 0) return;
+
         var skipIds = skip.ToArray();
-        var titles = await db.Titles.AsNoTracking()
-            .Where(t => t.IsActive && t.FormatId == null && !skipIds.Contains(t.TitleId))
+        var titles = await eligible
+            .Where(t => t.FormatId == null && !skipIds.Contains(t.TitleId))
             .OrderByDescending(t => t.ImdbVotes ?? 0).ThenBy(t => t.TitleId)
             .Take(cap)
             .ToListAsync(ct);

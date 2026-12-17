@@ -34,6 +34,50 @@ public sealed class ImportArgumentsTests
     }
 
     [Fact]
+    public void Classify_limit_is_read_separately_from_limit_in_either_order()
+    {
+        string[] args = ["--classify-limit", "100", "--limit", "10000"];
+
+        Assert.True(ImportArguments.IsValid(args));
+        Assert.Equal(100, ImportArguments.ReadClassifyLimit(args));
+        Assert.Equal(10000, ImportArguments.ReadLimit(args));
+        Assert.Null(ImportArguments.ReadClassifyLimit(["--limit", "5"]));
+        Assert.Null(ImportArguments.ReadLimit(["--classify-limit", "5"]));
+    }
+
+    [Theory]
+    [InlineData("--classify-limit")]
+    [InlineData("--classify-limit", "0")]
+    [InlineData("--classify-limit", "abc")]
+    [InlineData("--classify-limit", "5", "--classify-limit", "6")]
+    public void Classify_limit_needs_one_positive_number(params string[] args)
+    {
+        Assert.False(ImportArguments.IsValid(args));
+        Assert.Null(ImportArguments.ReadClassifyLimit(args));
+    }
+
+    [Fact]
+    public void Classify_exclude_country_is_read_with_the_other_flags()
+    {
+        string[] args = ["--limit", "10000", "--classify-limit", "100", "--classify-exclude-country", "US"];
+
+        Assert.True(ImportArguments.IsValid(args));
+        Assert.Equal("US", ImportArguments.ReadClassifyExcludeCountry(args));
+        Assert.Null(ImportArguments.ReadClassifyExcludeCountry(["--limit", "5"]));
+    }
+
+    [Theory]
+    [InlineData("--classify-exclude-country")]
+    [InlineData("--classify-exclude-country", "us")]
+    [InlineData("--classify-exclude-country", "USA")]
+    [InlineData("--classify-exclude-country", "US", "--classify-exclude-country", "GB")]
+    public void Classify_exclude_country_needs_one_uppercase_two_letter_code(params string[] args)
+    {
+        Assert.False(ImportArguments.IsValid(args));
+        Assert.Null(ImportArguments.ReadClassifyExcludeCountry(args));
+    }
+
+    [Fact]
     public void No_arguments_skip_nothing()
     {
         Assert.Empty(ImportArguments.ReadSkipped([]));

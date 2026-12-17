@@ -367,16 +367,20 @@ CREATE INDEX ix_user_title_reaction_title ON account.user_title_reaction (title_
 CREATE INDEX ix_user_title_reaction_favorite ON account.user_title_reaction (user_id) WHERE is_favorite;
 
 -- Titles a person saved to watch later. At most one row per person and title; the watchlist lists newest first.
+-- Removing a title soft-deletes the row (is_deleted), so the list only shows rows where is_deleted is false.
 CREATE TABLE account.watchlist_item (
-  user_id  integer     NOT NULL,
-  title_id bigint      NOT NULL,
-  added_at timestamptz NOT NULL DEFAULT now(),
+  user_id    integer     NOT NULL,
+  title_id   bigint      NOT NULL,
+  added_at   timestamptz NOT NULL DEFAULT now(),
+  is_deleted boolean     NOT NULL DEFAULT false,
+  deleted_at timestamptz,                           -- when it was removed; null while on the list
+  source     varchar(100),   -- where the save came from, a short code the client translates: liked:<titleId>, mood:<slug>, country:<code>, picks (max 100 chars)
   CONSTRAINT pk_watchlist_item PRIMARY KEY (user_id, title_id),
   CONSTRAINT fk_watchlist_item_user  FOREIGN KEY (user_id)  REFERENCES account."user" (user_id) ON DELETE CASCADE,
   CONSTRAINT fk_watchlist_item_title FOREIGN KEY (title_id) REFERENCES catalog.title (title_id) ON DELETE CASCADE
 );
 CREATE INDEX ix_watchlist_item_title ON account.watchlist_item (title_id);
-CREATE INDEX ix_watchlist_item_user_added ON account.watchlist_item (user_id, added_at DESC);
+CREATE INDEX ix_watchlist_item_user_added ON account.watchlist_item (user_id, added_at DESC) WHERE NOT is_deleted;
 
 -- Which streaming service carries a title in a country.
 CREATE TABLE avail.title_provider (

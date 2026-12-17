@@ -24,6 +24,12 @@ type Story = StoryObj<typeof meta>
 
 export const Unchecked: Story = {}
 export const Checked: Story = { args: { checked: true } }
+export const Inline: Story = {
+  args: { variant: 'inline', label: 'Only on my services' },
+}
+export const InlineChecked: Story = {
+  args: { variant: 'inline', label: 'Only on my services', checked: true },
+}
 export const Disabled: Story = { args: { disabled: true } }
 
 export const Interactive: Story = {

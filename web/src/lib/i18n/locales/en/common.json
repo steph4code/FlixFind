@@ -340,8 +340,16 @@
   },
   "appHeader": {
     "nav": "Main",
+    "home": "Home",
+    "taste": "Your taste",
+    "watchlist": "Watchlist",
     "picks": "Your picks",
+    "signOut": "Sign out",
     "account": "Signed in as {{email}}",
     "accountUnknown": "Your account"
+  },
+  "watchlist": {
+    "title": "Your watchlist",
+    "intro": "Titles you save will show up here."
   }
 }

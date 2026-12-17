@@ -196,6 +196,47 @@ public sealed class ClassificationPipelineTests(PostgresFixture db) : IAsyncLife
     }
 
     [Fact]
+    public async Task Classify_limit_is_a_total_that_replaces_the_run_limit_and_counts_earlier_work()
+    {
+        var ids = new List<long>();
+        for (var i = 1; i <= 6; i++) ids.Add(await AddTitle(i, i * 100));
+        var done = await AddTitle(7, 50);
+        await db.ExecAsync($"UPDATE catalog.title SET format_id = (SELECT min(format_id) FROM catalog.format) WHERE title_id = {done}");
+
+        // Target 3 with one title already classified: two more are sent, the most voted first, even though --limit is huge.
+        var h = Build();
+        var ctx = await NewRun(limit: 10_000);
+        await h.Submit.ExecuteAsync(new ImportContext { RunId = ctx.RunId, Limit = 10_000, ClassifyLimit = 3 }, default);
+        Assert.Equal([ids[5], ids[4]], h.Client.Created.Single().Requests.Select(r => r.TitleId));
+
+        // The same command again has nothing left to send: the two titles in the open batch count towards the target.
+        await h.Submit.ExecuteAsync(new ImportContext { RunId = (await NewRun()).RunId, ClassifyLimit = 3 }, default);
+        Assert.Single(h.Client.Created);
+    }
+
+    [Fact]
+    public async Task Excluded_country_titles_are_skipped_and_do_not_count_towards_the_classify_limit()
+    {
+        var us = await AddTitle(1, 9000);
+        var coProduction = await AddTitle(2, 8000);
+        var kr = await AddTitle(3, 700);
+        var fr = await AddTitle(4, 600);
+        var jp = await AddTitle(5, 500);
+        await db.ExecAsync($"UPDATE catalog.title SET origin_countries = ARRAY['GB','US'] WHERE title_id = {coProduction}");
+        await db.ExecAsync($"UPDATE catalog.title SET origin_countries = ARRAY['KR'] WHERE title_id = {kr}");
+        await db.ExecAsync($"UPDATE catalog.title SET origin_countries = ARRAY['FR'] WHERE title_id = {fr}");
+        await db.ExecAsync($"UPDATE catalog.title SET origin_countries = ARRAY['JP'] WHERE title_id = {jp}");
+        // A US title that is already classified must not use up the target.
+        await db.ExecAsync($"UPDATE catalog.title SET format_id = (SELECT min(format_id) FROM catalog.format) WHERE title_id = {us}");
+
+        var h = Build();
+        await h.Submit.ExecuteAsync(
+            new ImportContext { RunId = (await NewRun()).RunId, ClassifyLimit = 2, ClassifyExcludeCountry = "US" }, default);
+
+        Assert.Equal([kr, fr], h.Client.Created.Single().Requests.Select(r => r.TitleId));
+    }
+
+    [Fact]
     public async Task Submit_does_not_resubmit_titles_in_an_open_batch()
     {
         await AddTitle(1, 300);

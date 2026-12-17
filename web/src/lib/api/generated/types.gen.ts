@@ -12,6 +12,10 @@ export type AccountDto = {
     hasPreferences: boolean;
 };
 
+export type AddToWatchlistRequest = {
+    source: null | string;
+};
+
 export type AgeBandDto = {
     slug: string;
     minAge: number | string;
@@ -195,6 +199,22 @@ export type TitleSummaryDto = {
 
 export type WatchlistEntryDto = {
     titleId: number | string;
+};
+
+export type WatchlistTitleDto = {
+    titleId: number | string;
+    kind: Kind;
+    title: string;
+    year: null | number | string;
+    posterPath: null | string;
+    imdbRating: null | number | string;
+    imdbVotes: null | number | string;
+    overview: null | string;
+    tagline: null | string;
+    originCountry: string;
+    serviceSlugs: Array<string>;
+    addedAt: string;
+    source: null | string;
 };
 
 export type GetTagsData = {
@@ -593,6 +613,29 @@ export type GetMyWatchlistResponses = {
 
 export type GetMyWatchlistResponse = GetMyWatchlistResponses[keyof GetMyWatchlistResponses];
 
+export type GetMyWatchlistTitlesData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/account/watchlist/titles';
+};
+
+export type GetMyWatchlistTitlesErrors = {
+    /**
+     * Unauthorized
+     */
+    401: unknown;
+};
+
+export type GetMyWatchlistTitlesResponses = {
+    /**
+     * OK
+     */
+    200: Array<WatchlistTitleDto>;
+};
+
+export type GetMyWatchlistTitlesResponse = GetMyWatchlistTitlesResponses[keyof GetMyWatchlistTitlesResponses];
+
 export type RemoveFromMyWatchlistData = {
     body?: never;
     path: {
@@ -619,7 +662,7 @@ export type RemoveFromMyWatchlistResponses = {
 export type RemoveFromMyWatchlistResponse = RemoveFromMyWatchlistResponses[keyof RemoveFromMyWatchlistResponses];
 
 export type AddToMyWatchlistData = {
-    body?: never;
+    body?: null | AddToWatchlistRequest;
     path: {
         titleId: number;
     };

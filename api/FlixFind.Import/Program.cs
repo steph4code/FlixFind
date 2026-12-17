@@ -1,4 +1,4 @@
-// Catalog import. Usage: `dotnet run -- [--limit N] [--force-download] [--skip-imdb] [--skip-tmdb] [--skip-classification] [--skip-embedding]`
+// Catalog import. Usage: `dotnet run -- [--limit N] [--classify-limit N] [--classify-exclude-country XX] [--force-download] [--skip-imdb] [--skip-tmdb] [--skip-classification] [--skip-embedding]`
 using FlixFind.Import;
 using FlixFind.Import.Pipeline;
 using Microsoft.Extensions.Hosting;
@@ -28,6 +28,8 @@ try
     host.Services.GetRequiredService<IStartupValidator>().Validate();
 
     var limit = ImportArguments.ReadLimit(args);
+    var classifyLimit = ImportArguments.ReadClassifyLimit(args);
+    var classifyExcludeCountry = ImportArguments.ReadClassifyExcludeCountry(args);
     var forceDownload = ImportArguments.ReadForceDownload(args);
     var skip = ImportArguments.ReadSkipped(args);
     if (skip.Count > 0)
@@ -41,7 +43,7 @@ try
     };
 
     var job = host.Services.GetRequiredService<ICatalogImportJob>();
-    var stats = await job.RunAsync(limit, forceDownload, skip, cts.Token);
+    var stats = await job.RunAsync(limit, classifyLimit, classifyExcludeCountry, forceDownload, skip, cts.Token);
 
     Console.WriteLine();
     Console.WriteLine("Import summary");

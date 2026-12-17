@@ -2,35 +2,49 @@ using FlixFind.Import.Pipeline;
 
 namespace FlixFind.Import;
 
-/// <summary>Argument rules for `dotnet run -- [--limit N] [--force-download] [--skip-imdb] [--skip-tmdb] [--skip-classification] [--skip-embedding]`.</summary>
+/// <summary>Argument rules for `dotnet run -- [--limit N] [--classify-limit N] [--classify-exclude-country XX] [--force-download] [--skip-imdb] [--skip-tmdb] [--skip-classification] [--skip-embedding]`.</summary>
 internal static class ImportArguments
 {
     public const string Usage =
-        "Usage: dotnet run -- [--limit N] [--force-download] [--skip-imdb] [--skip-tmdb] [--skip-classification] [--skip-embedding]  (N must be a positive whole number)";
+        "Usage: dotnet run -- [--limit N] [--classify-limit N] [--classify-exclude-country XX] [--force-download] [--skip-imdb] [--skip-tmdb] [--skip-classification] [--skip-embedding]  (N must be a positive whole number, XX a country code like US)";
 
-    // Any mix of "--limit N" (N a positive whole number), "--force-download" and the --skip-<group> flags, each at most once.
-    public static bool IsValid(string[] args) => TryParse(args, out _, out _, out _);
+    private sealed record Parsed(int? Limit, int? ClassifyLimit, string? ExcludeCountry, bool ForceDownload, IReadOnlySet<ImportGroup> Skip);
 
-    public static int? ReadLimit(string[] args) => TryParse(args, out var limit, out _, out _) ? limit : null;
+    // Any mix of "--limit N" and "--classify-limit N" (N a positive whole number), "--force-download" and the --skip-<group> flags, each at most once.
+    public static bool IsValid(string[] args) => TryParse(args) is not null;
 
-    public static bool ReadForceDownload(string[] args) => TryParse(args, out _, out var force, out _) && force;
+    public static int? ReadLimit(string[] args) => TryParse(args)?.Limit;
 
-    public static IReadOnlySet<ImportGroup> ReadSkipped(string[] args) =>
-        TryParse(args, out _, out _, out var skip) ? skip : new HashSet<ImportGroup>();
+    public static int? ReadClassifyLimit(string[] args) => TryParse(args)?.ClassifyLimit;
 
-    private static bool TryParse(string[] args, out int? limit, out bool forceDownload, out HashSet<ImportGroup> skip)
+    public static string? ReadClassifyExcludeCountry(string[] args) => TryParse(args)?.ExcludeCountry;
+
+    public static bool ReadForceDownload(string[] args) => TryParse(args)?.ForceDownload ?? false;
+
+    public static IReadOnlySet<ImportGroup> ReadSkipped(string[] args) => TryParse(args)?.Skip ?? new HashSet<ImportGroup>();
+
+    private static Parsed? TryParse(string[] args)
     {
-        limit = null;
-        forceDownload = false;
-        skip = [];
+        int? limit = null;
+        int? classifyLimit = null;
+        string? excludeCountry = null;
+        var forceDownload = false;
+        var skip = new HashSet<ImportGroup>();
 
         for (var i = 0; i < args.Length; i++)
         {
             switch (args[i])
             {
-                case "--limit" when limit is null && i + 1 < args.Length
-                                    && int.TryParse(args[i + 1], out var n) && n > 0:
+                case "--limit" when limit is null && TryReadCount(args, i + 1, out var n):
                     limit = n;
+                    i++;
+                    break;
+                case "--classify-limit" when classifyLimit is null && TryReadCount(args, i + 1, out var c):
+                    classifyLimit = c;
+                    i++;
+                    break;
+                case "--classify-exclude-country" when excludeCountry is null && TryReadCountry(args, i + 1, out var country):
+                    excludeCountry = country;
                     i++;
                     break;
                 case "--force-download" when !forceDownload:
@@ -39,14 +53,24 @@ internal static class ImportArguments
                 case var flag when TryReadSkipFlag(flag, out var group) && skip.Add(group):
                     break;
                 default:
-                    limit = null;
-                    forceDownload = false;
-                    skip = [];
-                    return false;
+                    return null;
             }
         }
 
-        return true;
+        return new Parsed(limit, classifyLimit, excludeCountry, forceDownload, skip);
+    }
+
+    // A two-letter uppercase ISO country code, the form catalog.title.origin_countries uses.
+    private static bool TryReadCountry(string[] args, int index, out string country)
+    {
+        country = index < args.Length ? args[index] : "";
+        return country.Length == 2 && country.All(char.IsAsciiLetterUpper);
+    }
+
+    private static bool TryReadCount(string[] args, int index, out int count)
+    {
+        count = 0;
+        return index < args.Length && int.TryParse(args[index], out count) && count > 0;
     }
 
     private static bool TryReadSkipFlag(string arg, out ImportGroup group)

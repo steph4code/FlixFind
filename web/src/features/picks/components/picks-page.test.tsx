@@ -24,9 +24,6 @@ vi.mock('../../onboarding', () => ({
   useMyServices: () => [{ slug: 'netflix', name: 'Netflix' }],
   useWhereStore: () => 'US',
 }))
-vi.mock('@/lib/auth/use-current-user', () => ({
-  useCurrentUser: () => ({ data: { email: 'maya@example.com' } }),
-}))
 vi.mock('../../reactions', () => ({
   useTitleReaction: () => ({ state: { rating: null }, setRating: vi.fn() }),
 }))

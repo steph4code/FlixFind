@@ -37,6 +37,28 @@ function Demo({
   )
 }
 
+describe('Select pill variant', () => {
+  it('picks an option with the keyboard like the field variant', async () => {
+    const onChange = vi.fn()
+    render(
+      <Select<Country>
+        variant="pill"
+        aria-label="Country"
+        options={countries}
+        value="us"
+        onValueChange={onChange}
+      />,
+    )
+    const trigger = screen.getByRole('combobox')
+    expect(trigger).toHaveClass('rounded-full')
+    expect(trigger).not.toHaveClass('w-full')
+    await userEvent.tab()
+    await userEvent.keyboard('{Enter}')
+    await userEvent.click(screen.getByRole('option', { name: 'Canada' }))
+    expect(onChange).toHaveBeenCalledWith('ca')
+  })
+})
+
 describe('Select', () => {
   it('shows the placeholder until something is picked', () => {
     render(<Demo />)

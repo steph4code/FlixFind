@@ -9,6 +9,16 @@ public sealed class ImportContext
     /// <summary>Stops the import after this many titles are matched. Null means no limit. Used by the title matching step, which also shrinks its last page so it doesn't call TMDB for titles past the limit.</summary>
     public int? Limit { get; init; }
 
+    /// <summary>
+    /// Most titles that should be classified in total (already classified, or in an open batch, plus new ones). Null means
+    /// the nightly cap alone applies. When set it replaces <see cref="Limit"/> as the classification cap, so a big
+    /// import can still classify only its most popular titles. Embedding follows: only classified titles get embedded.
+    /// </summary>
+    public int? ClassifyLimit { get; init; }
+
+    /// <summary>ISO 3166-1 country code (such as "US"). Titles with this among their origin countries are not classified, and don't count towards <see cref="ClassifyLimit"/>.</summary>
+    public string? ClassifyExcludeCountry { get; init; }
+
     /// <summary>Download and stage the IMDb files even when they haven't changed since the last run.</summary>
     public bool ForceDownload { get; init; }
 

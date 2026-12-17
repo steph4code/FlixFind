@@ -4,7 +4,13 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { Checkbox } from './checkbox'
 
-function Example({ disabled }: { disabled?: boolean }) {
+function Example({
+  disabled,
+  variant,
+}: {
+  disabled?: boolean
+  variant?: 'tile' | 'inline'
+}) {
   const [checked, setChecked] = useState(false)
   return (
     <Checkbox
@@ -12,6 +18,7 @@ function Example({ disabled }: { disabled?: boolean }) {
       checked={checked}
       onCheckedChange={setChecked}
       disabled={disabled}
+      variant={variant}
     />
   )
 }
@@ -51,6 +58,22 @@ describe('Checkbox', () => {
 
     await user.click(screen.getByText("Didn't finish it"))
 
+    expect(screen.getByRole('checkbox')).not.toBeChecked()
+  })
+
+  it('has an inline variant without the tile border that still ticks by label and key', async () => {
+    const user = userEvent.setup()
+    render(<Example variant="inline" />)
+
+    const label = screen.getByText("Didn't finish it").closest('label')
+    expect(label).not.toHaveClass('border-[1.5px]')
+    expect(label).not.toHaveClass('w-full')
+
+    await user.click(screen.getByText("Didn't finish it"))
+    expect(screen.getByRole('checkbox')).toBeChecked()
+
+    screen.getByRole('checkbox').focus()
+    await user.keyboard(' ')
     expect(screen.getByRole('checkbox')).not.toBeChecked()
   })
 })

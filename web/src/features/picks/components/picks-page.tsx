@@ -1,5 +1,3 @@
-import { AppHeader } from '@/components/app-header'
-import { useCurrentUser } from '@/lib/auth/use-current-user'
 import { useMyServices, useWhereStore } from '../../onboarding'
 import { useFilterChips } from '../hooks/use-filter-chips'
 import { useMoodLabels } from '../hooks/use-mood-labels'
@@ -16,7 +14,6 @@ export function PicksPage() {
   const moodLabels = useMoodLabels()
   const chips = useFilterChips()
   const myServices = useMyServices()
-  const user = useCurrentUser()
   const country = useWhereStore((s) => s.homeCountry)
   const search = useSearchPages(text, country ?? undefined)
   const { visible, canShowMore, isFetchingMore, showMore } = useVisibleCount({
@@ -32,7 +29,6 @@ export function PicksPage() {
 
   return (
     <>
-      <AppHeader email={user.data?.email} />
       <PicksResults
         titles={visible}
         myServices={myServices}

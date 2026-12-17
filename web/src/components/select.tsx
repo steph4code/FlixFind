@@ -10,6 +10,8 @@ import { cn } from '@/lib/utils'
 export type SelectOption<T extends string> = { value: T; label: string }
 
 type SelectProps<T extends string> = {
+  /** "field" fills its container like an input. "pill" is a compact rounded trigger for filter bars. */
+  variant?: 'field' | 'pill'
   options: readonly SelectOption<T>[]
   value?: T
   onValueChange: (value: T) => void
@@ -25,7 +27,19 @@ type SelectProps<T extends string> = {
 }
 
 /** A plain select (not a combobox), so Radix type-ahead works even with a long list such as countries. */
+const triggerStyles = {
+  field: cn(
+    'w-full rounded-field border-[1.5px] border-control bg-ink-deep px-4 text-base text-white shadow-none',
+    'data-[size=default]:h-cta',
+  ),
+  pill: cn(
+    'w-fit rounded-full border-[1.5px] border-control bg-transparent px-4 text-[15px] text-white shadow-none',
+    'data-[size=default]:h-touch',
+  ),
+}
+
 export function Select<T extends string>({
+  variant = 'field',
   options,
   value,
   onValueChange,
@@ -50,8 +64,7 @@ export function Select<T extends string>({
         aria-describedby={ariaDescribedby}
         aria-labelledby={ariaLabelledby}
         className={cn(
-          'w-full rounded-field border-[1.5px] border-control bg-ink-deep px-4 text-base text-white shadow-none',
-          'data-[size=default]:h-cta',
+          triggerStyles[variant],
           'data-[placeholder]:text-haze',
           'aria-invalid:border-error aria-invalid:ring-0',
           className,
