@@ -1,0 +1,638 @@
+using FlixFind.Api.Search;
+using FlixFind.Data;
+using FlixFind.Data.Entities;
+using FlixFind.Tests.Shared;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Options;
+using Pgvector;
+
+namespace FlixFind.Api.Tests.Search;
+
+[Collection(PostgresCollection.Name)]
+public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
+{
+    private const int FirstTmdbId = 9_100_000;
+    private const string Sub = "test-search-user";
+
+    private readonly FakeSearchIntentClient _intents = new();
+    private readonly FakeEmbeddingClient _embeddings = new();
+    private readonly SearchOptions _options = new();
+    private int _nextTmdbId = FirstTmdbId;
+
+    public async Task InitializeAsync()
+    {
+        await Cleanup();
+        // Other test classes reset these tables, so they are created here and left alone after.
+        await db.ExecAsync("INSERT INTO catalog.country (code, name) VALUES ('KR', 'South Korea'), ('US', 'United States'), ('GB', 'United Kingdom') ON CONFLICT DO NOTHING");
+        await db.ExecAsync("INSERT INTO catalog.language (code, english_name) VALUES ('en', 'English'), ('ko', 'Korean') ON CONFLICT DO NOTHING");
+    }
+
+    public Task DisposeAsync() => Cleanup();
+
+    private async Task Cleanup()
+    {
+        await db.ExecAsync($"DELETE FROM catalog.title WHERE tmdb_id >= {FirstTmdbId} AND tmdb_id < {FirstTmdbId + 10_000}");
+        await db.ExecAsync($"""DELETE FROM account."user" WHERE cognito_sub = '{Sub}'""");
+        await db.ExecAsync("DELETE FROM catalog.person WHERE tmdb_person_id >= 9100000");
+    }
+
+    private FlixFindDbContext NewContext() =>
+        new(new DbContextOptionsBuilder<FlixFindDbContext>().UseFlixFindNpgsql(db.DataSource).Options);
+
+    private SearchService NewService(FlixFindDbContext ctx)
+    {
+        var cache = new MemoryCache(new MemoryCacheOptions());
+        var opts = Options.Create(_options);
+        var vocabulary = new SearchVocabularyProvider(ctx, cache, opts);
+        var parser = new SearchIntentParser(
+            vocabulary, _intents, new SearchIntentMapper(NullLogger<SearchIntentMapper>.Instance, TimeProvider.System),
+            cache, opts, NullLogger<SearchIntentParser>.Instance);
+        return new SearchService(ctx, parser, vocabulary, _embeddings, opts, NullLogger<SearchService>.Instance);
+    }
+
+    private void Intent(params (string Field, object? Value)[] fields) => _intents.ReplyJson = FakeSearchIntentClient.Json(fields);
+
+    private async Task<SearchResponseDto> SearchAsync(string? sub = null, string text = "anything", string? country = null, int? page = null)
+    {
+        await using var ctx = NewContext();
+        var result = await NewService(ctx).SearchAsync(sub, new SearchRequest(text, country, page), CancellationToken.None);
+        Assert.Null(result.Errors);
+        return result.Value!;
+    }
+
+    private async Task<Dictionary<string, string[]>> SearchErrorsAsync(string? text, string? country = null, int? page = null)
+    {
+        await using var ctx = NewContext();
+        var result = await NewService(ctx).SearchAsync(null, new SearchRequest(text, country, page), CancellationToken.None);
+        return result.Errors!;
+    }
+
+    private async Task<string[]> TitlesAsync(string? sub = null, string? country = null) =>
+        (await SearchAsync(sub, country: country)).Titles.Select(t => t.Title).ToArray();
+
+    private Task<short> IdOf(string table, string slug) =>
+        table == "streaming_service"
+            ? db.ScalarAsync<short>($"SELECT service_id FROM avail.streaming_service WHERE slug = '{slug}'")
+            : db.ScalarAsync<short>($"SELECT {table}_id FROM catalog.{table} WHERE slug = '{slug}'");
+
+    /// <summary>A 1024-dimension vector with only its first two values set, which is all a test needs to say "close" or "far".</summary>
+    private static float[] Vec(float x, float y)
+    {
+        var v = new float[1024];
+        v[0] = x;
+        v[1] = y;
+        return v;
+    }
+
+    private sealed class Seed
+    {
+        public required string Name { get; init; }
+        public Kind Kind { get; init; } = Kind.Tv;
+        public string Country { get; init; } = "KR";
+        public string Language { get; init; } = "ko";
+        public int Year { get; init; } = 2019;
+        public string Status { get; init; } = Title.Statuses.Ended;
+        public bool Limited { get; init; }
+        public int? Runtime { get; init; }
+        public short? Seasons { get; init; }
+        public decimal Rating { get; init; } = 7m;
+        public int Votes { get; init; } = 1000;
+        public float[]? Embedding { get; init; }
+        public string Format { get; init; } = "live_action";
+        public string[] Genres { get; init; } = [];
+        public string[] CentralGenres { get; init; } = [];
+        public string[] Tags { get; init; } = [];
+        public string[] CentralTags { get; init; } = [];
+        public string[] Warnings { get; init; } = [];
+        public string[] Services { get; init; } = [];
+        public string ServiceCountry { get; init; } = "KR";
+        public string[] People { get; init; } = [];
+        public string[] Places { get; init; } = [];
+        public string[] Credits { get; init; } = [];
+        public bool Classified { get; init; } = true;
+        public bool Active { get; init; } = true;
+        public string? OriginalName { get; init; }
+    }
+
+    private async Task<long> AddAsync(Seed s)
+    {
+        await using var ctx = NewContext();
+        var tmdb = _nextTmdbId++;
+        var title = new Title
+        {
+            Kind = s.Kind,
+            TmdbId = tmdb,
+            ImdbId = $"tt{tmdb}",
+            DisplayTitle = s.Name,
+            OriginalTitle = s.OriginalName ?? s.Name,
+            OriginalLanguage = s.Language,
+            OriginCountries = [s.Country],
+            Status = s.Kind == Kind.Movie ? Title.Statuses.Released : s.Status,
+            IsLimitedSeries = s.Kind == Kind.Tv && s.Limited,
+            ReleaseDate = new DateOnly(s.Year, 6, 1),
+            RuntimeMinutes = s.Runtime,
+            SeasonCount = s.Kind == Kind.Tv ? s.Seasons : null,
+            ImdbRating = s.Rating,
+            ImdbVotes = s.Votes,
+            IsActive = s.Active,
+            FormatId = s.Classified ? await IdOf("format", s.Format) : null,
+            AboutPeople = s.People,
+            AboutPlaces = s.Places,
+        };
+        if (s.Embedding is not null)
+        {
+            title.Embedding = new HalfVector(s.Embedding.Select(f => (Half)f).ToArray());
+            title.EmbeddingModel = "test@1024";
+        }
+        ctx.Titles.Add(title);
+        await ctx.SaveChangesAsync();
+        var id = title.TitleId;
+
+        foreach (var slug in s.Genres.Concat(s.CentralGenres).Distinct())
+            ctx.TitleGenres.Add(new TitleGenre { TitleId = id, GenreId = await IdOf("genre", slug), IsCentral = s.CentralGenres.Contains(slug) });
+        foreach (var slug in s.Tags.Concat(s.CentralTags).Distinct())
+            ctx.TitleTags.Add(new TitleTag { TitleId = id, TagId = await IdOf("tag", slug), IsCentral = s.CentralTags.Contains(slug) });
+        foreach (var slug in s.Warnings)
+            ctx.TitleContentWarnings.Add(new TitleContentWarning { TitleId = id, ContentWarningId = await IdOf("content_warning", slug) });
+        foreach (var slug in s.Services)
+            ctx.TitleProviders.Add(new TitleProvider { TitleId = id, Country = s.ServiceCountry, ServiceId = await IdOf("streaming_service", slug).ConfigureAwait(false), FirstSeen = new DateOnly(2024, 1, 1) });
+        foreach (var name in s.Credits)
+        {
+            var person = new Person { TmdbPersonId = _nextTmdbId++, Name = name };
+            ctx.People.Add(person);
+            await ctx.SaveChangesAsync();
+            ctx.TitleCredits.Add(new TitleCredit { TitleId = id, PersonId = person.PersonId, Role = TitleCredit.Roles.Cast });
+        }
+        await ctx.SaveChangesAsync();
+        return id;
+    }
+
+    // ----- The catalog most filter tests use. Votes decide the order when nothing else does: A, B, C. -----
+
+    private async Task SeedCatalogAsync()
+    {
+        await AddAsync(new Seed
+        {
+            Name = "A Seoul thriller", Year = 2019, Status = Title.Statuses.Ended, Runtime = 60, Seasons = 1, Rating = 8.0m, Votes = 5000,
+            Genres = ["thriller"], CentralGenres = ["crime"], Tags = ["time_travel"], Warnings = ["animal_harm"],
+            Services = ["netflix", "prime-video"], People = ["Kim Yu-na"], Credits = ["Lee Min-ho"],
+        });
+        await AddAsync(new Seed
+        {
+            Name = "B Busan drama", Year = 2021, Status = Title.Statuses.Ongoing, Runtime = 45, Seasons = 3, Rating = 7.0m, Votes = 4000,
+            Genres = ["drama"], Services = ["prime-video"],
+        });
+        await AddAsync(new Seed
+        {
+            Name = "C Hollywood film", Kind = Kind.Movie, Country = "US", Language = "en", Year = 2010, Runtime = 120, Rating = 9.0m, Votes = 3000,
+            Format = "animation", Genres = ["thriller", "comedy"],
+        });
+    }
+
+    public static IEnumerable<object?[]> Filters() =>
+    [
+        ["kind", "tv", new[] { "A", "B" }],
+        ["kind", "movie", new[] { "C" }],
+        ["origin_countries", new[] { "KR" }, new[] { "A", "B" }],
+        ["exclude_origin_countries", new[] { "KR" }, new[] { "C" }],
+        ["original_languages", new[] { "en" }, new[] { "C" }],
+        ["year_min", 2020, new[] { "B" }],
+        ["year_max", 2019, new[] { "A", "C" }],
+        ["max_runtime_minutes", 90, new[] { "A", "B" }],
+        ["max_seasons", 1, new[] { "A" }],
+        ["series_finished", true, new[] { "A" }],
+        ["series_finished", false, new[] { "B" }],
+        ["formats", new[] { "animation" }, new[] { "C" }],
+        ["include_genres", new[] { "thriller" }, new[] { "A", "C" }],
+        ["include_genres", new[] { "thriller", "comedy" }, new[] { "C" }],
+        ["include_genres", new[] { "crime" }, new[] { "A" }],
+        ["exclude_genres", new[] { "drama" }, new[] { "A", "C" }],
+        ["exclude_tags", new[] { "time_travel" }, new[] { "B", "C" }],
+        ["exclude_content_warnings", new[] { "animal_harm" }, new[] { "B", "C" }],
+        ["min_imdb_rating", 7.5, new[] { "A", "C" }],
+        ["people", new[] { "Kim Yu-na" }, new[] { "A" }],
+        ["credits", new[] { "lee min-ho" }, new[] { "A" }],
+        ["credits", new[] { "Lee Min-ho", "Nobody Else" }, Array.Empty<string>()],
+    ];
+
+    [Theory]
+    [MemberData(nameof(Filters))]
+    public async Task Each_hard_filter_keeps_only_the_titles_that_satisfy_it(string field, object value, string[] expected)
+    {
+        await SeedCatalogAsync();
+        Intent((field, value));
+
+        var titles = await TitlesAsync();
+
+        Assert.Equal(expected, titles.Select(t => t[..1]));
+    }
+
+    [Fact]
+    public async Task A_region_stands_for_its_countries()
+    {
+        await SeedCatalogAsync();
+        await db.ExecAsync("UPDATE catalog.country SET region = 'Nordics' WHERE code = 'GB'");
+        try
+        {
+            await AddAsync(new Seed { Name = "D Nordic noir", Country = "GB", Language = "en", Votes = 10 });
+            Intent(("origin_regions", new[] { "Nordics" }));
+
+            Assert.Equal(["D Nordic noir"], await TitlesAsync());
+        }
+        finally
+        {
+            await db.ExecAsync("UPDATE catalog.country SET region = NULL WHERE code = 'GB'");
+        }
+    }
+
+    [Fact]
+    public async Task A_streaming_service_filter_uses_the_country()
+    {
+        await SeedCatalogAsync();
+        Intent(("streaming_services", new[] { "netflix" }));
+
+        Assert.Equal(["A Seoul thriller"], await TitlesAsync(country: "KR"));
+        Assert.Empty(await TitlesAsync(country: "US"));
+    }
+
+    [Fact]
+    public async Task A_streaming_service_without_a_country_asks_for_one()
+    {
+        Intent(("streaming_services", new[] { "netflix" }));
+
+        Assert.Contains("country", await SearchErrorsAsync("on netflix"));
+    }
+
+    [Fact]
+    public async Task Cards_list_the_services_that_carry_the_title_in_the_country()
+    {
+        await SeedCatalogAsync();
+        Intent(("kind", "tv"));
+
+        var cards = (await SearchAsync(country: "KR")).Titles;
+
+        Assert.Equal(["netflix", "prime-video"], cards[0].ServiceSlugs);
+        Assert.Equal(["prime-video"], cards[1].ServiceSlugs);
+        Assert.Equal(2019, cards[0].Year);
+    }
+
+    [Fact]
+    public async Task Inactive_and_unclassified_titles_are_never_found()
+    {
+        await AddAsync(new Seed { Name = "Visible" });
+        await AddAsync(new Seed { Name = "Dropped by TMDB", Active = false });
+        await AddAsync(new Seed { Name = "Not classified yet", Classified = false });
+
+        Assert.Equal(["Visible"], await TitlesAsync());
+    }
+
+    // ----- Reference titles -----
+
+    [Fact]
+    public async Task A_reference_title_is_resolved_and_left_out_of_the_results()
+    {
+        await AddAsync(new Seed { Name = "Gossip Girl", Embedding = Vec(1, 0), Votes = 9000 });
+        await AddAsync(new Seed { Name = "Pretty Little Liars", Embedding = Vec(0.9f, 0.1f) });
+        await AddAsync(new Seed { Name = "Far away", Embedding = Vec(0, 1) });
+        Intent(("kind", "tv"), ("reference_titles", new[] { new { title = "gossip girl", year = (int?)null } }));
+
+        var response = await SearchAsync();
+
+        Assert.Equal(["Gossip Girl"], response.ReferenceTitles.Select(r => r.Title));
+        Assert.Equal(2019, response.ReferenceTitles[0].Year);
+        Assert.Equal(["Pretty Little Liars", "Far away"], response.Titles.Select(t => t.Title));
+    }
+
+    [Fact]
+    public async Task A_close_but_inexact_name_is_matched_by_trigram_similarity()
+    {
+        await AddAsync(new Seed { Name = "Gossip Girl", Embedding = Vec(1, 0) });
+        await AddAsync(new Seed { Name = "Something else", Embedding = Vec(0, 1) });
+        Intent(("reference_titles", new[] { new { title = "Gosip Girl", year = (int?)null } }));
+
+        var response = await SearchAsync();
+
+        Assert.Equal(["Gossip Girl"], response.ReferenceTitles.Select(r => r.Title));
+        Assert.Equal(["Something else"], response.Titles.Select(t => t.Title));
+    }
+
+    [Fact]
+    public async Task A_name_that_matches_nothing_is_ignored()
+    {
+        await AddAsync(new Seed { Name = "Something else", Embedding = Vec(0, 1) });
+        Intent(("reference_titles", new[] { new { title = "Zzzzzz", year = (int?)null } }));
+
+        var response = await SearchAsync();
+
+        Assert.Empty(response.ReferenceTitles);
+        Assert.Equal(["Something else"], response.Titles.Select(t => t.Title));
+    }
+
+    [Fact]
+    public async Task A_reference_prefers_the_asked_kind_then_the_year_then_the_most_voted()
+    {
+        await AddAsync(new Seed { Name = "Dark", Kind = Kind.Movie, Year = 2010, Votes = 90_000, Embedding = Vec(1, 0) });
+        await AddAsync(new Seed { Name = "Dark", Year = 2017, Votes = 500, Embedding = Vec(1, 0) });
+        await AddAsync(new Seed { Name = "Dark", Year = 2020, Votes = 100, Embedding = Vec(1, 0) });
+        await AddAsync(new Seed { Name = "Dark", Year = 2021, Votes = 900, Embedding = Vec(1, 0) });
+
+        Intent(("kind", "tv"), ("reference_titles", new[] { new { title = "Dark", year = (int?)null } }));
+        Assert.Equal(2021, (await SearchAsync()).ReferenceTitles[0].Year);
+
+        Intent(("kind", "tv"), ("reference_titles", new[] { new { title = "Dark", year = (int?)2017 } }));
+        Assert.Equal(2017, (await SearchAsync()).ReferenceTitles[0].Year);
+
+        Intent(("reference_titles", new[] { new { title = "Dark", year = (int?)null } }));
+        Assert.Equal(2010, (await SearchAsync()).ReferenceTitles[0].Year);
+    }
+
+    [Fact]
+    public async Task A_reference_without_an_embedding_is_not_used()
+    {
+        await AddAsync(new Seed { Name = "No vector yet" });
+        await AddAsync(new Seed { Name = "Other", Embedding = Vec(0, 1) });
+        Intent(("reference_titles", new[] { new { title = "No vector yet", year = (int?)null } }));
+
+        Assert.Empty((await SearchAsync()).ReferenceTitles);
+    }
+
+    // ----- Ranking -----
+
+    [Fact]
+    public async Task The_search_text_is_embedded_as_a_query_and_the_closest_title_comes_first()
+    {
+        await AddAsync(new Seed { Name = "Far", Embedding = Vec(0, 1), Votes = 9000 });
+        await AddAsync(new Seed { Name = "Near", Embedding = Vec(1, 0), Votes = 1 });
+        _embeddings.Vectors["dark thrillers"] = Vec(1, 0);
+        Intent(("search_text", "dark thrillers"));
+
+        var titles = await TitlesAsync();
+
+        Assert.Equal(["Near", "Far"], titles);
+        Assert.Equal([FlixFind.Ai.Embedding.EmbeddingInputType.Query], _embeddings.Types);
+    }
+
+    [Fact]
+    public async Task Titles_without_a_vector_are_left_out_when_ranking_by_one()
+    {
+        await AddAsync(new Seed { Name = "Embedded", Embedding = Vec(1, 0) });
+        await AddAsync(new Seed { Name = "Not embedded yet" });
+        _embeddings.Vectors["dark"] = Vec(1, 0);
+        Intent(("search_text", "dark"));
+
+        Assert.Equal(["Embedded"], await TitlesAsync());
+    }
+
+    [Fact]
+    public async Task Include_tags_reorder_results_and_a_central_tag_counts_double()
+    {
+        await AddAsync(new Seed { Name = "X plain", Embedding = Vec(1, 0), Votes = 9000 });
+        await AddAsync(new Seed { Name = "Y incidental tag", Embedding = Vec(1, 0), Votes = 5000, Tags = ["time_travel"] });
+        await AddAsync(new Seed { Name = "Z central tag", Embedding = Vec(1, 0), Votes = 1000, CentralTags = ["time_travel"] });
+        _embeddings.Vectors["twisty"] = Vec(1, 0);
+
+        Intent(("search_text", "twisty"));
+        Assert.Equal(["X plain", "Y incidental tag", "Z central tag"], await TitlesAsync());
+
+        Intent(("search_text", "twisty"), ("include_tags", new[] { "time_travel" }));
+        Assert.Equal(["Z central tag", "Y incidental tag", "X plain"], await TitlesAsync());
+    }
+
+    [Fact]
+    public async Task Boosts_are_not_filters_so_titles_without_them_still_appear()
+    {
+        await AddAsync(new Seed { Name = "Has the tag", Embedding = Vec(1, 0), Tags = ["time_travel"] });
+        await AddAsync(new Seed { Name = "Lacks the tag", Embedding = Vec(0.6f, 0.8f) });
+        _embeddings.Vectors["twisty"] = Vec(1, 0);
+        Intent(("search_text", "twisty"), ("include_tags", new[] { "time_travel" }));
+
+        Assert.Equal(["Has the tag", "Lacks the tag"], await TitlesAsync());
+    }
+
+    [Fact]
+    public async Task A_place_or_subject_match_can_lift_a_slightly_less_similar_title()
+    {
+        // 0.99 cosine similarity is a distance of 0.01, which a 0.03 place boost outweighs.
+        await AddAsync(new Seed { Name = "Closer", Embedding = Vec(1, 0), Votes = 9000 });
+        await AddAsync(new Seed { Name = "In Seoul", Embedding = Vec(0.99f, 0.141f), Places = ["Seoul"] });
+        _embeddings.Vectors["city"] = Vec(1, 0);
+
+        Intent(("search_text", "city"));
+        Assert.Equal(["Closer", "In Seoul"], await TitlesAsync());
+
+        Intent(("search_text", "city"), ("places", new[] { "Seoul" }));
+        Assert.Equal(["In Seoul", "Closer"], await TitlesAsync());
+    }
+
+    [Fact]
+    public async Task Both_the_text_and_the_reference_pull_the_ranking()
+    {
+        await AddAsync(new Seed { Name = "Reference", Embedding = Vec(1, 0) });
+        await AddAsync(new Seed { Name = "Like the reference", Embedding = Vec(0.9f, 0.1f) });
+        await AddAsync(new Seed { Name = "Like the text", Embedding = Vec(0.1f, 0.9f) });
+        _embeddings.Vectors["moody"] = Vec(0, 1);
+        Intent(("search_text", "moody"), ("reference_titles", new[] { new { title = "Reference", year = (int?)null } }));
+
+        _options.TextWeight = 0.1;
+        _options.ReferenceWeight = 0.9;
+        Assert.Equal(["Like the reference", "Like the text"], await TitlesAsync());
+
+        _options.TextWeight = 0.9;
+        _options.ReferenceWeight = 0.1;
+        Assert.Equal(["Like the text", "Like the reference"], await TitlesAsync());
+    }
+
+    [Fact]
+    public async Task Without_any_vector_the_most_voted_come_first()
+    {
+        await AddAsync(new Seed { Name = "Quiet", Votes = 10 });
+        await AddAsync(new Seed { Name = "Popular", Votes = 9000 });
+        Intent();
+
+        Assert.Equal(["Popular", "Quiet"], await TitlesAsync());
+        Assert.Equal(0, _embeddings.Calls);
+    }
+
+    [Fact]
+    public async Task A_failed_embedding_call_still_gives_results()
+    {
+        await AddAsync(new Seed { Name = "Quiet", Votes = 10, Embedding = Vec(1, 0) });
+        await AddAsync(new Seed { Name = "Popular", Votes = 9000, Embedding = Vec(0, 1) });
+        _embeddings.Fail = true;
+        Intent(("search_text", "dark"));
+
+        Assert.Equal(["Popular", "Quiet"], await TitlesAsync());
+    }
+
+    [Theory]
+    [InlineData("rating", new[] { "C", "A", "B" })]
+    [InlineData("newest", new[] { "B", "A", "C" })]
+    [InlineData("popular", new[] { "A", "B", "C" })]
+    public async Task Another_sort_replaces_relevance_and_skips_the_embedding_call(string sort, string[] expected)
+    {
+        await SeedCatalogAsync();
+        _embeddings.Vectors["x"] = Vec(1, 0);
+        Intent(("sort", sort), ("search_text", "x"));
+
+        var titles = await TitlesAsync();
+
+        Assert.Equal(expected, titles.Select(t => t[..1]));
+        Assert.Equal(0, _embeddings.Calls);
+    }
+
+    [Fact]
+    public async Task Results_come_in_pages_and_say_whether_another_follows()
+    {
+        _options.PageSize = 2;
+        await AddAsync(new Seed { Name = "One", Votes = 300 });
+        await AddAsync(new Seed { Name = "Two", Votes = 200 });
+        await AddAsync(new Seed { Name = "Three", Votes = 100 });
+        Intent();
+
+        var first = await SearchAsync(page: 1);
+        var second = await SearchAsync(page: 2);
+
+        Assert.Equal(["One", "Two"], first.Titles.Select(t => t.Title));
+        Assert.True(first.HasMore);
+        Assert.Equal(["Three"], second.Titles.Select(t => t.Title));
+        Assert.False(second.HasMore);
+        Assert.Equal(2, second.Page);
+    }
+
+    [Fact]
+    public async Task The_intent_comes_back_as_slugs()
+    {
+        Intent(("kind", "tv"), ("origin_countries", new[] { "KR" }), ("include_genres", new[] { "thriller" }),
+            ("exclude_content_warnings", new[] { "animal_harm" }), ("streaming_services", new[] { "netflix" }),
+            ("search_text", "dark"));
+        _embeddings.Vectors["dark"] = Vec(1, 0);
+
+        var intent = (await SearchAsync(country: "KR")).Intent;
+
+        Assert.Equal(Kind.Tv, intent.Kind);
+        Assert.Equal(["KR"], intent.OriginCountries);
+        Assert.Equal(["thriller"], intent.IncludeGenres);
+        Assert.Equal(["animal_harm"], intent.ExcludeContentWarnings);
+        Assert.Equal(["netflix"], intent.StreamingServices);
+        Assert.Equal("dark", intent.SearchText);
+    }
+
+    // ----- Validation -----
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task Empty_text_is_a_validation_error(string? text)
+    {
+        Assert.Contains("text", await SearchErrorsAsync(text));
+        Assert.Equal(0, _intents.Calls);
+    }
+
+    [Fact]
+    public async Task Text_over_the_limit_is_a_validation_error()
+    {
+        Assert.Contains("text", await SearchErrorsAsync(new string('a', _options.MaxQueryLength + 1)));
+    }
+
+    [Fact]
+    public async Task A_bad_page_or_country_is_a_validation_error()
+    {
+        Assert.Contains("page", await SearchErrorsAsync("dark", page: 0));
+        Assert.Contains("country", await SearchErrorsAsync("dark", country: "ZZ"));
+    }
+
+    // ----- A signed-in person's saved defaults -----
+
+    private async Task AddUserAsync(string? homeCountry = "KR", short? minRating = null, int? minVotes = null,
+        string[]? services = null, string[]? exclusions = null)
+    {
+        await using var ctx = NewContext();
+        var user = new User { CognitoSub = Sub, HomeCountry = homeCountry, DefaultMinRating = minRating, DefaultMinVotes = minVotes };
+        ctx.Users.Add(user);
+        await ctx.SaveChangesAsync();
+        foreach (var slug in services ?? [])
+            ctx.UserServices.Add(new UserService { UserId = user.UserId, ServiceId = await IdOf("streaming_service", slug) });
+        foreach (var slug in exclusions ?? [])
+            ctx.UserDefaultExclusions.Add(new UserDefaultExclusion { UserId = user.UserId, ContentWarningId = await IdOf("content_warning", slug) });
+        await ctx.SaveChangesAsync();
+    }
+
+    [Fact]
+    public async Task The_home_country_stands_in_for_a_missing_one()
+    {
+        await SeedCatalogAsync();
+        await AddUserAsync(homeCountry: "KR");
+        Intent(("streaming_services", new[] { "netflix" }));
+
+        Assert.Equal(["A Seoul thriller"], await TitlesAsync(Sub));
+        Assert.Empty(await TitlesAsync(Sub, country: "US"));
+    }
+
+    [Fact]
+    public async Task The_saved_minimum_rating_applies_unless_the_search_names_one()
+    {
+        await SeedCatalogAsync();
+        await AddUserAsync(minRating: 7);   // B is 7.0, A 8.0, C 9.0
+        Intent();
+        Assert.Equal(["A", "B", "C"], (await TitlesAsync(Sub)).Select(t => t[..1]));
+
+        await db.ExecAsync($"""UPDATE account."user" SET default_min_rating = 8 WHERE cognito_sub = '{Sub}'""");
+        Assert.Equal(["A", "C"], (await TitlesAsync(Sub)).Select(t => t[..1]));
+
+        Intent(("min_imdb_rating", 8.5));
+        Assert.Equal(["C"], (await TitlesAsync(Sub)).Select(t => t[..1]));
+        Assert.Equal(["C"], (await TitlesAsync()).Select(t => t[..1]));
+    }
+
+    [Fact]
+    public async Task The_saved_minimum_votes_apply_to_a_signed_in_person_only()
+    {
+        await SeedCatalogAsync();
+        await AddUserAsync(minVotes: 3500);
+        Intent();
+
+        Assert.Equal(["A", "B"], (await TitlesAsync(Sub)).Select(t => t[..1]));
+        Assert.Equal(["A", "B", "C"], (await TitlesAsync()).Select(t => t[..1]));
+    }
+
+    [Fact]
+    public async Task Saved_services_apply_unless_the_search_names_some()
+    {
+        await SeedCatalogAsync();
+        await AddUserAsync(services: ["prime-video"]);   // A and B stream there
+
+        Intent();
+        Assert.Equal(["A", "B"], (await TitlesAsync(Sub)).Select(t => t[..1]));
+        Assert.Equal(["A", "B", "C"], (await TitlesAsync()).Select(t => t[..1]));
+
+        Intent(("streaming_services", new[] { "netflix" }));
+        Assert.Equal(["A"], (await TitlesAsync(Sub)).Select(t => t[..1]));
+    }
+
+    [Fact]
+    public async Task Saved_content_warnings_are_left_out_and_so_are_the_ones_the_search_adds()
+    {
+        await SeedCatalogAsync();
+        await AddAsync(new Seed { Name = "D gory", Votes = 10, Warnings = ["graphic_violence_or_gore"] });
+        await AddUserAsync(exclusions: ["animal_harm"]);
+
+        Intent();
+        Assert.Equal(["B", "C", "D"], (await TitlesAsync(Sub)).Select(t => t[..1]));
+        Assert.Equal(["A", "B", "C", "D"], (await TitlesAsync()).Select(t => t[..1]));
+
+        Intent(("exclude_content_warnings", new[] { "graphic_violence_or_gore" }));
+        Assert.Equal(["B", "C"], (await TitlesAsync(Sub)).Select(t => t[..1]));
+    }
+
+    [Fact]
+    public async Task A_person_with_no_account_yet_just_gets_no_defaults()
+    {
+        await SeedCatalogAsync();
+        Intent();
+
+        Assert.Equal(3, (await TitlesAsync("someone-new")).Length);
+    }
+}

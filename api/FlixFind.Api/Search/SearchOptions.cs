@@ -1,0 +1,71 @@
+using System.ComponentModel.DataAnnotations;
+
+namespace FlixFind.Api.Search;
+
+/// <summary>Settings for turning search text into a <see cref="SearchIntent"/>, read from the "Search" section of appsettings.json.</summary>
+public sealed class SearchOptions
+{
+    public const string SectionName = "Search";
+
+    /// <summary>The model that reads the search text. A small, fast one: a person is waiting.</summary>
+    [Required]
+    public string Model { get; set; } = "claude-haiku-5-5";
+
+    /// <summary>How much effort the model puts in: low, medium, high or max.</summary>
+    [RegularExpression("^(low|medium|high|max)$", ErrorMessage = "Effort must be low, medium, high or max.")]
+    public string Effort { get; set; } = "low";
+
+    /// <summary>Most tokens the model may write, thinking included.</summary>
+    [Range(1024, 128_000)]
+    public int MaxTokens { get; set; } = 4096;
+
+    /// <summary>How long to wait for the model before falling back to a plain text search.</summary>
+    [Range(1, 60)]
+    public int TimeoutSeconds { get; set; } = 5;
+
+    /// <summary>Longer search text is cut to this many characters.</summary>
+    [Range(20, 2000)]
+    public int MaxQueryLength { get; set; } = 300;
+
+    [Range(1, 24 * 60)]
+    public int VocabularyCacheMinutes { get; set; } = 60;
+
+    [Range(1, 24 * 60)]
+    public int IntentCacheMinutes { get; set; } = 60;
+
+    /// <summary>How much the embedded search text counts toward the query vector, next to the reference titles.</summary>
+    [Range(0, 1)]
+    public double TextWeight { get; set; } = 0.5;
+
+    /// <summary>How much the mean of the reference titles counts toward the query vector.</summary>
+    [Range(0, 1)]
+    public double ReferenceWeight { get; set; } = 0.5;
+
+    /// <summary>Subtracted from cosine distance per matching include tag; a central tag counts double.</summary>
+    [Range(0, 1)]
+    public double TagBoost { get; set; } = 0.03;
+
+    /// <summary>Subtracted from cosine distance when the title is about one of the places asked for.</summary>
+    [Range(0, 1)]
+    public double PlaceBoost { get; set; } = 0.03;
+
+    /// <summary>Subtracted from cosine distance when the title is about one of the subjects asked for.</summary>
+    [Range(0, 1)]
+    public double SubjectBoost { get; set; } = 0.03;
+
+    /// <summary>Titles per page.</summary>
+    [Range(1, 100)]
+    public int PageSize { get; set; } = 20;
+
+    /// <summary>Most "like X" titles looked up for one search.</summary>
+    [Range(0, 10)]
+    public int MaxReferenceTitles { get; set; } = 5;
+
+    /// <summary>How close a title's name must be (trigram similarity) to count as the title a person named, when no name matches exactly.</summary>
+    [Range(0.1, 1)]
+    public double TrigramThreshold { get; set; } = 0.5;
+
+    /// <summary>Searches one IP address may make per minute. Each one costs a model call.</summary>
+    [Range(1, 10_000)]
+    public int RateLimitPerMinute { get; set; } = 10;
+}

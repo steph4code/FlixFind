@@ -5,6 +5,9 @@ using FlixFind.Api.Catalog;
 using FlixFind.Api.Account;
 using FlixFind.Api.FilterOptions;
 using FlixFind.Api.OpenApi;
+using FlixFind.Api.Search;
+using FlixFind.Ai;
+using FlixFind.Ai.Embedding;
 using FlixFind.Api.Common;
 using FlixFind.Api.Tags;
 using FlixFind.Data;
@@ -22,6 +25,9 @@ builder.Services.AddOpenApi(o =>
 builder.Services.AddProblemDetails();
 builder.Services.AddCognitoAuthentication();
 builder.Services.AddApiServices();
+builder.Services.AddAnthropic(builder.Configuration);
+builder.Services.AddVoyage(builder.Configuration);
+builder.Services.AddSearch(builder.Configuration);
 
 // Enums travel as camelCase text ("contentWarning"), never numbers, in JSON and in the OpenAPI document.
 builder.Services.ConfigureHttpJsonOptions(o =>
@@ -45,12 +51,14 @@ if (app.Environment.IsDevelopment())
 app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
+app.UseRateLimiter();
 
 var api = app.MapGroup("/api");
 api.MapTagEndpoints();
 api.MapCatalogEndpoints();
 api.MapFilterOptionsEndpoints();
 api.MapAccountEndpoints();
+api.MapSearchEndpoints();
 
 app.Run();
 

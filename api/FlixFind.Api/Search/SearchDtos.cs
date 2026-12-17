@@ -1,0 +1,74 @@
+using FlixFind.Data.Entities;
+
+namespace FlixFind.Api.Search;
+
+/// <summary>What a person typed, and where they watch.</summary>
+/// <param name="Text">What they are looking for, in their own words. Required, at most 300 characters.</param>
+/// <param name="Country">ISO 3166-1 alpha-2 code of the country whose streaming services to use. Falls back to the signed-in person's home country.</param>
+/// <param name="Page">1-based page number. Defaults to 1.</param>
+public sealed record SearchRequest(string? Text, string? Country, int? Page);
+
+/// <summary>A title the person named as an example, as FlixFind understood it.</summary>
+public sealed record ReferenceTitleDto(long TitleId, string Title, int? Year);
+
+/// <summary>
+/// What FlixFind understood the search text to mean, as slugs and codes the client can show as chips and translate.
+/// Empty lists and null mean "not mentioned".
+/// </summary>
+public sealed record SearchIntentDto(
+    Kind? Kind,
+    string[] OriginCountries,
+    string[] ExcludeOriginCountries,
+    string[] OriginRegions,
+    string[] OriginalLanguages,
+    int? YearMin,
+    int? YearMax,
+    int? MaxRuntimeMinutes,
+    int? MaxSeasons,
+    bool? SeriesFinished,
+    string[] Formats,
+    string[] Audiences,
+    string[] BasedOn,
+    string[] ProtagonistAges,
+    string[] Endings,
+    string[] TimePeriods,
+    string[] IncludeGenres,
+    string[] ExcludeGenres,
+    string[] IncludeTags,
+    string[] ExcludeTags,
+    string[] ExcludeContentWarnings,
+    string[] People,
+    string[] Events,
+    string[] Places,
+    string[] Subjects,
+    string[] Credits,
+    string[] StreamingServices,
+    double? MinImdbRating,
+    SearchSort? Sort,
+    string? SearchText,
+    bool IsFallback);
+
+/// <summary>One title in the results.</summary>
+/// <param name="Year">Release year, or null when unknown.</param>
+/// <param name="ServiceSlugs">Slugs of the streaming services that carry it in the searched country. Empty when no country is known.</param>
+public sealed record TitleCardDto(
+    long TitleId,
+    Kind Kind,
+    string Title,
+    int? Year,
+    string? PosterPath,
+    decimal? ImdbRating,
+    int? ImdbVotes,
+    string? Overview,
+    string[] ServiceSlugs);
+
+/// <summary>One page of search results.</summary>
+/// <param name="Intent">What the search text was understood to mean.</param>
+/// <param name="ReferenceTitles">The "like X" titles that were found. They never appear in the results.</param>
+/// <param name="HasMore">True when another page follows.</param>
+public sealed record SearchResponseDto(
+    SearchIntentDto Intent,
+    ReferenceTitleDto[] ReferenceTitles,
+    TitleCardDto[] Titles,
+    int Page,
+    bool HasMore);

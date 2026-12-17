@@ -1,6 +1,9 @@
 using FlixFind.Tests.Shared;
 using System.Security.Cryptography;
+using FlixFind.Ai.Embedding;
 using FlixFind.Api.Auth;
+using FlixFind.Api.Search;
+using FlixFind.Api.Tests.Search;
 using Microsoft.AspNetCore.Authentication.JwtBearer;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -23,6 +26,11 @@ public sealed class TestApiFactory(PostgresFixture db) : WebApplicationFactory<P
     public const string ClientId = "test-client-id";
     public static string Issuer => $"https://cognito-idp.{Region}.amazonaws.com/{UserPoolId}";
 
+    /// <summary>What the model "understood". Set <see cref="FakeSearchIntentClient.ReplyJson"/> before searching.</summary>
+    public FakeSearchIntentClient IntentClient { get; } = new();
+
+    public FakeEmbeddingClient Embeddings { get; } = new();
+
     private readonly RsaSecurityKey _key = new(RSA.Create(2048)) { KeyId = "test-key" };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -33,7 +41,17 @@ public sealed class TestApiFactory(PostgresFixture db) : WebApplicationFactory<P
             ["Cognito:Region"] = Region,
             ["Cognito:UserPoolId"] = UserPoolId,
             ["Cognito:ClientId"] = ClientId,
+            // AddAnthropic validates on start; no test sends a request to Anthropic.
+            ["Anthropic:ApiKey"] = "test-key",
+            // So does AddVoyage. Search is given fakes below.
+            ["Voyage:ApiKey"] = "test-key",
         }));
+
+        builder.ConfigureServices(services =>
+        {
+            services.AddSingleton<ISearchIntentClient>(IntentClient);
+            services.AddSingleton<IEmbeddingClient>(Embeddings);
+        });
 
         builder.ConfigureServices(services => services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>
         {
