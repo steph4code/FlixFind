@@ -1,6 +1,7 @@
 using Anthropic;
 using FlixFind.Data;
 using FlixFind.Import.Classification;
+using FlixFind.Import.Embedding;
 using FlixFind.Import.Imdb;
 using FlixFind.Import.Matching;
 using FlixFind.Import.Pipeline;
@@ -54,33 +55,40 @@ public static class ImportServiceCollectionExtensions
         services.AddScoped<ClassificationPromptBuilder>();
         services.AddSingleton<ClassificationResultMapper>();
 
-        // Steps run in registration order, each wrapped by the timing decorator.
-        services.AddStep<DownloadAndStageStep>();
-        services.AddStep<ValidateStagingStep>();
-        services.AddStep<BuildCandidatesStep>();
-        services.AddStep<SeedReferenceDataStep>();
-        services.AddStep<SeedAgeRatingsStep>();
-        services.AddStep<RefreshStreamingAvailabilityStep>();
-        services.AddStep<RefreshImdbDataStep>();
-        services.AddStep<MatchNewTitlesStep>();
+        services.AddVoyage(config);
+
+        // Steps run in registration order, each wrapped by the timing decorator and, outside it, the skip decorator.
+        services.AddStep<DownloadAndStageStep>(ImportGroup.Imdb);
+        services.AddStep<ValidateStagingStep>(ImportGroup.Imdb);
+        services.AddStep<BuildCandidatesStep>(ImportGroup.Imdb);
+        services.AddStep<SeedReferenceDataStep>(ImportGroup.Tmdb);
+        services.AddStep<SeedAgeRatingsStep>(ImportGroup.Tmdb);
+        services.AddStep<RefreshStreamingAvailabilityStep>(ImportGroup.Tmdb);
+        services.AddStep<RefreshImdbDataStep>(ImportGroup.Imdb);
+        services.AddStep<MatchNewTitlesStep>(ImportGroup.Tmdb);
         // Collect before submit: each night picks up finished batches, then sends the next ones.
-        services.AddStep<CollectClassificationStep>();
-        services.AddStep<SubmitClassificationStep>();
+        services.AddStep<CollectClassificationStep>(ImportGroup.Classification);
+        services.AddStep<SubmitClassificationStep>(ImportGroup.Classification);
         // Last, so it sees the titles this run just collected.
-        services.AddStep<SubmitWarningCheckStep>();
+        services.AddStep<SubmitWarningCheckStep>(ImportGroup.Classification);
+        // After classification, so titles classified this run are embedded the same night.
+        services.AddStep<EmbedTitlesStep>(ImportGroup.Embedding);
 
         services.AddSingleton<ImportOrchestrator>();
         services.AddSingleton<ICatalogImportJob, CatalogImportJob>();
         return services;
     }
 
-    private static void AddStep<TStep>(this IServiceCollection services) where TStep : class, IImportStep
+    private static void AddStep<TStep>(this IServiceCollection services, ImportGroup group) where TStep : class, IImportStep
     {
         services.AddSingleton<TStep>();
-        services.AddSingleton<IImportStep>(sp => new TimedImportStep(
-            sp.GetRequiredService<TStep>(),
-            sp.GetRequiredService<ILogger<TimedImportStep>>(),
-            sp.GetRequiredService<TimeProvider>()));
+        services.AddSingleton<IImportStep>(sp => new SkippableImportStep(
+            new TimedImportStep(
+                sp.GetRequiredService<TStep>(),
+                sp.GetRequiredService<ILogger<TimedImportStep>>(),
+                sp.GetRequiredService<TimeProvider>()),
+            group,
+            sp.GetRequiredService<ILogger<SkippableImportStep>>()));
     }
 
     private static string GetConnectionString(IConfiguration config) =>

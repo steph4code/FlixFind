@@ -1,4 +1,4 @@
-// Catalog import. Usage: `dotnet run -- [--limit N] [--force-download]`
+// Catalog import. Usage: `dotnet run -- [--limit N] [--force-download] [--skip-imdb] [--skip-tmdb] [--skip-classification] [--skip-embedding]`
 using FlixFind.Import;
 using FlixFind.Import.Pipeline;
 using Microsoft.Extensions.Hosting;
@@ -29,6 +29,9 @@ try
 
     var limit = ImportArguments.ReadLimit(args);
     var forceDownload = ImportArguments.ReadForceDownload(args);
+    var skip = ImportArguments.ReadSkipped(args);
+    if (skip.Count > 0)
+        logger.LogInformation("Skipping: {Flags}", string.Join(" ", skip.Order().Select(ImportGroups.Flag)));
 
     using var cts = new CancellationTokenSource();
     Console.CancelKeyPress += (_, e) =>
@@ -38,7 +41,7 @@ try
     };
 
     var job = host.Services.GetRequiredService<ICatalogImportJob>();
-    var stats = await job.RunAsync(limit, forceDownload, cts.Token);
+    var stats = await job.RunAsync(limit, forceDownload, skip, cts.Token);
 
     Console.WriteLine();
     Console.WriteLine("Import summary");

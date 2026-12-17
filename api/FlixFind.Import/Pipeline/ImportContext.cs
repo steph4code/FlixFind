@@ -12,6 +12,9 @@ public sealed class ImportContext
     /// <summary>Download and stage the IMDb files even when they haven't changed since the last run.</summary>
     public bool ForceDownload { get; init; }
 
+    /// <summary>Groups of steps this run skips (--skip-imdb, --skip-tmdb, --skip-classification, --skip-embedding).</summary>
+    public IReadOnlySet<ImportGroup> Skip { get; init; } = new HashSet<ImportGroup>();
+
     /// <summary>The IMDb files this run handled, filled in by the download step and saved on the run's audit row.</summary>
     public List<ImportRunFile> Files { get; } = [];
 
