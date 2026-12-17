@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { getAccount, getCountries, getFilterOptions, getMyFilters, getMyServices, getStreamingServices, getTags, type Options, saveMyFilters, saveMyServices, savePreferences } from '../sdk.gen';
-import type { GetAccountData, GetAccountResponse, GetCountriesData, GetCountriesResponse, GetFilterOptionsData, GetFilterOptionsResponse, GetMyFiltersData, GetMyFiltersResponse, GetMyServicesData, GetMyServicesResponse, GetStreamingServicesData, GetStreamingServicesError, GetStreamingServicesResponse, GetTagsData, GetTagsError, GetTagsResponse, SaveMyFiltersData, SaveMyFiltersError, SaveMyFiltersResponse, SaveMyServicesData, SaveMyServicesError, SaveMyServicesResponse, SavePreferencesData, SavePreferencesError, SavePreferencesResponse } from '../types.gen';
+import { getAccount, getCountries, getFilterOptions, getMyFilters, getMyServices, getStreamingServices, getTags, type Options, saveMyFilters, saveMyServices, savePreferences, searchTitles } from '../sdk.gen';
+import type { GetAccountData, GetAccountResponse, GetCountriesData, GetCountriesResponse, GetFilterOptionsData, GetFilterOptionsResponse, GetMyFiltersData, GetMyFiltersResponse, GetMyServicesData, GetMyServicesResponse, GetStreamingServicesData, GetStreamingServicesError, GetStreamingServicesResponse, GetTagsData, GetTagsError, GetTagsResponse, SaveMyFiltersData, SaveMyFiltersError, SaveMyFiltersResponse, SaveMyServicesData, SaveMyServicesError, SaveMyServicesResponse, SavePreferencesData, SavePreferencesError, SavePreferencesResponse, SearchTitlesData, SearchTitlesError, SearchTitlesResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -118,6 +118,25 @@ export const getFilterOptionsOptions = (options?: Options<GetFilterOptionsData>)
     },
     queryKey: getFilterOptionsQueryKey(options)
 });
+
+/**
+ * Search for shows and films
+ *
+ * Reads what the person typed ("tv shows like Gossip Girl", "Korean thrillers on Netflix, nothing with animal death"), finds matching titles and returns one page of 20, best first, with what was understood so the client can show it as chips. Open to everyone, limited per IP address because each search costs a model call. A signed-in person's saved home country, rating, votes, streaming services and content warnings apply unless the text says otherwise.
+ */
+export const searchTitlesMutation = (options?: Partial<Options<SearchTitlesData>>): UseMutationOptions<SearchTitlesResponse, SearchTitlesError, Options<SearchTitlesData>> => {
+    const mutationOptions: UseMutationOptions<SearchTitlesResponse, SearchTitlesError, Options<SearchTitlesData>> = {
+        mutationFn: async (fnOptions) => {
+            const { data } = await searchTitles({
+                ...options,
+                ...fnOptions,
+                throwOnError: true
+            });
+            return data;
+        }
+    };
+    return mutationOptions;
+};
 
 export const getAccountQueryKey = (options?: Options<GetAccountData>) => createQueryKey('getAccount', options);
 

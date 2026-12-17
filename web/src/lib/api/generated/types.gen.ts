@@ -47,6 +47,8 @@ export type HttpValidationProblemDetails = {
     };
 };
 
+export type Kind = 'movie' | 'tv';
+
 export type MyFiltersDto = {
     minRating: null | number | string;
     minVotes: null | number | string;
@@ -55,6 +57,12 @@ export type MyFiltersDto = {
 
 export type MyServicesDto = {
     serviceIds: Array<number | string>;
+};
+
+export type ReferenceTitleDto = {
+    titleId: number | string;
+    title: string;
+    year: null | number | string;
 };
 
 export type SaveFiltersRequest = {
@@ -73,6 +81,56 @@ export type SaveServicesRequest = {
     serviceIds: Array<number | string>;
 };
 
+export type SearchIntentDto = {
+    kind: null | Kind;
+    originCountries: Array<string>;
+    excludeOriginCountries: Array<string>;
+    originRegions: Array<string>;
+    originalLanguages: Array<string>;
+    yearMin: null | number | string;
+    yearMax: null | number | string;
+    maxRuntimeMinutes: null | number | string;
+    maxSeasons: null | number | string;
+    seriesFinished: null | boolean;
+    formats: Array<string>;
+    audiences: Array<string>;
+    basedOn: Array<string>;
+    protagonistAges: Array<string>;
+    endings: Array<string>;
+    timePeriods: Array<string>;
+    includeGenres: Array<string>;
+    excludeGenres: Array<string>;
+    includeTags: Array<string>;
+    excludeTags: Array<string>;
+    excludeContentWarnings: Array<string>;
+    people: Array<string>;
+    events: Array<string>;
+    places: Array<string>;
+    subjects: Array<string>;
+    credits: Array<string>;
+    streamingServices: Array<string>;
+    minImdbRating: null | number | string;
+    sort: null | SearchSort;
+    searchText: null | string;
+    isFallback: boolean;
+};
+
+export type SearchRequest = {
+    text: null | string;
+    country: null | string;
+    page: null | number | string;
+};
+
+export type SearchResponseDto = {
+    intent: SearchIntentDto;
+    referenceTitles: Array<ReferenceTitleDto>;
+    titles: Array<TitleCardDto>;
+    page: number | string;
+    hasMore: boolean;
+};
+
+export type SearchSort = 'relevance' | 'rating' | 'newest' | 'popular';
+
 export type StreamingServiceDto = {
     serviceId: number | string;
     slug: string;
@@ -87,6 +145,18 @@ export type TagDto = {
     slug: string;
     category: string;
     label: string;
+};
+
+export type TitleCardDto = {
+    titleId: number | string;
+    kind: Kind;
+    title: string;
+    year: null | number | string;
+    posterPath: null | string;
+    imdbRating: null | number | string;
+    imdbVotes: null | number | string;
+    overview: null | string;
+    serviceSlugs: Array<string>;
 };
 
 export type GetTagsData = {
@@ -174,6 +244,35 @@ export type GetFilterOptionsResponses = {
 };
 
 export type GetFilterOptionsResponse = GetFilterOptionsResponses[keyof GetFilterOptionsResponses];
+
+export type SearchTitlesData = {
+    body: SearchRequest;
+    path?: never;
+    query?: never;
+    url: '/api/search';
+};
+
+export type SearchTitlesErrors = {
+    /**
+     * Bad Request
+     */
+    400: HttpValidationProblemDetails;
+    /**
+     * Too Many Requests
+     */
+    429: unknown;
+};
+
+export type SearchTitlesError = SearchTitlesErrors[keyof SearchTitlesErrors];
+
+export type SearchTitlesResponses = {
+    /**
+     * OK
+     */
+    200: SearchResponseDto;
+};
+
+export type SearchTitlesResponse = SearchTitlesResponses[keyof SearchTitlesResponses];
 
 export type GetAccountData = {
     body?: never;

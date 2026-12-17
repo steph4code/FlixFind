@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { GetAccountData, GetAccountErrors, GetAccountResponses, GetCountriesData, GetCountriesResponses, GetFilterOptionsData, GetFilterOptionsResponses, GetMyFiltersData, GetMyFiltersErrors, GetMyFiltersResponses, GetMyServicesData, GetMyServicesErrors, GetMyServicesResponses, GetStreamingServicesData, GetStreamingServicesErrors, GetStreamingServicesResponses, GetTagsData, GetTagsErrors, GetTagsResponses, SaveMyFiltersData, SaveMyFiltersErrors, SaveMyFiltersResponses, SaveMyServicesData, SaveMyServicesErrors, SaveMyServicesResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses } from './types.gen';
+import type { GetAccountData, GetAccountErrors, GetAccountResponses, GetCountriesData, GetCountriesResponses, GetFilterOptionsData, GetFilterOptionsResponses, GetMyFiltersData, GetMyFiltersErrors, GetMyFiltersResponses, GetMyServicesData, GetMyServicesErrors, GetMyServicesResponses, GetStreamingServicesData, GetStreamingServicesErrors, GetStreamingServicesResponses, GetTagsData, GetTagsErrors, GetTagsResponses, SaveMyFiltersData, SaveMyFiltersErrors, SaveMyFiltersResponses, SaveMyServicesData, SaveMyServicesErrors, SaveMyServicesResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses, SearchTitlesData, SearchTitlesErrors, SearchTitlesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -45,6 +45,20 @@ export const getStreamingServices = <ThrowOnError extends boolean = false>(optio
  * Returns the age bands, rating, vote and episode thresholds, and content warnings the filters form offers, so one request fills the whole form.
  */
 export const getFilterOptions = <ThrowOnError extends boolean = false>(options?: Options<GetFilterOptionsData, ThrowOnError>): RequestResult<GetFilterOptionsResponses, unknown, ThrowOnError> => (options?.client ?? client).get<GetFilterOptionsResponses, unknown, ThrowOnError>({ url: '/api/filter-options', ...options });
+
+/**
+ * Search for shows and films
+ *
+ * Reads what the person typed ("tv shows like Gossip Girl", "Korean thrillers on Netflix, nothing with animal death"), finds matching titles and returns one page of 20, best first, with what was understood so the client can show it as chips. Open to everyone, limited per IP address because each search costs a model call. A signed-in person's saved home country, rating, votes, streaming services and content warnings apply unless the text says otherwise.
+ */
+export const searchTitles = <ThrowOnError extends boolean = false>(options: Options<SearchTitlesData, ThrowOnError>): RequestResult<SearchTitlesResponses, SearchTitlesErrors, ThrowOnError> => (options.client ?? client).post<SearchTitlesResponses, SearchTitlesErrors, ThrowOnError>({
+    url: '/api/search',
+    ...options,
+    headers: {
+        'Content-Type': 'application/json',
+        ...options.headers
+    }
+});
 
 /**
  * Get my profile
