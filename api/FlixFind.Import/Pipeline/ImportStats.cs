@@ -36,6 +36,15 @@ public sealed class ImportStats
 
     /// <summary>Failures that were refusals. Counted within <see cref="ClassificationFailed"/>.</summary>
     public long ClassificationRefused { get; set; }
+
+    /// <summary>Titles sent to the web-search warning check this run.</summary>
+    public long WarningChecksSubmitted { get; set; }
+
+    /// <summary>Titles whose warning check was collected this run.</summary>
+    public long WarningChecksCollected { get; set; }
+
+    /// <summary>Warnings the search found and added to titles this run.</summary>
+    public long WarningsFound { get; set; }
     public long Embedded { get; set; }
 
     public string Describe()
@@ -72,6 +81,12 @@ public sealed class ImportStats
 
         if (ClassificationSubmitted > 0)
             sb.AppendLine($"  classification submitted {ClassificationSubmitted:N0}");
+
+        if (WarningChecksSubmitted + WarningChecksCollected > 0)
+        {
+            sb.AppendLine(
+                $"  warning checks submitted {WarningChecksSubmitted:N0}, collected {WarningChecksCollected:N0}, warnings found {WarningsFound:N0}");
+        }
 
         if (Classified + ClassificationFailed + Embedded > 0)
         {

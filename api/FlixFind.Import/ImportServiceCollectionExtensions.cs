@@ -66,6 +66,8 @@ public static class ImportServiceCollectionExtensions
         // Collect before submit: each night picks up finished batches, then sends the next ones.
         services.AddStep<CollectClassificationStep>();
         services.AddStep<SubmitClassificationStep>();
+        // Last, so it sees the titles this run just collected.
+        services.AddStep<SubmitWarningCheckStep>();
 
         services.AddSingleton<ImportOrchestrator>();
         services.AddSingleton<ICatalogImportJob, CatalogImportJob>();

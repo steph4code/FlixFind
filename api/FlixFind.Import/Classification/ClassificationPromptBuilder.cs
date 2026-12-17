@@ -14,7 +14,9 @@ public sealed record ClassificationPromptOptions(bool WebSearch);
 /// <param name="SchemaJson">The JSON schema for <c>output_config.format</c>.</param>
 /// <param name="Vocabulary">The snapshot both texts were built from; pass it to the result mapper.</param>
 /// <param name="Version">Short hash of the prompt and schema, for the audit trail.</param>
-public sealed record ClassificationPrompt(string SystemPrompt, string SchemaJson, ClassificationVocabulary Vocabulary, string Version);
+/// <param name="WebSearch">True when requests built from this prompt carry the web search tool.</param>
+public sealed record ClassificationPrompt(
+    string SystemPrompt, string SchemaJson, ClassificationVocabulary Vocabulary, string Version, bool WebSearch = false);
 
 /// <summary>
 /// Builds the system prompt and JSON schema from the active vocabulary. Output is deterministic: fixed ordering,
@@ -35,6 +37,39 @@ public sealed class ClassificationPromptBuilder(FlixFindDbContext db)
         var schema = BuildSchema(vocabulary);
         var hash = SHA256.HashData(Encoding.UTF8.GetBytes(prompt + "\n" + schema));
         return new ClassificationPrompt(prompt, schema, vocabulary, Convert.ToHexString(hash)[..12].ToLowerInvariant());
+    }
+
+    /// <summary>
+    /// The prompt for the second pass: only the warnings, with web search on. The schema is the same for every title
+    /// (the per-title user message says which warnings to check), so the grammar cache keeps hitting.
+    /// </summary>
+    public async Task<ClassificationPrompt> BuildWarningCheckAsync(CancellationToken ct) =>
+        BuildWarningCheck(await ClassificationVocabulary.LoadAsync(db, ct));
+
+    public static ClassificationPrompt BuildWarningCheck(ClassificationVocabulary vocabulary)
+    {
+        var prompt = ClassificationPromptText.RenderWarningCheck(vocabulary);
+        var schema = BuildWarningSchema(vocabulary);
+        var hash = SHA256.HashData(Encoding.UTF8.GetBytes(prompt + "\n" + schema));
+        return new ClassificationPrompt(prompt, schema, vocabulary, "warnings-" + Convert.ToHexString(hash)[..12].ToLowerInvariant(), WebSearch: true);
+    }
+
+    private static string BuildWarningSchema(ClassificationVocabulary vocab)
+    {
+        using var stream = new MemoryStream();
+        using (var w = new Utf8JsonWriter(stream, new JsonWriterOptions { Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping }))
+        {
+            w.WriteStartObject();
+            w.WriteString("type", "object");
+            w.WriteStartObject("properties");
+            WriteContentWarnings(w, vocab);
+            w.WriteEndObject();
+            WriteRequired(w, [ClassificationFields.ContentWarnings]);
+            w.WriteBoolean("additionalProperties", false);
+            w.WriteEndObject();
+        }
+
+        return Encoding.UTF8.GetString(stream.ToArray());
     }
 
     private static string BuildSchema(ClassificationVocabulary vocab)

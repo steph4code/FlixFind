@@ -154,4 +154,41 @@ public sealed class ClassificationPromptBuilderTests(PostgresFixture db)
             await db.ExecAsync($"UPDATE catalog.tag SET is_active = true WHERE slug = '{slug}'");
         }
     }
+
+    [Fact]
+    public async Task The_warning_check_prompt_has_the_warnings_and_search_wording_but_no_other_vocabulary()
+    {
+        await using var ctx = NewContext();
+        var prompt = await new ClassificationPromptBuilder(ctx).BuildWarningCheckAsync(default);
+        var warnings = await SlugsAsync("SELECT slug FROM catalog.content_warning WHERE is_active");
+
+        Assert.True(prompt.WebSearch);
+        Assert.Contains("Use web search", prompt.SystemPrompt);
+        Assert.Contains("Check only", prompt.SystemPrompt);
+        foreach (var slug in warnings) Assert.Contains($"- {slug}:", prompt.SystemPrompt);
+        Assert.DoesNotContain("### genres", prompt.SystemPrompt);
+        Assert.DoesNotContain("### tags:", prompt.SystemPrompt);
+
+        using var schema = JsonDocument.Parse(prompt.SchemaJson);
+        var properties = schema.RootElement.GetProperty("properties");
+        Assert.Equal(["content_warnings"], properties.EnumerateObject().Select(p => p.Name));
+        Assert.Equal(
+            warnings.Order(), properties.GetProperty("content_warnings").GetProperty("properties").EnumerateObject().Select(p => p.Name).Order());
+    }
+
+    [Fact]
+    public async Task The_classification_prompt_never_carries_the_search_tool_and_the_warning_check_always_does()
+    {
+        var classification = await BuildAsync(new ClassificationPromptOptions(WebSearch: false));
+        await using var ctx = NewContext();
+        var check = await new ClassificationPromptBuilder(ctx).BuildWarningCheckAsync(default);
+        var opts = new ClassificationOptions();
+
+        Assert.Null(AnthropicClassificationClient.BuildParams(classification, "m", Schema(classification), "msg", opts).Tools);
+        Assert.NotNull(AnthropicClassificationClient.BuildParams(check, "m", Schema(check), "msg", opts).Tools);
+        Assert.Equal(check.SchemaJson, (await new ClassificationPromptBuilder(ctx).BuildWarningCheckAsync(default)).SchemaJson);
+    }
+
+    private static Dictionary<string, JsonElement> Schema(ClassificationPrompt p) =>
+        JsonSerializer.Deserialize<Dictionary<string, JsonElement>>(p.SchemaJson)!;
 }

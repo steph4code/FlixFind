@@ -49,12 +49,18 @@ public sealed class ClassificationOptions
 public sealed class WebSearchOptions
 {
     /// <summary>
-    /// Let the model search the web for content warnings. Off by default: a search turn can pause, and a batch
-    /// cannot resume it, so some titles would fail. Try it on a small run first.
+    /// Run the second pass: a separate batch that searches the web for the content warnings classification left
+    /// "unknown". Search is never part of the classification request itself, because the search tool plus the full
+    /// output schema is too large for the API to compile. A search turn can also pause, and a batch cannot resume
+    /// it, so some titles fail and are retried on a later run. Try it on a small run first.
     /// </summary>
     public bool Enabled { get; set; }
 
     /// <summary>Most searches the model may make per title.</summary>
     [Range(1, 20)]
     public int MaxUses { get; set; } = 5;
+
+    /// <summary>Most titles sent to the warning check in one run. Search costs more than classification alone, so this is kept lower.</summary>
+    [Range(0, int.MaxValue)]
+    public int MaxTitlesPerRun { get; set; } = 250;
 }

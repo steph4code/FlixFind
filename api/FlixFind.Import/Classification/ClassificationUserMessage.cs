@@ -13,7 +13,8 @@ public static class ClassificationUserMessage
     public const int MaxCast = 5;
     public const int MaxCrew = 5;
 
-    public static string Build(Title title, IReadOnlyCollection<CreditName> credits)
+    /// <param name="checkOnly">For the warning check: the warning slugs to look up. Adds a "Check only" line.</param>
+    public static string Build(Title title, IReadOnlyCollection<CreditName> credits, IEnumerable<string>? checkOnly = null)
     {
         var sb = new StringBuilder();
         sb.Append("<title_facts>\n");
@@ -36,6 +37,7 @@ public static class ClassificationUserMessage
         Line(sb, "Creators", Names(credits, TitleCredit.Roles.Creator, MaxCrew));
         Line(sb, "Cast", Names(credits, TitleCredit.Roles.Cast, MaxCast));
         Line(sb, "TMDB overview", title.Overview);
+        if (checkOnly is not null) Line(sb, "Check only", string.Join(", ", checkOnly));
         sb.Append("</title_facts>");
         return sb.ToString();
     }

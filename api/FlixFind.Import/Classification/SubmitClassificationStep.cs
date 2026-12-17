@@ -57,7 +57,7 @@ public sealed class SubmitClassificationStep(
             .ToLookup(x => x.TitleId, x => x.Credit);
 
         var prompt = await scope.ServiceProvider.GetRequiredService<ClassificationPromptBuilder>()
-            .BuildAsync(new ClassificationPromptOptions(opts.WebSearch.Enabled), ct);
+            .BuildAsync(new ClassificationPromptOptions(WebSearch: false), ct);
         var promptVersion = string.IsNullOrWhiteSpace(opts.PromptVersion) ? prompt.Version : $"{opts.PromptVersion.Trim()} {prompt.Version}";
 
         // A title whose last attempt was refused goes to the fallback model, in its own batch.
@@ -79,6 +79,7 @@ public sealed class SubmitClassificationStep(
                 ctx.ClassificationBatches.Add(new ClassificationBatch
                 {
                     ExternalId = batchId,
+                    Kind = ClassificationBatch.Kinds.Classification,
                     Model = group.Key,
                     PromptVersion = promptVersion,
                     TitleIds = chunk.Select(r => r.TitleId).ToArray(),

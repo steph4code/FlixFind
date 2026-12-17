@@ -163,4 +163,47 @@ public sealed class ClassificationResultMapperTests
     {
         Assert.False(_mapper.Map(json, _vocab, 1).Succeeded);
     }
+
+    [Fact]
+    public void Warning_check_reads_only_the_requested_warnings()
+    {
+        const string json = """
+            {"content_warnings": {
+              "self_harm_or_suicide": {"status":"present","note":"A hanging.","source":"kids-in-mind.com"},
+              "vomit": {"status":"present","note":"A scene.","source":"kids-in-mind.com"}}}
+            """;
+
+        var outcome = _mapper.MapWarnings(json, _vocab, ["self_harm_or_suicide"], 1);
+
+        Assert.True(outcome.Succeeded);
+        Assert.Equal(["self_harm_or_suicide"], outcome.Check!.Audit.Select(a => a.Slug));
+        Assert.Equal([TestVocabulary.WarningId("self_harm_or_suicide")], outcome.Check.FoundIds);
+    }
+
+    [Theory]
+    [InlineData("own knowledge", "A hanging.")]
+    [InlineData("Own knowledge", "A hanging.")]
+    [InlineData("", "A hanging.")]
+    [InlineData("kids-in-mind.com", "")]
+    public void Warning_check_treats_a_present_without_a_scene_or_a_real_source_as_unknown(string source, string note)
+    {
+        var json = """{"content_warnings": {"vomit": {"status":"present","note":"NOTE","source":"SOURCE"}}}"""
+            .Replace("NOTE", note).Replace("SOURCE", source);
+
+        var outcome = _mapper.MapWarnings(json, _vocab, ["vomit"], 1);
+
+        Assert.Empty(outcome.Check!.FoundIds);
+        Assert.Equal("unknown", outcome.Check.Audit.Single().Status);
+        Assert.NotEmpty(outcome.Check.Issues);
+    }
+
+    [Fact]
+    public void Warning_check_counts_a_missing_requested_warning_as_unknown_and_fails_without_the_object()
+    {
+        var missing = _mapper.MapWarnings("""{"content_warnings": {}}""", _vocab, ["vomit"], 1);
+        Assert.Equal("unknown", missing.Check!.Audit.Single().Status);
+
+        Assert.False(_mapper.MapWarnings("""{"other": 1}""", _vocab, ["vomit"], 1).Succeeded);
+        Assert.False(_mapper.MapWarnings("not json", _vocab, ["vomit"], 1).Succeeded);
+    }
 }

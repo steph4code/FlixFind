@@ -34,7 +34,7 @@ public sealed class AnthropicClassificationClient(
         return batch.ID;
     }
 
-    private static Params BuildParams(
+    internal static Params BuildParams(
         ClassificationPrompt prompt, string model, Dictionary<string, JsonElement> schema, string userMessage, ClassificationOptions opts)
     {
         var p = new Params
@@ -57,7 +57,7 @@ public sealed class AnthropicClassificationClient(
             },
         };
 
-        if (opts.WebSearch.Enabled)
+        if (prompt.WebSearch)
             p = p with { Tools = [new WebSearchTool20250305 { MaxUses = opts.WebSearch.MaxUses }] };
 
         return p;

@@ -1420,6 +1420,9 @@ namespace FlixFind.Data.Migrations
                                 .IsRequired()
                                 .HasJsonPropertyName("externalId");
 
+                            b1.Property<string>("Kind")
+                                .HasJsonPropertyName("kind");
+
                             b1.Property<string>("Model")
                                 .IsRequired()
                                 .HasJsonPropertyName("model");
@@ -1463,6 +1466,9 @@ namespace FlixFind.Data.Migrations
                             b1.PrimitiveCollection<string>("Issues")
                                 .IsRequired()
                                 .HasJsonPropertyName("issues");
+
+                            b1.Property<string>("Kind")
+                                .HasJsonPropertyName("kind");
 
                             b1.Property<string>("Knowledge")
                                 .HasJsonPropertyName("knowledge");

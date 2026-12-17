@@ -44,11 +44,19 @@ public sealed class CollectClassificationStep(
                 case BatchState.Missing:
                     logger.LogWarning("Classification batch {BatchId} no longer exists at Anthropic", batch.ExternalId);
                     foreach (var titleId in batch.TitleIds)
-                        Record(ctx, batch, titleId, null, "The batch no longer exists at Anthropic.");
+                    {
+                        if (batch.Kind == ClassificationBatch.Kinds.Warnings)
+                            RecordWarningFailure(ctx, batch, titleId, "The batch no longer exists at Anthropic.");
+                        else
+                            Record(ctx, batch, titleId, null, "The batch no longer exists at Anthropic.");
+                    }
                     break;
 
                 default:
-                    await CollectAsync(ctx, batch, vocabulary, mapper, ct);
+                    if (batch.Kind == ClassificationBatch.Kinds.Warnings)
+                        await CollectWarningsAsync(ctx, batch, vocabulary, mapper, ct);
+                    else
+                        await CollectAsync(ctx, batch, vocabulary, mapper, ct);
                     break;
             }
 
@@ -79,6 +87,133 @@ public sealed class CollectClassificationStep(
             page.Add((new BatchItem(titleId, BatchItemKind.Errored), null, "The batch returned no result for this title."));
 
         await FlushAsync(ctx, batch, page, ct);
+    }
+
+    /// <summary>Collects a warning-check batch: adds the warnings the search found, never removes or changes anything else.</summary>
+    private async Task CollectWarningsAsync(
+        ImportContext ctx, OpenBatch batch, ClassificationVocabulary vocabulary, ClassificationResultMapper mapper, CancellationToken ct)
+    {
+        var seen = new HashSet<long>(await audit.HandledTitlesAsync(batch.ExternalId, ct));
+        var asked = (await audit.WarningCandidatesAsync(ct)).ToDictionary(c => c.TitleId, c => c.UnknownSlugs);
+        var page = new List<(BatchItem Item, WarningCheck? Check, string? Failure)>();
+
+        await foreach (var item in client.StreamResultsAsync(batch.ExternalId, ct))
+        {
+            if (!seen.Add(item.TitleId)) continue;
+
+            page.Add(asked.TryGetValue(item.TitleId, out var slugs)
+                ? InterpretWarnings(item, slugs, vocabulary, mapper)
+                : (item, null, "The title no longer has unknown warnings."));
+            if (page.Count >= importOptions.Value.BatchSize)
+                await FlushWarningsAsync(ctx, batch, page, ct);
+        }
+
+        foreach (var titleId in batch.TitleIds.Where(id => !seen.Contains(id)))
+            page.Add((new BatchItem(titleId, BatchItemKind.Errored), null, "The batch returned no result for this title."));
+
+        await FlushWarningsAsync(ctx, batch, page, ct);
+    }
+
+    private static (BatchItem Item, WarningCheck? Check, string? Failure) InterpretWarnings(
+        BatchItem item, string[] requested, ClassificationVocabulary vocabulary, ClassificationResultMapper mapper)
+    {
+        if (item.Kind != BatchItemKind.Succeeded)
+            return (item, null, item.Error ?? item.Kind.ToString());
+
+        switch (item.StopReason)
+        {
+            case "end_turn":
+                if (string.IsNullOrWhiteSpace(item.Text))
+                    return (item, null, "The model finished without any text.");
+                var outcome = mapper.MapWarnings(item.Text, vocabulary, requested, item.TitleId);
+                return outcome.Succeeded ? (item, outcome.Check, null) : (item, null, outcome.FailureReason);
+            case "refusal":
+                return (item, null, "The model refused.");
+            case "pause_turn":
+                return (item, null, "The search turn paused, and a batch cannot resume it.");
+            default:
+                return (item, null, $"The model stopped early ({item.StopReason ?? "no reason given"}).");
+        }
+    }
+
+    private async Task FlushWarningsAsync(
+        ImportContext ctx, OpenBatch batch, List<(BatchItem Item, WarningCheck? Check, string? Failure)> page, CancellationToken ct)
+    {
+        if (page.Count == 0) return;
+
+        var saved = await SaveWarningsAsync(page.Where(p => p.Check is not null).Select(p => (p.Item.TitleId, p.Check!)).ToList(), ct);
+
+        foreach (var (item, check, failure) in page)
+        {
+            if (check is not null && saved.Contains(item.TitleId))
+            {
+                ctx.Stats.WarningChecksCollected++;
+                ctx.Stats.WarningsFound += check.FoundIds.Count;
+                ctx.ClassificationResults.Add(new ClassificationResult
+                {
+                    TitleId = item.TitleId,
+                    Kind = ClassificationBatch.Kinds.Warnings,
+                    BatchId = batch.ExternalId,
+                    Status = ClassificationResult.Statuses.Succeeded,
+                    Model = batch.Model,
+                    PromptVersion = batch.PromptVersion,
+                    Issues = check.Issues.ToArray(),
+                    Warnings = check.Audit
+                        .Select(w => new ClassificationWarningAudit { Slug = w.Slug, Status = w.Status, Note = w.Note, Source = w.Source })
+                        .ToList(),
+                });
+            }
+            else
+            {
+                RecordWarningFailure(ctx, batch, item.TitleId, failure ?? "The title no longer exists.",
+                    item.RefusalCategory ?? (item.StopReason == "refusal" ? "unknown" : null));
+            }
+        }
+
+        page.Clear();
+        await audit.SaveRunAsync(ctx, ct);
+    }
+
+    /// <summary>Failed warning checks are kept apart from classification failures, in the stats and in the attempt count.</summary>
+    private static void RecordWarningFailure(ImportContext ctx, OpenBatch batch, long titleId, string error, string? refusalCategory = null) =>
+        ctx.ClassificationResults.Add(new ClassificationResult
+        {
+            TitleId = titleId,
+            Kind = ClassificationBatch.Kinds.Warnings,
+            BatchId = batch.ExternalId,
+            Status = ClassificationResult.Statuses.Failed,
+            Model = batch.Model,
+            PromptVersion = batch.PromptVersion,
+            Error = error,
+            RefusalCategory = refusalCategory,
+        });
+
+    /// <summary>Adds the found warnings a title does not have yet. Never deletes a row, so a re-run gives the same rows.</summary>
+    private async Task<HashSet<long>> SaveWarningsAsync(List<(long TitleId, WarningCheck Check)> answers, CancellationToken ct)
+    {
+        if (answers.Count == 0) return [];
+
+        await using var scope = scopes.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<FlixFindDbContext>();
+        var ids = answers.Select(a => a.TitleId).ToArray();
+
+        await using var tx = await db.Database.BeginTransactionAsync(ct);
+
+        var existing = (await db.Titles.Where(t => ids.Contains(t.TitleId)).Select(t => t.TitleId).ToListAsync(ct)).ToHashSet();
+        var have = (await db.TitleContentWarnings.Where(x => ids.Contains(x.TitleId))
+                .Select(x => new { x.TitleId, x.ContentWarningId }).ToListAsync(ct))
+            .Select(x => (x.TitleId, x.ContentWarningId)).ToHashSet();
+
+        foreach (var (titleId, check) in answers)
+        {
+            if (!existing.Contains(titleId)) continue;
+            foreach (var warningId in check.FoundIds.Distinct().Where(w => !have.Contains((titleId, w))))
+                db.TitleContentWarnings.Add(new TitleContentWarning { TitleId = titleId, ContentWarningId = warningId });
+        }
+
+        await db.SaveChangesAsync(ct);
+        await tx.CommitAsync(ct);
+        return existing;
     }
 
     private static (ClassifiedTitle? Title, string? Failure) Interpret(
@@ -179,6 +314,7 @@ public sealed class CollectClassificationStep(
         var result = new ClassificationResult
         {
             TitleId = titleId,
+            Kind = ClassificationBatch.Kinds.Classification,
             BatchId = batch.ExternalId,
             Status = title is not null ? ClassificationResult.Statuses.Succeeded : ClassificationResult.Statuses.Failed,
             Model = batch.Model,

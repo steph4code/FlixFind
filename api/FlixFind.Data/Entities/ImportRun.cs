@@ -58,8 +58,20 @@ public sealed class ClassificationBatch
         public const string Ended = "ended";
     }
 
+    public static class Kinds
+    {
+        /// <summary>Classifies titles with the full schema and no web search. Also what a missing kind means.</summary>
+        public const string Classification = "classification";
+
+        /// <summary>Searches the web for the content warnings a classification left unknown.</summary>
+        public const string Warnings = "warnings";
+    }
+
     /// <summary>The Anthropic batch id.</summary>
     public required string ExternalId { get; set; }
+
+    /// <summary>One of <see cref="Kinds"/>. Null on batches saved before the warning check existed: those are classification batches.</summary>
+    public string? Kind { get; set; }
 
     public required string Model { get; set; }
     public long[] TitleIds { get; set; } = [];
@@ -81,6 +93,9 @@ public sealed class ClassificationResult
     }
 
     public long TitleId { get; set; }
+
+    /// <summary>One of <see cref="ClassificationBatch.Kinds"/>. Null on results saved before the warning check existed: those are classification results.</summary>
+    public string? Kind { get; set; }
 
     /// <summary>The Anthropic batch the result came from. Lets a batch that is collected twice skip titles it already handled.</summary>
     public string? BatchId { get; set; }

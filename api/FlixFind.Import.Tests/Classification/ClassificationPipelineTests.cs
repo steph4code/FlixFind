@@ -62,7 +62,8 @@ public sealed class ClassificationPipelineTests(PostgresFixture db) : IAsyncLife
     }
 
     private sealed record Harness(
-        FakeClient Client, SubmitClassificationStep Submit, CollectClassificationStep Collect, ClassificationAudit Audit);
+        FakeClient Client, SubmitClassificationStep Submit, CollectClassificationStep Collect, ClassificationAudit Audit,
+        SubmitWarningCheckStep Warnings);
 
     private Harness Build(ClassificationOptions? options = null, int batchSize = 500)
     {
@@ -83,7 +84,8 @@ public sealed class ClassificationPipelineTests(PostgresFixture db) : IAsyncLife
             new SubmitClassificationStep(client, audit, scopes, opts, TimeProvider.System, NullLogger<SubmitClassificationStep>.Instance),
             new CollectClassificationStep(client, audit, scopes, Options.Create(new CatalogImportOptions { BatchSize = batchSize }),
                 TimeProvider.System, NullLogger<CollectClassificationStep>.Instance),
-            audit);
+            audit,
+            new SubmitWarningCheckStep(client, audit, scopes, opts, NullLogger<SubmitWarningCheckStep>.Instance));
     }
 
     private async Task<ImportContext> NewRun(int? limit = null)
@@ -107,7 +109,7 @@ public sealed class ClassificationPipelineTests(PostgresFixture db) : IAsyncLife
         return await db.ScalarAsync<long>($"SELECT title_id FROM catalog.title WHERE imdb_id = 'tt{number}'");
     }
 
-    private static string Answer(string? overview = "A spoiler-free setup.", string format = "live_action", bool vomit = false) =>
+    private static string Answer(string? overview = "A spoiler-free setup.", string format = "live_action", bool vomit = false, string? vomitStatus = null) =>
         JsonSerializer.Serialize(new Dictionary<string, object?>
         {
             ["knowledge"] = "well_known",
@@ -129,7 +131,7 @@ public sealed class ClassificationPipelineTests(PostgresFixture db) : IAsyncLife
             ["overview"] = overview,
             ["content_warnings"] = new Dictionary<string, object>
             {
-                ["vomit"] = new { status = vomit ? "present" : "absent", note = "A scene.", source = "own knowledge" },
+                ["vomit"] = new { status = vomitStatus ?? (vomit ? "present" : "absent"), note = "A scene.", source = "own knowledge" },
             },
             ["uncertain"] = new[] { "ending: chose happy over bittersweet" },
             ["missing_vocabulary"] = new[] { "heist chess" },
@@ -456,5 +458,128 @@ public sealed class ClassificationPipelineTests(PostgresFixture db) : IAsyncLife
 
         // A single oversized request still gets a batch of its own.
         Assert.Equal(5, ClassificationBatchPlanner.Split(requests, prompt, maxBytes: 10).Count);
+    }
+
+    // ---- warning check (second pass, with web search) ----
+
+    private static ClassificationOptions SearchOptions(int maxAttempts = 3) => new()
+    {
+        Model = Model, FallbackModel = Fallback, MaxAttempts = maxAttempts,
+        WebSearch = new WebSearchOptions { Enabled = true },
+    };
+
+    private static string WarningAnswer(string slug, string status, string note = "A hanging in episode 3.", string source = "kids-in-mind.com") =>
+        JsonSerializer.Serialize(new Dictionary<string, object>
+        {
+            ["content_warnings"] = new Dictionary<string, object> { [slug] = new { status, note, source } },
+        });
+
+    /// <summary>Classifies one title (its vomit warning answered, the other seven left unknown) and returns the harness.</summary>
+    private async Task<(Harness H, long Id)> ClassifiedTitle(ClassificationOptions options, int number = 1)
+    {
+        var id = await AddTitle(number, 100);
+        var h = Build(options);
+        await h.Submit.ExecuteAsync(await NewRun(), default);
+        var batch = h.Client.Created.Single().Id;
+        h.Client.States[batch] = BatchState.Ended;
+        h.Client.Results[batch] = [Done(id, Answer())];
+        await h.Collect.ExecuteAsync(await NewRun(), default);
+        return (h, id);
+    }
+
+    [Fact]
+    public async Task Warning_check_does_nothing_when_search_is_off()
+    {
+        var (h, _) = await ClassifiedTitle(new ClassificationOptions { Model = Model, FallbackModel = Fallback });
+
+        await h.Warnings.ExecuteAsync(await NewRun(), default);
+
+        Assert.Single(h.Client.Created);
+    }
+
+    [Fact]
+    public async Task Warning_check_asks_only_about_the_warnings_that_are_unknown()
+    {
+        var (h, id) = await ClassifiedTitle(SearchOptions());
+        await AddTitle(2, 50); // not classified yet
+
+        var ctx = await NewRun();
+        await h.Warnings.ExecuteAsync(ctx, default);
+
+        var (_, _, requests) = h.Client.Created.Last();
+        var request = Assert.Single(requests);
+        Assert.Equal(id, request.TitleId);
+        Assert.Contains("Check only: ", request.UserMessage);
+        Assert.Contains("self_harm_or_suicide", request.UserMessage);
+        Assert.DoesNotContain("vomit", request.UserMessage); // pass 1 answered "absent"
+        Assert.Equal(1, ctx.Stats.WarningChecksSubmitted);
+        Assert.Equal(ClassificationBatch.Kinds.Warnings, ctx.ClassificationBatches.Single().Kind);
+    }
+
+    [Fact]
+    public async Task Warning_check_collects_found_warnings_without_removing_any_and_is_not_asked_twice()
+    {
+        var (h, id) = await ClassifiedTitle(SearchOptions());
+        await db.ExecAsync($"INSERT INTO catalog.title_content_warning (title_id, content_warning_id) SELECT {id}, content_warning_id FROM catalog.content_warning WHERE slug = 'vomit'");
+
+        var submit = await NewRun();
+        await h.Warnings.ExecuteAsync(submit, default);
+        var batch = h.Client.Created.Last().Id;
+        h.Client.States[batch] = BatchState.Ended;
+        h.Client.Results[batch] = [Done(id, WarningAnswer("self_harm_or_suicide", "present"))];
+
+        var collect = await NewRun();
+        await h.Collect.ExecuteAsync(collect, default);
+
+        Assert.Equal(2, await Count("catalog.title_content_warning", id));
+        Assert.Equal(1, collect.Stats.WarningChecksCollected);
+        Assert.Equal(1, collect.Stats.WarningsFound);
+        Assert.Equal(0, collect.Stats.Classified);
+        var result = Assert.Single((await ReadRun(collect.RunId)).ClassificationResults);
+        Assert.Equal(ClassificationBatch.Kinds.Warnings, result.Kind);
+        Assert.Equal("present", result.Warnings.Single(w => w.Slug == "self_harm_or_suicide").Status);
+
+        // Collecting again changes nothing, and the title is not asked about again.
+        await h.Collect.ExecuteAsync(await NewRun(), default);
+        Assert.Equal(2, await Count("catalog.title_content_warning", id));
+        var created = h.Client.Created.Count;
+        await h.Warnings.ExecuteAsync(await NewRun(), default);
+        Assert.Equal(created, h.Client.Created.Count);
+    }
+
+    [Fact]
+    public async Task Warning_check_ignores_a_present_that_rests_on_the_models_own_knowledge()
+    {
+        var (h, id) = await ClassifiedTitle(SearchOptions());
+        await h.Warnings.ExecuteAsync(await NewRun(), default);
+        var batch = h.Client.Created.Last().Id;
+        h.Client.States[batch] = BatchState.Ended;
+        h.Client.Results[batch] = [Done(id, WarningAnswer("self_harm_or_suicide", "present", source: "own knowledge"))];
+
+        await h.Collect.ExecuteAsync(await NewRun(), default);
+
+        Assert.Equal(0, await Count("catalog.title_content_warning", id));
+    }
+
+    [Fact]
+    public async Task A_failed_warning_check_does_not_use_up_the_titles_classification_attempts()
+    {
+        var (h, id) = await ClassifiedTitle(SearchOptions(maxAttempts: 1));
+        await h.Warnings.ExecuteAsync(await NewRun(), default);
+        var batch = h.Client.Created.Last().Id;
+        h.Client.States[batch] = BatchState.Ended;
+        h.Client.Results[batch] = [new BatchItem(id, BatchItemKind.Succeeded, "pause_turn")];
+
+        var collect = await NewRun();
+        await h.Collect.ExecuteAsync(collect, default);
+
+        Assert.Equal(0, collect.Stats.ClassificationFailed);
+        Assert.Empty(await h.Audit.FailureHistoryAsync(default));
+        Assert.Single(await h.Audit.FailureHistoryAsync(ClassificationBatch.Kinds.Warnings, default));
+
+        // At its own attempt limit, the title is left alone.
+        var created = h.Client.Created.Count;
+        await h.Warnings.ExecuteAsync(await NewRun(), default);
+        Assert.Equal(created, h.Client.Created.Count);
     }
 }

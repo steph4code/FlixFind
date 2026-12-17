@@ -41,6 +41,7 @@ public sealed class ImportRunConfiguration : IEntityTypeConfiguration<ImportRun>
         {
             c.ToJson("classification_batches");
             c.Property(x => x.ExternalId).HasJsonPropertyName("externalId");
+            c.Property(x => x.Kind).HasJsonPropertyName("kind");
             c.Property(x => x.Model).HasJsonPropertyName("model");
             c.Property(x => x.TitleIds).HasJsonPropertyName("titleIds");
             c.Property(x => x.PromptVersion).HasJsonPropertyName("promptVersion");
@@ -52,6 +53,7 @@ public sealed class ImportRunConfiguration : IEntityTypeConfiguration<ImportRun>
         {
             c.ToJson("classification_results");
             c.Property(x => x.TitleId).HasJsonPropertyName("titleId");
+            c.Property(x => x.Kind).HasJsonPropertyName("kind");
             c.Property(x => x.BatchId).HasJsonPropertyName("batchId");
             c.Property(x => x.Status).HasJsonPropertyName("status");
             c.Property(x => x.Model).HasJsonPropertyName("model");

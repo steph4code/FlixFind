@@ -51,3 +51,20 @@ public sealed record ClassificationOutcome
     public static ClassificationOutcome Success(ClassifiedTitle title) => new() { Title = title };
     public static ClassificationOutcome Failure(string reason) => new() { FailureReason = reason };
 }
+
+/// <summary>A validated answer from the warning check. Only the warnings that were asked about are in it.</summary>
+/// <param name="Audit">One entry per requested warning, as the model answered after the checks below.</param>
+/// <param name="FoundIds">Warnings found present, with a named scene and a source other than the model's own knowledge.</param>
+/// <param name="Issues">Things the mapper dropped or downgraded, for the audit row.</param>
+public sealed record WarningCheck(IReadOnlyList<WarningAudit> Audit, IReadOnlyList<short> FoundIds, IReadOnlyList<string> Issues);
+
+/// <summary>Either a <see cref="WarningCheck"/> or the reason none could be made.</summary>
+public sealed record WarningCheckOutcome
+{
+    public WarningCheck? Check { get; private init; }
+    public string? FailureReason { get; private init; }
+    public bool Succeeded => Check is not null;
+
+    public static WarningCheckOutcome Success(WarningCheck check) => new() { Check = check };
+    public static WarningCheckOutcome Failure(string reason) => new() { FailureReason = reason };
+}

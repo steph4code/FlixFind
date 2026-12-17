@@ -108,6 +108,60 @@ public sealed class ClassificationResultMapper(ILogger<ClassificationResultMappe
         }
     }
 
+    /// <summary>The answer of the warning check. Reads only the requested warnings; a "present" counts only with a scene and a real source.</summary>
+    public WarningCheckOutcome MapWarnings(string json, ClassificationVocabulary vocab, IReadOnlyCollection<string> requested, long titleId)
+    {
+        JsonDocument doc;
+        try
+        {
+            doc = JsonDocument.Parse(json);
+        }
+        catch (JsonException ex)
+        {
+            logger.LogWarning("Warning check of title {TitleId} failed: {Reason}", titleId, ex.Message);
+            return WarningCheckOutcome.Failure($"The answer is not valid JSON: {ex.Message}");
+        }
+
+        using (doc)
+        {
+            var root = doc.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty(ClassificationFields.ContentWarnings, out _))
+            {
+                logger.LogWarning("Warning check of title {TitleId} failed: no content_warnings", titleId);
+                return WarningCheckOutcome.Failure("The answer has no content_warnings object.");
+            }
+
+            var issues = new List<string>();
+            var asked = requested.ToHashSet(StringComparer.OrdinalIgnoreCase);
+            var audit = new List<WarningAudit>();
+            var found = new List<short>();
+
+            foreach (var a in ReadWarnings(root, vocab, issues).Where(a => asked.Contains(a.Slug)))
+            {
+                var entry = a;
+                if (a.Status == ClassificationFields.WarningStatuses.Present
+                    && (string.IsNullOrWhiteSpace(a.Note)
+                        || string.IsNullOrWhiteSpace(a.Source)
+                        || a.Source.Contains(OwnKnowledge, StringComparison.OrdinalIgnoreCase)))
+                {
+                    issues.Add($"content_warnings.{a.Slug}: present without a scene or a source, treated as unknown");
+                    entry = a with { Status = ClassificationFields.WarningStatuses.Unknown };
+                }
+
+                audit.Add(entry);
+                if (entry.Status == ClassificationFields.WarningStatuses.Present)
+                    found.Add(vocab.FindWarning(entry.Slug)!.Value);
+            }
+
+            foreach (var issue in issues)
+                logger.LogWarning("Warning check of title {TitleId}: {Issue}", titleId, issue);
+
+            return WarningCheckOutcome.Success(new WarningCheck(audit, found, issues));
+        }
+    }
+
+    private const string OwnKnowledge = "own knowledge";
+
     private ClassificationOutcome Fail(long titleId, string reason)
     {
         logger.LogWarning("Classification of title {TitleId} failed: {Reason}", titleId, reason);
