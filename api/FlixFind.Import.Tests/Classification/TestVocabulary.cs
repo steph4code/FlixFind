@@ -1,3 +1,4 @@
+using FlixFind.Ai.Classification;
 using FlixFind.Import.Classification;
 
 namespace FlixFind.Import.Tests.Classification;

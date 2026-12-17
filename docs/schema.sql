@@ -1,6 +1,5 @@
 -- FlixFind schema reference. The database is changed only through EF Core migrations
 -- (api/FlixFind.Data/Migrations); this file mirrors the result for reading.
--- Still to add: the HNSW index on title.embedding, once search uses it.
 
 CREATE EXTENSION IF NOT EXISTS pg_trgm;
 CREATE EXTENSION IF NOT EXISTS vector;
@@ -64,13 +63,13 @@ CREATE TABLE catalog.title (
   imdb_rating       numeric(3,1),                 -- NULL until IMDb publishes a rating
   imdb_votes        integer,
   is_active         boolean NOT NULL DEFAULT true,   -- false when TMDB drops it; never hard-delete
-  -- Facts the LLM extracts. Read and embedded, never filtered on, so arrays rather than tables.
+  -- Facts the LLM extracts, arrays rather than tables. All embedded; search filters on the four about_* arrays (GIN below).
   story_elements    text[] NOT NULL DEFAULT '{}',
   about_people      text[] NOT NULL DEFAULT '{}',
   about_events      text[] NOT NULL DEFAULT '{}',
   about_places      text[] NOT NULL DEFAULT '{}',
   about_subjects    text[] NOT NULL DEFAULT '{}',
-  embedding         halfvec(1024),                  -- of search_overview, subjects, places, people, events; no index yet
+  embedding         halfvec(1024),                  -- of search_overview, subjects, places, people, events; HNSW index below
   embedding_model   text,                           -- 'voyage-4@1024'; set exactly when embedding is
   created_at        timestamptz NOT NULL DEFAULT now(),
   updated_at        timestamptz NOT NULL DEFAULT now(),
@@ -91,6 +90,11 @@ CREATE INDEX "IX_title_original_language" ON catalog.title (original_language); 
 CREATE INDEX ix_title_created_by_run ON catalog.title (created_by_run_id);
 CREATE INDEX ix_title_wikidata ON catalog.title (wikidata_id) WHERE wikidata_id IS NOT NULL;
 CREATE INDEX ix_title_origin   ON catalog.title USING gin (origin_countries);
+CREATE INDEX ix_title_about_people   ON catalog.title USING gin (about_people);
+CREATE INDEX ix_title_about_events   ON catalog.title USING gin (about_events);
+CREATE INDEX ix_title_about_places   ON catalog.title USING gin (about_places);
+CREATE INDEX ix_title_about_subjects ON catalog.title USING gin (about_subjects);
+CREATE INDEX ix_title_embedding ON catalog.title USING hnsw (embedding halfvec_cosine_ops);
 CREATE INDEX ix_title_display_trgm  ON catalog.title USING gin (lower(display_title)  gin_trgm_ops);
 CREATE INDEX ix_title_original_trgm ON catalog.title USING gin (lower(original_title) gin_trgm_ops);
 

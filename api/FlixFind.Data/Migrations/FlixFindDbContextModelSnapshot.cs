@@ -1061,6 +1061,26 @@ namespace FlixFind.Data.Migrations
 
                     b.HasKey("TitleId");
 
+                    b.HasIndex("AboutEvents")
+                        .HasDatabaseName("ix_title_about_events");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("AboutEvents"), "gin");
+
+                    b.HasIndex("AboutPeople")
+                        .HasDatabaseName("ix_title_about_people");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("AboutPeople"), "gin");
+
+                    b.HasIndex("AboutPlaces")
+                        .HasDatabaseName("ix_title_about_places");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("AboutPlaces"), "gin");
+
+                    b.HasIndex("AboutSubjects")
+                        .HasDatabaseName("ix_title_about_subjects");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("AboutSubjects"), "gin");
+
                     b.HasIndex("AudienceId")
                         .HasDatabaseName("ix_title_audience");
 
@@ -1069,6 +1089,12 @@ namespace FlixFind.Data.Migrations
 
                     b.HasIndex("CreatedByRunId")
                         .HasDatabaseName("ix_title_created_by_run");
+
+                    b.HasIndex("Embedding")
+                        .HasDatabaseName("ix_title_embedding");
+
+                    NpgsqlIndexBuilderExtensions.HasMethod(b.HasIndex("Embedding"), "hnsw");
+                    NpgsqlIndexBuilderExtensions.HasOperators(b.HasIndex("Embedding"), new[] { "halfvec_cosine_ops" });
 
                     b.HasIndex("EndingId")
                         .HasDatabaseName("ix_title_ending");

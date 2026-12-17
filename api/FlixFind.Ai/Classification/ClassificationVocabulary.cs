@@ -2,7 +2,7 @@ using FlixFind.Data;
 using FlixFind.Data.Entities;
 using Microsoft.EntityFrameworkCore;
 
-namespace FlixFind.Import.Classification;
+namespace FlixFind.Ai.Classification;
 
 /// <summary>A lookup row as the classifier sees it.</summary>
 public sealed record VocabularyEntry(short Id, string Slug, string Description);

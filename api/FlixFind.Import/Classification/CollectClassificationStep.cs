@@ -1,3 +1,4 @@
+using FlixFind.Ai.Classification;
 using FlixFind.Data;
 using FlixFind.Data.Entities;
 using FlixFind.Import.Pipeline;

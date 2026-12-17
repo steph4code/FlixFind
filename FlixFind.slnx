@@ -1,5 +1,6 @@
 <Solution>
   <Folder Name="/api/">
+    <Project Path="api/FlixFind.Ai/FlixFind.Ai.csproj" />
     <Project Path="api/FlixFind.Api.Tests/FlixFind.Api.Tests.csproj" />
     <Project Path="api/FlixFind.Api/FlixFind.Api.csproj" />
     <Project Path="api/FlixFind.Data/FlixFind.Data.csproj" />

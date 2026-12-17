@@ -1,4 +1,5 @@
 using System.Text;
+using FlixFind.Ai.Classification;
 
 namespace FlixFind.Import.Classification;
 
@@ -28,8 +29,8 @@ internal static class ClassificationPromptText
         - people: up to 5 real people who are central to the story; no cameos. Empty for pure fiction.
         - events: real historical events that are central to the story. Empty if none.
         - places: real places where the story is mainly set (for example "Seoul"). Use the most specific real place. For a fictional town, give the real region or country it is in. Leave empty only if the setting is invented or never identified.
-        - For people, events and places, write each name exactly as the title of its English Wikipedia article (for example "Abraham Lincoln", "American Civil War", "Chernobyl disaster"), so names match across titles.
-        - subjects: real-world topics that NO tag covers (for example "rock climbing", "nuclear power"). Do not repeat anything a tag already covers.
+        - For people, events, places and subjects, write each name exactly as the title of its English Wikipedia article (for example "Abraham Lincoln", "American Civil War", "Chernobyl disaster"), so names match across titles.
+        - subjects: the main real-world topics or themes the title is about (for example "Outer space", "Rock climbing", "Nuclear power"). Do not repeat anything a tag already covers: a concept with a tag (such as vampires) stays a tag.
         - overview: a spoiler-free paragraph of 80 to 120 words describing the setup, the main characters, and what it feels like to watch. Write it for search, not marketing: plain words, concrete details.
 
         ## Content warnings

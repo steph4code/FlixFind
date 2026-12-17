@@ -1,4 +1,5 @@
-using Anthropic;
+using FlixFind.Ai;
+using FlixFind.Ai.Embedding;
 using FlixFind.Data;
 using FlixFind.Import.Classification;
 using FlixFind.Import.Embedding;
@@ -40,16 +41,11 @@ public static class ImportServiceCollectionExtensions
         services.AddSingleton<CandidateQueue>();
         services.AddSingleton<TitlePageWriter>();
 
-        services.AddOptions<AnthropicOptions>()
-            .Bind(config.GetSection(AnthropicOptions.SectionName))
-            .ValidateDataAnnotations()
-            .ValidateOnStart();
+        services.AddAnthropic(config);
         services.AddOptions<ClassificationOptions>()
             .Bind(config.GetSection(ClassificationOptions.SectionName))
             .ValidateDataAnnotations()
             .ValidateOnStart();
-        services.AddSingleton<IAnthropicClient>(sp =>
-            new AnthropicClient { ApiKey = sp.GetRequiredService<IOptions<AnthropicOptions>>().Value.ApiKey });
         services.AddSingleton<IClassificationClient, AnthropicClassificationClient>();
         services.AddSingleton<ClassificationAudit>();
         services.AddScoped<ClassificationPromptBuilder>();

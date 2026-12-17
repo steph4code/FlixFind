@@ -1,7 +1,7 @@
 using System.Net;
 using System.Text;
 using System.Text.Json;
-using FlixFind.Import.Embedding;
+using FlixFind.Ai.Embedding;
 using Microsoft.Extensions.Options;
 
 namespace FlixFind.Import.Tests.Embedding;

@@ -1,3 +1,4 @@
+using FlixFind.Ai.Embedding;
 using FlixFind.Data;
 using FlixFind.Import.Embedding;
 using FlixFind.Import.Pipeline;

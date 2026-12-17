@@ -3,7 +3,7 @@ using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using Microsoft.Extensions.Options;
 
-namespace FlixFind.Import.Embedding;
+namespace FlixFind.Ai.Embedding;
 
 /// <summary>Calls Voyage's REST API (there is no official .NET SDK). Retries and auth are handled by the pipeline set up in AddVoyage.</summary>
 public sealed class VoyageEmbeddingClient(HttpClient http, IOptions<VoyageOptions> options) : IEmbeddingClient

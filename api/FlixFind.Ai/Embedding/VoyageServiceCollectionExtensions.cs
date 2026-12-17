@@ -2,11 +2,10 @@ using Microsoft.Extensions.Http.Resilience;
 using Microsoft.Extensions.Options;
 using Polly;
 
-namespace FlixFind.Import.Embedding;
+namespace FlixFind.Ai.Embedding;
 
 public static class VoyageServiceCollectionExtensions
 {
-    /// <summary>Needs CatalogImportOptions to be registered as well (its retry settings are reused).</summary>
     public static IServiceCollection AddVoyage(this IServiceCollection services, IConfiguration config)
     {
         services.AddOptions<VoyageOptions>()
@@ -24,13 +23,13 @@ public static class VoyageServiceCollectionExtensions
         });
         client.AddResilienceHandler("voyage", (builder, context) =>
         {
-            var import = context.ServiceProvider.GetRequiredService<IOptions<CatalogImportOptions>>().Value;
-            if (import.MaxRetries == 0) return;
+            var voyage = context.ServiceProvider.GetRequiredService<IOptions<VoyageOptions>>().Value;
+            if (voyage.MaxRetries == 0) return;
             // The default predicate retries 408, 429 and 5xx.
             builder.AddRetry(new HttpRetryStrategyOptions
             {
-                MaxRetryAttempts = import.MaxRetries,
-                Delay = TimeSpan.FromSeconds(import.RetrySeconds),
+                MaxRetryAttempts = voyage.MaxRetries,
+                Delay = TimeSpan.FromSeconds(voyage.RetrySeconds),
                 BackoffType = DelayBackoffType.Exponential,
                 UseJitter = true,
                 ShouldRetryAfterHeader = true,

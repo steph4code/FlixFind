@@ -54,7 +54,6 @@ public sealed class TitleConfiguration : IEntityTypeConfiguration<Title>
         MapTextArray(b, x => x.AboutEvents, "about_events");
         MapTextArray(b, x => x.AboutPlaces, "about_places");
         MapTextArray(b, x => x.AboutSubjects, "about_subjects");
-        // No HNSW index yet: add one when search starts using the embedding.
         b.Property(x => x.Embedding).HasColumnName("embedding").HasColumnType("halfvec(1024)");
         b.Property(x => x.EmbeddingModel).HasColumnName("embedding_model");
 
@@ -72,6 +71,14 @@ public sealed class TitleConfiguration : IEntityTypeConfiguration<Title>
         b.HasIndex(x => x.ImdbId).IsUnique().HasDatabaseName("uq_title_imdb");
         b.HasIndex(x => x.WikidataId).HasDatabaseName("ix_title_wikidata").HasFilter("wikidata_id IS NOT NULL");
         b.HasIndex(x => x.OriginCountries).HasDatabaseName("ix_title_origin").HasMethod("gin");
+
+        // Search filters on the Wikipedia-named arrays (GIN) and ranks by embedding (HNSW, cosine).
+        b.HasIndex(x => x.AboutPeople).HasDatabaseName("ix_title_about_people").HasMethod("gin");
+        b.HasIndex(x => x.AboutEvents).HasDatabaseName("ix_title_about_events").HasMethod("gin");
+        b.HasIndex(x => x.AboutPlaces).HasDatabaseName("ix_title_about_places").HasMethod("gin");
+        b.HasIndex(x => x.AboutSubjects).HasDatabaseName("ix_title_about_subjects").HasMethod("gin");
+        b.HasIndex(x => x.Embedding).HasDatabaseName("ix_title_embedding")
+            .HasMethod("hnsw").HasOperators("halfvec_cosine_ops");
 
         b.HasOne<Language>().WithMany()
             .HasForeignKey(x => x.OriginalLanguage)

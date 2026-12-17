@@ -1,6 +1,6 @@
 using System.ComponentModel.DataAnnotations;
 
-namespace FlixFind.Import.Embedding;
+namespace FlixFind.Ai.Embedding;
 
 /// <summary>Settings for Voyage AI embeddings, read from the "Voyage" section. The key comes from user secrets in Development, and the Voyage__ApiKey environment variable elsewhere.</summary>
 public sealed class VoyageOptions
@@ -25,6 +25,14 @@ public sealed class VoyageOptions
     /// <summary>Most titles embedded in one run.</summary>
     [Range(0, int.MaxValue)]
     public int MaxTitlesPerRun { get; set; } = 5000;
+
+    /// <summary>How many times to retry a failed Voyage request (a 408, 429 or 5xx) before giving up. 0 means no retries.</summary>
+    [Range(0, int.MaxValue)]
+    public int MaxRetries { get; set; } = 4;
+
+    /// <summary>Seconds to wait before the first retry. Each later retry waits longer.</summary>
+    [Range(0, int.MaxValue)]
+    public int RetrySeconds { get; set; } = 1;
 
     /// <summary>What gets stored in title.embedding_model, such as "voyage-4@1024".</summary>
     public string StoredModel => $"{Model}@{Dimensions}";

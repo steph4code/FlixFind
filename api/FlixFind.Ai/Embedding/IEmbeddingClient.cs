@@ -1,4 +1,4 @@
-namespace FlixFind.Import.Embedding;
+namespace FlixFind.Ai.Embedding;
 
 /// <summary>Voyage tunes vectors differently for stored text and for what a person types.</summary>
 public enum EmbeddingInputType

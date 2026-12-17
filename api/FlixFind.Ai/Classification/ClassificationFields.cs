@@ -1,4 +1,4 @@
-namespace FlixFind.Import.Classification;
+namespace FlixFind.Ai.Classification;
 
 /// <summary>The property names of the model's JSON answer, shared by the schema writer and the result mapper.</summary>
 public static class ClassificationFields

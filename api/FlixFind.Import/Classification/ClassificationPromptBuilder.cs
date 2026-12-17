@@ -2,6 +2,8 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using FlixFind.Ai;
+using FlixFind.Ai.Classification;
 using FlixFind.Data;
 
 namespace FlixFind.Import.Classification;
@@ -64,7 +66,7 @@ public sealed class ClassificationPromptBuilder(FlixFindDbContext db)
             w.WriteStartObject("properties");
             WriteContentWarnings(w, vocab);
             w.WriteEndObject();
-            WriteRequired(w, [ClassificationFields.ContentWarnings]);
+            JsonSchemaWriter.WriteRequired(w, [ClassificationFields.ContentWarnings]);
             w.WriteBoolean("additionalProperties", false);
             w.WriteEndObject();
         }
@@ -92,19 +94,19 @@ public sealed class ClassificationPromptBuilder(FlixFindDbContext db)
             w.WriteString("type", "object");
             w.WriteStartObject("properties");
 
-            WriteEnum(w, ClassificationFields.Knowledge, ClassificationFields.KnowledgeValues.All);
+            JsonSchemaWriter.WriteEnum(w, ClassificationFields.Knowledge, ClassificationFields.KnowledgeValues.All);
             foreach (var field in ClassificationFields.SingleChoice)
-                WriteEnum(w, field, vocab.SingleChoice[field].Select(e => e.Slug));
+                JsonSchemaWriter.WriteEnum(w, field, vocab.SingleChoice[field].Select(e => e.Slug));
 
             var genres = vocab.Genres.Select(e => e.Slug).ToList();
             var tags = vocab.Tags.Select(e => e.Slug).ToList();
-            WriteEnumArray(w, ClassificationFields.CentralGenres, genres);
-            WriteEnumArray(w, ClassificationFields.OtherGenres, genres);
-            WriteEnumArray(w, ClassificationFields.CentralTags, tags);
-            WriteEnumArray(w, ClassificationFields.OtherTags, tags);
+            JsonSchemaWriter.WriteEnumArray(w, ClassificationFields.CentralGenres, genres);
+            JsonSchemaWriter.WriteEnumArray(w, ClassificationFields.OtherGenres, genres);
+            JsonSchemaWriter.WriteEnumArray(w, ClassificationFields.CentralTags, tags);
+            JsonSchemaWriter.WriteEnumArray(w, ClassificationFields.OtherTags, tags);
 
             foreach (var field in new[] { ClassificationFields.StoryElements, ClassificationFields.People, ClassificationFields.Events, ClassificationFields.Places, ClassificationFields.Subjects })
-                WriteStringArray(w, field);
+                JsonSchemaWriter.WriteStringArray(w, field);
 
             w.WriteStartObject(ClassificationFields.Overview);
             w.WriteString("type", "string");
@@ -112,11 +114,11 @@ public sealed class ClassificationPromptBuilder(FlixFindDbContext db)
 
             WriteContentWarnings(w, vocab);
 
-            WriteStringArray(w, ClassificationFields.Uncertain);
-            WriteStringArray(w, ClassificationFields.MissingVocabulary);
+            JsonSchemaWriter.WriteStringArray(w, ClassificationFields.Uncertain);
+            JsonSchemaWriter.WriteStringArray(w, ClassificationFields.MissingVocabulary);
 
             w.WriteEndObject(); // properties
-            WriteRequired(w, required);
+            JsonSchemaWriter.WriteRequired(w, required);
             w.WriteBoolean("additionalProperties", false);
             w.WriteEndObject();
         }
@@ -134,7 +136,7 @@ public sealed class ClassificationPromptBuilder(FlixFindDbContext db)
             w.WriteStartObject(warning.Slug);
             w.WriteString("type", "object");
             w.WriteStartObject("properties");
-            WriteEnum(w, ClassificationFields.Status, ClassificationFields.WarningStatuses.All);
+            JsonSchemaWriter.WriteEnum(w, ClassificationFields.Status, ClassificationFields.WarningStatuses.All);
             w.WriteStartObject(ClassificationFields.Note);
             w.WriteString("type", "string");
             w.WriteEndObject();
@@ -142,53 +144,13 @@ public sealed class ClassificationPromptBuilder(FlixFindDbContext db)
             w.WriteString("type", "string");
             w.WriteEndObject();
             w.WriteEndObject();
-            WriteRequired(w, [ClassificationFields.Status, ClassificationFields.Note, ClassificationFields.Source]);
+            JsonSchemaWriter.WriteRequired(w, [ClassificationFields.Status, ClassificationFields.Note, ClassificationFields.Source]);
             w.WriteBoolean("additionalProperties", false);
             w.WriteEndObject();
         }
         w.WriteEndObject();
-        WriteRequired(w, vocab.Warnings.Select(x => x.Slug));
+        JsonSchemaWriter.WriteRequired(w, vocab.Warnings.Select(x => x.Slug));
         w.WriteBoolean("additionalProperties", false);
         w.WriteEndObject();
-    }
-
-    private static void WriteEnum(Utf8JsonWriter w, string name, IEnumerable<string> values)
-    {
-        w.WriteStartObject(name);
-        w.WriteString("type", "string");
-        w.WriteStartArray("enum");
-        foreach (var v in values) w.WriteStringValue(v);
-        w.WriteEndArray();
-        w.WriteEndObject();
-    }
-
-    private static void WriteEnumArray(Utf8JsonWriter w, string name, IEnumerable<string> values)
-    {
-        w.WriteStartObject(name);
-        w.WriteString("type", "array");
-        w.WriteStartObject("items");
-        w.WriteString("type", "string");
-        w.WriteStartArray("enum");
-        foreach (var v in values) w.WriteStringValue(v);
-        w.WriteEndArray();
-        w.WriteEndObject();
-        w.WriteEndObject();
-    }
-
-    private static void WriteStringArray(Utf8JsonWriter w, string name)
-    {
-        w.WriteStartObject(name);
-        w.WriteString("type", "array");
-        w.WriteStartObject("items");
-        w.WriteString("type", "string");
-        w.WriteEndObject();
-        w.WriteEndObject();
-    }
-
-    private static void WriteRequired(Utf8JsonWriter w, IEnumerable<string> names)
-    {
-        w.WriteStartArray("required");
-        foreach (var n in names) w.WriteStringValue(n);
-        w.WriteEndArray();
     }
 }

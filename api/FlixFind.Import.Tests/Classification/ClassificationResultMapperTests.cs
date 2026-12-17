@@ -1,3 +1,4 @@
+using FlixFind.Ai.Classification;
 using FlixFind.Import.Classification;
 using Microsoft.Extensions.Logging.Abstractions;
 

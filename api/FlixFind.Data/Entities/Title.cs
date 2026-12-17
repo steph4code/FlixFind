@@ -51,7 +51,8 @@ public sealed class Title
     public short? EndingId { get; set; }
     public short? TimePeriodId { get; set; }
 
-    // Facts the LLM extracts. Read and embedded, never filtered on, so they are arrays rather than tables.
+    // Facts the LLM extracts, kept as arrays rather than tables. All are embedded. Search filters on the four
+    // about_* arrays (GIN-indexed, use && or @>); StoryElements is only read.
     public string[] StoryElements { get; set; } = [];
     public string[] AboutPeople { get; set; } = [];
     public string[] AboutEvents { get; set; } = [];
