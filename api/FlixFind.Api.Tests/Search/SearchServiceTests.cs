@@ -15,9 +15,11 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
 {
     private const int FirstTmdbId = 9_100_000;
     private const string Sub = "test-search-user";
+    private const string RunText = "search run test";
 
     private readonly FakeSearchIntentClient _intents = new();
     private readonly FakeEmbeddingClient _embeddings = new();
+    private readonly FakeWhyClient _why = new();
     private readonly SearchOptions _options = new();
     private int _nextTmdbId = FirstTmdbId;
 
@@ -36,6 +38,7 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
         await db.ExecAsync($"DELETE FROM catalog.title WHERE tmdb_id >= {FirstTmdbId} AND tmdb_id < {FirstTmdbId + 10_000}");
         await db.ExecAsync($"""DELETE FROM account."user" WHERE cognito_sub = '{Sub}'""");
         await db.ExecAsync("DELETE FROM catalog.person WHERE tmdb_person_id >= 9100000");
+        await db.ExecAsync($"DELETE FROM catalog.search_run WHERE search_text = '{RunText}'");
     }
 
     private FlixFindDbContext NewContext() =>
@@ -49,7 +52,10 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
         var parser = new SearchIntentParser(
             vocabulary, _intents, new SearchIntentMapper(NullLogger<SearchIntentMapper>.Instance, TimeProvider.System),
             cache, opts, NullLogger<SearchIntentParser>.Instance);
-        return new SearchService(ctx, parser, vocabulary, _embeddings, opts, NullLogger<SearchService>.Instance);
+        return new SearchService(
+            ctx, parser, vocabulary, _embeddings, new WhyService(ctx, _why, opts),
+            new SearchRunRecorder(ctx, opts, TimeProvider.System, NullLogger<SearchRunRecorder>.Instance),
+            opts, NullLogger<SearchService>.Instance);
     }
 
     private void Intent(params (string Field, object? Value)[] fields) => _intents.ReplyJson = FakeSearchIntentClient.Json(fields);
@@ -874,5 +880,116 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
         Intent(("sort", "rating"));
 
         Assert.Equal(["High", "Low"], await TitlesAsync(Sub));
+    }
+
+    // ----- Why each title fits, and the search run saved for debugging -----
+
+    [Fact]
+    public async Task Every_result_says_why_it_fits()
+    {
+        await AddAsync(new Seed { Name = "First", Votes = 20 });
+        await AddAsync(new Seed { Name = "Second", Votes = 10 });
+        Intent();
+
+        var response = await SearchAsync();
+
+        Assert.Equal(["Why: First", "Why: Second"], response.Titles.Select(t => t.Why));
+        Assert.Equal(["First", "Second"], _why.Inputs.Single().Titles.Select(t => t.Title));
+    }
+
+    [Fact]
+    public async Task The_model_is_told_which_liked_title_each_result_is_nearest_to()
+    {
+        await AddUserAsync();
+        var west = await AddAsync(new Seed { Name = "Liked west", Embedding = Vec(1, 0) });
+        var north = await AddAsync(new Seed { Name = "Liked north", Embedding = Vec(0, 1) });
+        await AddAsync(new Seed { Name = "Near west", Embedding = Vec(0.9f, 0.1f) });
+        await AddAsync(new Seed { Name = "Near north", Embedding = Vec(0.1f, 0.9f) });
+        await ReactAsync(west, Rating.Liked);
+        await ReactAsync(north, Rating.Liked);
+        _embeddings.Vectors["mood"] = Vec(1, 1);
+        Intent(("search_text", "mood"));
+
+        await SearchAsync(Sub, text: RunText);
+
+        var input = _why.Inputs.Single();
+        Assert.Equal(RunText, input.SearchText);
+        Assert.Equal(["Liked north", "Liked west"], input.LikedTitles.Order());
+        Assert.Equal("Liked west", input.Titles.Single(t => t.Title == "Near west").ClosestLiked);
+        Assert.Equal("Liked north", input.Titles.Single(t => t.Title == "Near north").ClosestLiked);
+    }
+
+    [Fact]
+    public async Task A_long_page_is_explained_in_batches_that_are_put_back_together()
+    {
+        _options.WhyBatchSize = 2;
+        foreach (var votes in new[] { 50, 40, 30, 20, 10 })
+            await AddAsync(new Seed { Name = $"Title {votes}", Votes = votes });
+        Intent();
+
+        var response = await SearchAsync(text: RunText);
+
+        Assert.Equal([2, 2, 1], _why.Inputs.Select(i => i.Titles.Count));
+        Assert.Equal(["Why: Title 50", "Why: Title 40", "Why: Title 30", "Why: Title 20", "Why: Title 10"], response.Titles.Select(t => t.Why));
+        var call = await db.ScalarAsync<string>($"SELECT why_call::text FROM catalog.search_run WHERE search_text = '{RunText}'");
+        Assert.Contains("\"calls\": 3", call);
+    }
+
+    [Fact]
+    public async Task A_visitor_gets_reasons_with_no_liked_titles()
+    {
+        await AddAsync(new Seed { Name = "Only" });
+        Intent();
+
+        await SearchAsync();
+
+        var input = _why.Inputs.Single();
+        Assert.Empty(input.LikedTitles);
+        Assert.Null(input.Titles.Single().ClosestLiked);
+    }
+
+    [Fact]
+    public async Task Results_still_come_back_when_the_why_call_fails()
+    {
+        await AddAsync(new Seed { Name = "Only" });
+        Intent();
+        _why.Fail = true;
+
+        var response = await SearchAsync(text: RunText);
+
+        Assert.Equal(["Only"], response.Titles.Select(t => t.Title));
+        Assert.Null(response.Titles.Single().Why);
+        var call = await db.ScalarAsync<string>($"SELECT why_call::text FROM catalog.search_run WHERE search_text = '{RunText}'");
+        Assert.Contains("The model request failed.", call);
+    }
+
+    [Fact]
+    public async Task No_why_call_is_made_when_nothing_matches()
+    {
+        Intent(("kind", "movie"), ("year_min", 3000));
+
+        await SearchAsync();
+
+        Assert.Empty(_why.Inputs);
+    }
+
+    [Fact]
+    public async Task Each_search_is_saved_with_what_came_back()
+    {
+        await AddUserAsync();
+        var userId = await db.ScalarAsync<int>($"""SELECT user_id FROM account."user" WHERE cognito_sub = '{Sub}'""");
+        await AddAsync(new Seed { Name = "Saved result", Tagline = "A hook" });
+        Intent();
+
+        await SearchAsync(Sub, text: RunText, country: "KR");
+
+        Assert.Equal(1, await db.ScalarAsync<long>($"SELECT count(*) FROM catalog.search_run WHERE search_text = '{RunText}'"));
+        Assert.Equal(userId, await db.ScalarAsync<int>($"SELECT user_id FROM catalog.search_run WHERE search_text = '{RunText}'"));
+        Assert.Equal("KR", await db.ScalarAsync<string>($"SELECT country FROM catalog.search_run WHERE search_text = '{RunText}'"));
+        var results = await db.ScalarAsync<string>($"SELECT results::text FROM catalog.search_run WHERE search_text = '{RunText}'");
+        Assert.Contains("Saved result", results);
+        Assert.Contains("Why: Saved result", results);
+        var call = await db.ScalarAsync<string>($"SELECT why_call::text FROM catalog.search_run WHERE search_text = '{RunText}'");
+        Assert.Contains("\"model\": \"fake\"", call);
     }
 }

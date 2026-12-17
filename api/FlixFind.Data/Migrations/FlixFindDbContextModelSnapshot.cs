@@ -508,6 +508,71 @@ namespace FlixFind.Data.Migrations
                     b.ToTable("protagonist_age", "catalog");
                 });
 
+            modelBuilder.Entity("FlixFind.Data.Entities.SearchRun", b =>
+                {
+                    b.Property<Guid>("RunId")
+                        .HasColumnType("uuid")
+                        .HasColumnName("run_id");
+
+                    b.Property<string>("Country")
+                        .HasColumnType("text")
+                        .HasColumnName("country");
+
+                    b.Property<DateTimeOffset>("CreatedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("created_at");
+
+                    b.Property<int>("DurationMs")
+                        .HasColumnType("integer")
+                        .HasColumnName("duration_ms");
+
+                    b.Property<string>("Intent")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("intent");
+
+                    b.Property<int>("Page")
+                        .HasColumnType("integer")
+                        .HasColumnName("page");
+
+                    b.Property<string>("References")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("reference_titles");
+
+                    b.Property<string>("Results")
+                        .IsRequired()
+                        .HasColumnType("jsonb")
+                        .HasColumnName("results");
+
+                    b.Property<string>("SearchText")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("search_text");
+
+                    b.Property<string>("Taste")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("taste");
+
+                    b.Property<int?>("UserId")
+                        .HasColumnType("integer")
+                        .HasColumnName("user_id");
+
+                    b.Property<string>("WhyCall")
+                        .HasColumnType("jsonb")
+                        .HasColumnName("why_call");
+
+                    b.HasKey("RunId")
+                        .HasName("pk_search_run");
+
+                    b.HasIndex("CreatedAt")
+                        .HasDatabaseName("ix_search_run_created_at");
+
+                    b.HasIndex("UserId");
+
+                    b.ToTable("search_run", "catalog");
+                });
+
             modelBuilder.Entity("FlixFind.Data.Entities.StreamingService", b =>
                 {
                     b.Property<short>("ServiceId")
@@ -1716,6 +1781,15 @@ namespace FlixFind.Data.Migrations
                     b.Navigation("ClassificationResults");
 
                     b.Navigation("Files");
+                });
+
+            modelBuilder.Entity("FlixFind.Data.Entities.SearchRun", b =>
+                {
+                    b.HasOne("FlixFind.Data.Entities.User", null)
+                        .WithMany()
+                        .HasForeignKey("UserId")
+                        .OnDelete(DeleteBehavior.SetNull)
+                        .HasConstraintName("fk_search_run_user");
                 });
 
             modelBuilder.Entity("FlixFind.Data.Entities.Tag", b =>

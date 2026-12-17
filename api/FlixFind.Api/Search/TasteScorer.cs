@@ -1,10 +1,19 @@
 namespace FlixFind.Api.Search;
 
-/// <summary>The embeddings of the titles a person reacted to, newest first within each group. Only the groups that shape search.</summary>
+/// <summary>A title that shaped taste, named so it can be shown to the person and saved for debugging.</summary>
+public sealed record TasteTitle(long TitleId, string Title);
+
+/// <summary>
+/// The embeddings of the titles a person reacted to, newest first within each group. Only the groups that shape search.
+/// <paramref name="LikedTitles"/> names the titles of <paramref name="Liked"/>, in the same order.
+/// </summary>
 public sealed record TasteProfile(
     IReadOnlyList<float[]> Liked, IReadOnlyList<float[]> Disliked, IReadOnlyList<float[]> DidNotFinish,
-    IReadOnlyList<float[]>? Favorites = null)
+    IReadOnlyList<float[]>? Favorites = null, IReadOnlyList<TasteTitle>? LikedTitles = null)
 {
+    /// <summary>The titles of <see cref="Liked"/>, or none when they were not named.</summary>
+    public IReadOnlyList<TasteTitle> NamedLiked => LikedTitles ?? [];
+
     /// <summary>The titles they love most. These are also in <see cref="Liked"/>; here they earn a bonus on top.</summary>
     public IReadOnlyList<float[]> FavoriteTitles => Favorites ?? [];
 

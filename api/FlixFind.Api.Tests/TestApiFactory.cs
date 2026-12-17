@@ -31,6 +31,8 @@ public sealed class TestApiFactory(PostgresFixture db) : WebApplicationFactory<P
 
     public FakeEmbeddingClient Embeddings { get; } = new();
 
+    public FakeWhyClient WhyClient { get; } = new();
+
     private readonly RsaSecurityKey _key = new(RSA.Create(2048)) { KeyId = "test-key" };
 
     protected override void ConfigureWebHost(IWebHostBuilder builder)
@@ -51,6 +53,7 @@ public sealed class TestApiFactory(PostgresFixture db) : WebApplicationFactory<P
         {
             services.AddSingleton<ISearchIntentClient>(IntentClient);
             services.AddSingleton<IEmbeddingClient>(Embeddings);
+            services.AddSingleton<IWhyClient>(WhyClient);
         });
 
         builder.ConfigureServices(services => services.PostConfigure<JwtBearerOptions>(JwtBearerDefaults.AuthenticationScheme, o =>

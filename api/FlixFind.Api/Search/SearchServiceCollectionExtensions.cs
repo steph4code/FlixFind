@@ -15,9 +15,12 @@ public static class SearchServiceCollectionExtensions
         services.AddMemoryCache();
         services.AddSingleton(TimeProvider.System);
         services.AddSingleton<ISearchIntentClient, AnthropicSearchIntentClient>();
+        services.AddSingleton<IWhyClient, AnthropicWhyClient>();
         services.AddSingleton<SearchIntentMapper>();
         services.AddScoped<ISearchVocabularyProvider, SearchVocabularyProvider>();
         services.AddScoped<SearchIntentParser>();
+        services.AddScoped<WhyService>();
+        services.AddScoped<SearchRunRecorder>();
         services.AddScoped<SearchService>();
         services.AddSearchRateLimiter();
         return services;

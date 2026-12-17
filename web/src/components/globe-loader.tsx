@@ -5,8 +5,8 @@ type GlobeLoaderProps = {
 }
 
 /**
- * A globe with a play button at its centre, for "finding your picks" screens. A lavender arc with a marigold dot
- * orbits the globe; with reduced motion it stands still. Decorative, so it is hidden from screen readers:
+ * A globe with a play button at its centre, for "finding your picks" screens. Two lavender meridians sweep across
+ * the globe; with reduced motion it stands still. Decorative, so it is hidden from screen readers:
  * put the status text next to it.
  */
 export function GlobeLoader({ className }: GlobeLoaderProps) {
@@ -31,20 +31,25 @@ export function GlobeLoader({ className }: GlobeLoaderProps) {
         <path d="M19.5 68.5Q29 64 37.5 63M80.5 68.5Q71 64 62.5 63" />
       </g>
 
-      {/* The orbiting arc and dot turn together around the globe's centre */}
+      {/* Two meridians sweep across the globe, half a cycle apart. Each is a half-ellipse whose width animates
+          from the left edge, through the centre, to the right edge. Reduced motion freezes them at rest. */}
       <g
-        data-testid="globe-orbit"
-        className="origin-center animate-globe-orbit [transform-box:view-box] motion-reduce:animate-none"
+        className="stroke-haze"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        vectorEffect="non-scaling-stroke"
       >
-        <g className="stroke-haze" strokeWidth="1.6" strokeLinecap="round">
-          <path d="M31.7 14.4Q29.5 30 33 43" />
-          <path d="M45.3 68.8Q58 82 68.3 85.3" />
-        </g>
-        <circle
-          cx="31.7"
-          cy="14.4"
-          r="3.4"
-          className="fill-marigold stroke-none"
+        <path
+          data-testid="globe-meridian"
+          d="M50 10A40 40 0 0 1 50 90"
+          vectorEffect="non-scaling-stroke"
+          className="origin-center scale-x-50 animate-globe-sweep [transform-box:view-box] motion-reduce:animate-none"
+        />
+        <path
+          data-testid="globe-meridian"
+          d="M50 10A40 40 0 0 1 50 90"
+          vectorEffect="non-scaling-stroke"
+          className="origin-center -scale-x-50 animate-globe-sweep [transform-box:view-box] [animation-delay:-1.5s] motion-reduce:animate-none"
         />
       </g>
 

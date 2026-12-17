@@ -19,7 +19,7 @@ type PickCardProps = {
 }
 
 /**
- * One pick: poster, rank, name, a line of facts, the tagline, where to watch it, and the reaction buttons.
+ * One pick: poster, rank, name, a line of facts, the tagline, why it was picked, where to watch it, and the reaction buttons.
  * A list item. The featured card lays the poster beside the text; the others put it beside the name and facts only.
  */
 export function PickCard({
@@ -70,6 +70,12 @@ export function PickCard({
       {title.tagline ? (
         <p className={cn('line-clamp-2 text-white', featured && 'text-lg')}>
           {title.tagline}
+        </p>
+      ) : null}
+      {title.why ? (
+        <p className="text-sm text-haze italic">
+          <span className="sr-only">{t('picks.card.why')} </span>
+          {title.why}
         </p>
       ) : null}
       {service ? (

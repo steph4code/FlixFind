@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Linq.Expressions;
 using FlixFind.Ai.Embedding;
 using FlixFind.Api.Common;
@@ -13,13 +14,15 @@ namespace FlixFind.Api.Search;
 
 /// <summary>
 /// Runs a search: reads the text into an intent, finds the titles it names as examples, builds a query vector, applies
-/// the hard filters and ranks what is left. Knows nothing about HTTP; endpoints turn its results into responses.
+/// the hard filters, ranks what is left and says why each result fits. Knows nothing about HTTP; endpoints turn its results into responses.
 /// </summary>
 public sealed class SearchService(
     FlixFindDbContext db,
     SearchIntentParser parser,
     ISearchVocabularyProvider vocabularyProvider,
     IEmbeddingClient embeddings,
+    WhyService why,
+    SearchRunRecorder recorder,
     IOptions<SearchOptions> options,
     ILogger<SearchService> logger)
 {
@@ -35,6 +38,7 @@ public sealed class SearchService(
     public async Task<ServiceResult<SearchResponseDto>> SearchAsync(string? sub, SearchRequest request, CancellationToken ct)
     {
         var opts = options.Value;
+        var started = Stopwatch.GetTimestamp();
         var vocabulary = await vocabularyProvider.GetAsync(ct);
 
         var errors = new Dictionary<string, string[]>();
@@ -76,12 +80,18 @@ public sealed class SearchService(
             ? new Dictionary<long, string[]>()
             : await db.LoadServiceSlugsAsync(pageRows.Select(c => c.TitleId).ToArray(), country, ct);
 
-        return ServiceResult<SearchResponseDto>.Ok(new SearchResponseDto(
-            SearchIntentDtoMapper.Map(intent, vocabulary),
-            [.. references.Select(r => new ReferenceTitleDto(r.TitleId, r.Title, r.Year))],
-            [.. pageRows.Select(c => c.ToDto(serviceSlugs.GetValueOrDefault(c.TitleId, [])))],
-            page,
-            hasMore));
+        var intentDto = SearchIntentDtoMapper.Map(intent, vocabulary);
+        var referenceDtos = references.Select(r => new ReferenceTitleDto(r.TitleId, r.Title, r.Year)).ToArray();
+        var reasons = await why.ExplainAsync(text!, intentDto, referenceDtos, taste, pageRows, ct);
+        var cardDtos = pageRows
+            .Select(c => c.ToDto(serviceSlugs.GetValueOrDefault(c.TitleId, []), reasons.Whys.GetValueOrDefault(c.TitleId)))
+            .ToArray();
+
+        await recorder.RecordAsync(new SearchRunData(
+            defaults?.UserId, country, page, text!, Stopwatch.GetElapsedTime(started),
+            intentDto, referenceDtos, taste, cardDtos, reasons.ClosestLiked, reasons.Call), ct);
+
+        return ServiceResult<SearchResponseDto>.Ok(new SearchResponseDto(intentDto, referenceDtos, cardDtos, page, hasMore));
     }
 
     private async Task<Defaults?> LoadDefaultsAsync(string sub, CancellationToken ct)
@@ -176,28 +186,33 @@ public sealed class SearchService(
     {
         var take = options.Value.MaxTasteTitles;
 
-        async Task<float[][]> LoadAsync(Expression<Func<UserTitleReaction, bool>> which, int? limit)
+        async Task<List<(TasteTitle Title, float[] Vector)>> LoadAsync(Expression<Func<UserTitleReaction, bool>> which, int? limit)
         {
             var query = db.UserTitleReactions.AsNoTracking()
                 .Where(r => r.UserId == userId)
                 .Where(which)
                 .Join(db.Titles.Where(t => t.Embedding != null), r => r.TitleId, t => t.TitleId,
-                    (r, t) => new { r.UpdatedAt, t.Embedding })
+                    (r, t) => new { r.UpdatedAt, t.TitleId, t.DisplayTitle, t.Embedding })
                 .OrderByDescending(x => x.UpdatedAt);
-            var rows = await (limit is { } n ? query.Take(n) : query).Select(x => x.Embedding!).ToListAsync(ct);
-            return [.. rows.Select(ToFloats)];
+            var rows = await (limit is { } n ? query.Take(n) : query)
+                .Select(x => new { x.TitleId, x.DisplayTitle, x.Embedding })
+                .ToListAsync(ct);
+            return [.. rows.Select(x => (new TasteTitle(x.TitleId, x.DisplayTitle), ToFloats(x.Embedding!)))];
         }
+
+        static float[][] Vectors(List<(TasteTitle Title, float[] Vector)> rows) => [.. rows.Select(r => r.Vector)];
 
         // Favorites always count, however many other titles there are; the cap only trims the rest.
         var favorites = await LoadAsync(r => r.IsFavorite, null);
         var liked = await LoadAsync(r => r.Rating == Rating.Liked && !r.IsFavorite, take);
-        if (favorites.Length + liked.Length == 0) return null;
+        if (favorites.Count + liked.Count == 0) return null;
         return new TasteProfile(
-            [.. favorites, .. liked],
-            await LoadAsync(r => r.Rating == Rating.Disliked, take),
+            [.. Vectors(favorites), .. Vectors(liked)],
+            Vectors(await LoadAsync(r => r.Rating == Rating.Disliked, take)),
             // A rating says more than "did not finish", so only titles with no rating count here.
-            await LoadAsync(r => r.DidNotFinish && r.Rating == null, take),
-            favorites);
+            Vectors(await LoadAsync(r => r.DidNotFinish && r.Rating == null, take)),
+            Vectors(favorites),
+            [.. favorites.Concat(liked).Select(r => r.Title)]);
     }
 
     /// <summary>Active, classified titles that satisfy every hard filter. Boosts are not filters, so they are not here.</summary>
@@ -412,5 +427,5 @@ public sealed class SearchService(
         return [.. pageIds.Select(id => cards[id])];
     }
 
-    private static float[] ToFloats(HalfVector vector) => [.. vector.ToArray().Select(h => (float)h)];
+    internal static float[] ToFloats(HalfVector vector) => [.. vector.ToArray().Select(h => (float)h)];
 }

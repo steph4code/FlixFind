@@ -19,8 +19,8 @@ public sealed record TitleCardRow(
     string? Tagline,
     string OriginCountry)
 {
-    public TitleCardDto ToDto(string[] serviceSlugs) =>
-        new(TitleId, Kind, Title, Year, PosterPath, ImdbRating, ImdbVotes, Overview, Tagline, OriginCountry, serviceSlugs);
+    public TitleCardDto ToDto(string[] serviceSlugs, string? why = null) =>
+        new(TitleId, Kind, Title, Year, PosterPath, ImdbRating, ImdbVotes, Overview, Tagline, OriginCountry, serviceSlugs, why);
 }
 
 public static class TitleProjections

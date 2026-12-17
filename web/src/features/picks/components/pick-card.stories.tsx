@@ -42,6 +42,14 @@ export default meta
 type Story = StoryObj<typeof meta>
 
 export const Regular: Story = {}
+export const WithWhy: Story = {
+  args: {
+    title: {
+      ...title,
+      why: 'Warm and funny like Gilmore Girls, which you liked, with a family at its heart.',
+    },
+  },
+}
 export const Featured: Story = {
   args: { rank: 1, featured: true },
   decorators: [

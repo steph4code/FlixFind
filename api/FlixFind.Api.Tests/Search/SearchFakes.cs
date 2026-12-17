@@ -49,3 +49,20 @@ public sealed class FakeEmbeddingClient : IEmbeddingClient
         return Task.FromResult<IReadOnlyList<float[]>>([.. inputs.Select(i => Vectors[i])]);
     }
 }
+
+/// <summary>Writes "Why: {title}" for every title it is given, or fails when told to. Remembers what it was asked.</summary>
+public sealed class FakeWhyClient : IWhyClient
+{
+    public bool Fail { get; set; }
+    public List<WhyInput> Inputs { get; } = [];
+
+    public Task<WhyReply> ExplainAsync(WhyInput input, CancellationToken ct)
+    {
+        Inputs.Add(input);
+        if (Fail)
+            return Task.FromResult(new WhyReply(WhyReply.None, new WhyCall("fake", "low", null, null, 1, "The model request failed.")));
+
+        var whys = input.Titles.ToDictionary(t => t.TitleId, t => $"Why: {t.Title}");
+        return Task.FromResult(new WhyReply(whys, new WhyCall("fake", "low", 10, 5, 1, null)));
+    }
+}

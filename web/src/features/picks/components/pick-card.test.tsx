@@ -61,6 +61,24 @@ describe('PickCard', () => {
     expect(screen.queryByText('Overview 1')).not.toBeInTheDocument()
   })
 
+  it('says why the title was picked, with a label for a screen reader', async () => {
+    await renderCard({
+      title: makeTitle(1, { why: 'Cozy like Gilmore Girls, which you liked.' }),
+    })
+    const why = await screen.findByText(
+      'Cozy like Gilmore Girls, which you liked.',
+    )
+    expect(why.closest('p')).toHaveTextContent(
+      'Why it was picked: Cozy like Gilmore Girls, which you liked.',
+    )
+  })
+
+  it('shows no why line when none was written', async () => {
+    await renderCard({ title: makeTitle(1, { why: null }) })
+    await screen.findByRole('heading', { name: /Title 1|Kim's Convenience/ })
+    expect(screen.queryByText(/Why it was picked/)).not.toBeInTheDocument()
+  })
+
   it('shows no hook line when the title has no tagline yet', async () => {
     await renderCard({ title: makeTitle(1, { tagline: null }) })
     await screen.findByRole('heading', { name: /Title 1|Kim's Convenience/ })

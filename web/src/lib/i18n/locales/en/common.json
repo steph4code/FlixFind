@@ -196,6 +196,7 @@
     },
     "card": {
       "top": "Your top pick tonight",
+      "why": "Why it was picked:",
       "imdb": "IMDb {{value}}",
       "onService": "On {{service}}",
       "like": "Like {{title}}",

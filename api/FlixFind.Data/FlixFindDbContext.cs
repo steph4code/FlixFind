@@ -17,6 +17,7 @@ public sealed class FlixFindDbContext(DbContextOptions<FlixFindDbContext> option
     public DbSet<Language> Languages => Set<Language>();
     public DbSet<Person> People => Set<Person>();
     public DbSet<ProtagonistAge> ProtagonistAges => Set<ProtagonistAge>();
+    public DbSet<SearchRun> SearchRuns => Set<SearchRun>();
     public DbSet<StreamingService> StreamingServices => Set<StreamingService>();
     public DbSet<TagCategory> TagCategories => Set<TagCategory>();
     public DbSet<Tag> Tags => Set<Tag>();

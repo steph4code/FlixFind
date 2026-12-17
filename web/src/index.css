@@ -46,13 +46,16 @@
   --spacing-touch: 44px; /* size-touch / min-h-touch: minimum touch target */
   --spacing-cta: 52px; /* h-cta: primary buttons and inputs */
 
-  /* Loading screen: the globe's arc orbits, and the skeleton tiles fill and empty in turn. */
-  --animate-globe-orbit: globe-orbit 6s linear infinite;
+  /* Loading screen: two meridians sweep across the globe, and the skeleton tiles fill and empty in turn. */
+  --animate-globe-sweep: globe-sweep 3s linear infinite;
   --animate-tile-fill: tile-fill 3s ease-in-out infinite both;
 
-  @keyframes globe-orbit {
+  @keyframes globe-sweep {
+    from {
+      scale: -1 1;
+    }
     to {
-      transform: rotate(360deg);
+      scale: 1 1;
     }
   }
 

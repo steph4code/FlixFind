@@ -82,7 +82,7 @@ public sealed class AnthropicSearchIntentClient(
             : SearchIntentReply.Success(text);
     }
 
-    private static Effort ParseEffort(string effort) => effort switch
+    internal static Effort ParseEffort(string effort) => effort switch
     {
         "low" => Effort.Low,
         "medium" => Effort.Medium,

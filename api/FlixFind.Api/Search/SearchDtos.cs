@@ -53,6 +53,7 @@ public sealed record SearchIntentDto(
 /// <param name="Tagline">A short hook of under 15 words to make someone curious, or null when the title has none yet.</param>
 /// <param name="OriginCountry">ISO 3166-1 alpha-2 code of the main country it comes from.</param>
 /// <param name="ServiceSlugs">Slugs of the streaming services that carry it in the searched country. Empty when no country is known.</param>
+/// <param name="Why">One sentence on why it fits what the person asked for or liked, or null when none was written (only searches explain their picks).</param>
 public sealed record TitleCardDto(
     long TitleId,
     Kind Kind,
@@ -64,7 +65,8 @@ public sealed record TitleCardDto(
     string? Overview,
     string? Tagline,
     string OriginCountry,
-    string[] ServiceSlugs);
+    string[] ServiceSlugs,
+    string? Why = null);
 
 /// <summary>One page of search results.</summary>
 /// <param name="Intent">What the search text was understood to mean.</param>

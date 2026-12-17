@@ -23,6 +23,29 @@ public sealed class SearchOptions
     [Range(1, 60)]
     public int TimeoutSeconds { get; set; } = 5;
 
+    /// <summary>The model that writes the one-sentence "why" under each pick. A small, fast one: it runs inside the search.</summary>
+    [Required]
+    public string WhyModel { get; set; } = "claude-haiku-5-5";
+
+    /// <summary>How much effort the "why" model puts in: low, medium, high or max.</summary>
+    [RegularExpression("^(low|medium|high|max)$", ErrorMessage = "Effort must be low, medium, high or max.")]
+    public string WhyEffort { get; set; } = "low";
+
+    /// <summary>Most tokens the "why" model may write, thinking included. One short sentence per title, up to a page of titles.</summary>
+    [Range(1024, 128_000)]
+    public int WhyMaxTokens { get; set; } = 4096;
+
+    /// <summary>
+    /// Titles per "why" call. A page is split into batches of this size that run at the same time, so the wait is about one
+    /// batch however long the page is: the time of a call grows with the number of sentences it writes.
+    /// </summary>
+    [Range(1, 50)]
+    public int WhyBatchSize { get; set; } = 10;
+
+    /// <summary>How long to wait for the "why" model before showing the picks without it.</summary>
+    [Range(1, 60)]
+    public int WhyTimeoutSeconds { get; set; } = 8;
+
     /// <summary>Longer search text is cut to this many characters.</summary>
     [Range(20, 2000)]
     public int MaxQueryLength { get; set; } = 300;

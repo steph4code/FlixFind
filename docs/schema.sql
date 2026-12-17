@@ -39,6 +39,25 @@ CREATE TABLE catalog.import_run (
 );
 CREATE INDEX ix_import_run_started_at ON catalog.import_run (started_at);
 
+-- One row per search, for debugging a surprising result. Nothing in the app reads it. The JSON shapes may change without a migration.
+CREATE TABLE catalog.search_run (
+  run_id           uuid PRIMARY KEY,
+  created_at       timestamptz NOT NULL,
+  user_id          integer,                        -- null for a visitor, or after the account is deleted; no email or name is stored
+  country          text,                           -- the country whose streaming services were used
+  page             integer NOT NULL,
+  search_text      text NOT NULL,                  -- the text exactly as it reached the search
+  duration_ms      integer NOT NULL,               -- the whole search, the why call included
+  intent           jsonb NOT NULL,                 -- what the text was understood to mean (the SearchIntentDto)
+  reference_titles jsonb NOT NULL,                 -- the "like X" titles found: [{"titleId":1,"title":"...","year":2010}]
+  taste            jsonb,                          -- {"liked":[{"titleId":1,"title":"..."}],"favoriteCount":1,"dislikedCount":0,"didNotFinishCount":0}; null when taste was not used
+  results          jsonb NOT NULL,                 -- the page, best first: [{"rank":1,"titleId":1,"title":"...","why":"...","closestLiked":"..."}]
+  why_call         jsonb,                          -- the why model call: {"model","effort","inputTokens","outputTokens","durationMs","error"}; null when none was made
+  CONSTRAINT fk_search_run_user FOREIGN KEY (user_id) REFERENCES account."user" (user_id) ON DELETE SET NULL
+);
+CREATE INDEX ix_search_run_created_at ON catalog.search_run (created_at);
+CREATE INDEX "IX_search_run_user_id" ON catalog.search_run (user_id);   -- FK index added by EF
+
 CREATE TABLE catalog.title (
   title_id          bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   kind              text NOT NULL,
