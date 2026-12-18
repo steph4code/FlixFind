@@ -21,6 +21,12 @@ public static class SearchServiceCollectionExtensions
         services.AddScoped<SearchIntentParser>();
         services.AddScoped<WhyService>();
         services.AddScoped<SearchRunRecorder>();
+        services.AddScoped<SearchRequestValidator>();
+        services.AddScoped<ViewerProfileLoader>();
+        services.AddScoped<ReferenceTitleResolver>();
+        services.AddScoped<SearchFilter>();
+        services.AddScoped<TasteReranker>();
+        services.AddScoped<SearchRanker>();
         services.AddScoped<SearchService>();
         services.AddSearchRateLimiter();
         return services;

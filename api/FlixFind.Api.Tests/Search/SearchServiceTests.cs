@@ -62,7 +62,9 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
             vocabulary, _intents, new SearchIntentMapper(NullLogger<SearchIntentMapper>.Instance, TimeProvider.System),
             cache, opts, NullLogger<SearchIntentParser>.Instance);
         return new SearchService(
-            ctx, parser, vocabulary, _embeddings, new WhyService(ctx, _why, opts),
+            ctx, new SearchRequestValidator(opts), parser, vocabulary, new ViewerProfileLoader(ctx, opts),
+            new ReferenceTitleResolver(ctx, opts), _embeddings, new SearchFilter(ctx),
+            new SearchRanker(ctx, new TasteReranker(ctx, opts), opts), new WhyService(ctx, _why, opts),
             new SearchRunRecorder(ctx, opts, TimeProvider.System, NullLogger<SearchRunRecorder>.Instance),
             opts, NullLogger<SearchService>.Instance);
     }

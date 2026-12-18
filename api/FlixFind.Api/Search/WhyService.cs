@@ -67,7 +67,7 @@ public sealed class WhyService(FlixFindDbContext db, IWhyClient client, IOptions
             string? closestLiked = null;
             if (active && row?.Embedding is { } embedding)
             {
-                var vector = SearchService.ToFloats(embedding);
+                var vector = embedding.ToFloats();
                 var best = -1;
                 var bestSimilarity = double.NegativeInfinity;
                 for (var i = 0; i < taste!.Liked.Count; i++)
