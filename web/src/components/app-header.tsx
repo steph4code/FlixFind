@@ -62,6 +62,15 @@ export function AppHeader() {
                   {t('appHeader.watchlist')}
                 </Link>
               </li>
+              <li>
+                <Link
+                  to="/settings"
+                  className={navLinkStyles}
+                  activeProps={{ className: currentStyles }}
+                >
+                  {t('appHeader.settings')}
+                </Link>
+              </li>
               {pathname === '/picks' && (
                 <li>
                   <Link

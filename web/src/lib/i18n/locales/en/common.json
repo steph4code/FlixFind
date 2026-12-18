@@ -340,10 +340,120 @@
     "home": "Home",
     "taste": "Your taste",
     "watchlist": "Watchlist",
+    "settings": "Settings",
     "picks": "Your picks",
     "signOut": "Sign out",
     "account": "Signed in as {{email}}",
     "accountUnknown": "Your account"
+  },
+  "settings": {
+    "title": "Settings",
+    "autosaveNote": "Changes save automatically",
+    "nav": "On this page",
+    "loading": "Loading…",
+    "loadError": "We couldn't load this section.",
+    "status": {
+      "saving": "Saving…",
+      "saved": "Saved",
+      "error": "Couldn't save your changes",
+      "retry": "Try again"
+    },
+    "where": {
+      "nav": "Where you watch",
+      "title": "Where you watch",
+      "description": "We only recommend titles on services you have.",
+      "countryLabel": "Country",
+      "countryPlaceholder": "Choose your country",
+      "servicesHeading": "Streaming services",
+      "chooseCountry": "Choose your country to see its streaming services.",
+      "noServices": "We don't have streaming services for this country yet.",
+      "showAll": "Show all {{count}} services",
+      "showFewer": "Show fewer services"
+    },
+    "language": {
+      "nav": "Language",
+      "title": "Language",
+      "description": "Your default. You can still switch it for one night when you get picks.",
+      "label": "Subtitles",
+      "any": "Subtitles are fine",
+      "english": "English-language only"
+    },
+    "ratings": {
+      "nav": "Ratings",
+      "title": "Ratings",
+      "description": "Skip titles most people didn't enjoy.",
+      "ratingLabel": "Minimum IMDb rating",
+      "ratingValue": "{{value}} and up",
+      "votesLabel": "Minimum number of IMDb ratings",
+      "votesHint": "Many great international titles have fewer IMDb ratings. A lower minimum finds more of them."
+    },
+    "warnings": {
+      "nav": "Content warnings",
+      "title": "Content warnings",
+      "description": "Skip anything that would put you off.",
+      "label": "Never show me titles that include:",
+      "hint": "Based on content warnings from viewers, so treat this as a strong filter, not a guarantee."
+    },
+    "recommendations": {
+      "nav": "Recommendations",
+      "title": "Recommendations",
+      "seen": {
+        "label": "Include titles I've already seen",
+        "description": "Anything you've rated or liked"
+      },
+      "watchlist": {
+        "label": "Include titles on my watchlist",
+        "description": "Reminds you of things you saved that fit tonight's mood"
+      },
+      "surprises": {
+        "label": "Mix in a few surprises",
+        "description": "1 or 2 picks a bit outside your usual taste"
+      }
+    },
+    "account": {
+      "nav": "Account",
+      "title": "Account",
+      "emailLabel": "Email",
+      "emailUnknown": "Not available",
+      "changePassword": "Change password",
+      "passwordChanged": "Password changed",
+      "googleNote": "You sign in with Google, so there is no password to change.",
+      "signOut": "Sign out",
+      "signingOut": "Signing out…",
+      "deleteAccount": "Delete account"
+    },
+    "password": {
+      "title": "Change password",
+      "description": "Enter your current password, then choose a new one.",
+      "current": "Current password",
+      "new": "New password",
+      "newHint": "At least 8 characters. A short phrase works well.",
+      "confirm": "Confirm new password",
+      "submit": "Save password",
+      "pending": "Saving password…",
+      "cancel": "Cancel",
+      "errorSummaryTitle": "Fix these before you continue",
+      "errors": {
+        "currentRequired": "Enter your current password.",
+        "newTooShort": "Use at least 8 characters.",
+        "sameAsCurrent": "Choose a password that's different from your current one.",
+        "confirmRequired": "Enter your new password again.",
+        "mismatch": "The two new passwords don't match.",
+        "wrongCurrent": "That isn't your current password."
+      }
+    },
+    "delete": {
+      "title": "Delete your account?",
+      "description": "This permanently deletes your taste ratings, watchlist, streaming services and settings. You can't undo it. You can sign up again later.",
+      "cancel": "Cancel",
+      "confirm": "Delete account",
+      "pending": "Deleting account…",
+      "retry": "Try again",
+      "error": "We couldn't delete your account. Nothing was removed. Try again in a moment."
+    }
+  },
+  "dialog": {
+    "close": "Close"
   },
   "watchlist": {
     "title": "Your watchlist",

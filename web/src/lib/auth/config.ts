@@ -21,7 +21,14 @@ export function configureAuth(): void {
         loginWith: {
           oauth: {
             domain: requireEnv('VITE_COGNITO_DOMAIN'),
-            scopes: ['openid', 'email', 'profile'],
+            // aws.cognito.signin.user.admin lets Google users change or delete their account too. The
+            // app client in Cognito must allow it as well, or sign-in fails with invalid_scope.
+            scopes: [
+              'openid',
+              'email',
+              'profile',
+              'aws.cognito.signin.user.admin',
+            ],
             redirectSignIn: [`${appUrl}/auth/callback`],
             redirectSignOut: [`${appUrl}/`],
             responseType: 'code',

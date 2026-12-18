@@ -24,6 +24,7 @@ type CommonProps<T extends string> = {
   className?: string
   'aria-label'?: string
   'aria-labelledby'?: string
+  'aria-describedby'?: string
 }
 
 type MultipleProps<T extends string> = CommonProps<T> & {
@@ -82,6 +83,7 @@ export function ToggleGroup<T extends string>(props: ToggleGroupProps<T>) {
   const aria = {
     'aria-label': props['aria-label'],
     'aria-labelledby': props['aria-labelledby'],
+    'aria-describedby': props['aria-describedby'],
   }
   const groupClassName = cn(groupStyles[variant], className)
   const spacing = spacings[variant]

@@ -12,8 +12,16 @@ const ERROR_KEYS: Record<string, string> = {
 
 export const GENERIC_AUTH_ERROR_KEY = 'signUp.errors.generic'
 
-/** The i18n key for the message to show for an error thrown by Amplify Auth. */
-export function authErrorKey(error: unknown): string {
+/**
+ * The i18n key for the message to show for an error thrown by Amplify Auth. `overrides` maps error
+ * names to a different key for one screen, for example a wrong current password when changing it.
+ */
+export function authErrorKey(
+  error: unknown,
+  overrides: Record<string, string> = {},
+): string {
   const name = error instanceof Error ? error.name : undefined
-  return (name && ERROR_KEYS[name]) || GENERIC_AUTH_ERROR_KEY
+  return (
+    (name && (overrides[name] ?? ERROR_KEYS[name])) || GENERIC_AUTH_ERROR_KEY
+  )
 }

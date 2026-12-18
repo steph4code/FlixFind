@@ -10,7 +10,7 @@ import {
 import { AppHeader } from '@/components/app-header'
 import { currentUserQueryKey } from '@/lib/auth/use-current-user'
 
-const paths = ['/', '/onboarding/taste', '/watchlist', '/picks']
+const paths = ['/', '/onboarding/taste', '/watchlist', '/settings', '/picks']
 
 /** The header reads the signed-in person and renders router Links, so each story gets a throwaway query client and memory router. */
 function withHeaderContext(path: string, email?: string) {

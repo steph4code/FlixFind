@@ -13,6 +13,9 @@ export const buttonVariants = cva(
         light: 'bg-white text-ink hover:bg-haze hover:text-ink',
         ghost:
           'bg-transparent text-haze hover:bg-ink-selected hover:text-white',
+        // For actions that can't be undone, such as deleting an account.
+        destructive:
+          'border border-error bg-transparent text-error-text hover:bg-error-panel hover:text-error-text',
       },
       size: {
         default: 'h-touch px-5 text-base',

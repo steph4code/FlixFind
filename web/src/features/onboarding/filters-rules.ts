@@ -54,7 +54,9 @@ export function savedToFilters(
 }
 
 /** The answers worth keeping on the account: "any" becomes no limit. Kind, viewers and episodes are left out. */
-export function filtersToRequest(values: FiltersValues): {
+export function filtersToRequest<T extends FilterDefaults>(
+  values: T,
+): {
   minRating: number | null
   minVotes: number | null
   leaveOut: string[]

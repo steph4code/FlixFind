@@ -13,11 +13,15 @@ export function useSavePreferences() {
   return useMutation(savePreferencesMutation())
 }
 
+/** Extra mutation options, such as a `scope` so that a section's saves run one at a time. */
+type SaveOptions = { mutationKey?: readonly unknown[]; scope?: { id: string } }
+
 /** Save the home country and streaming services. Replaces what was saved before, so repeating it is safe. */
-export function useSaveServices() {
+export function useSaveServices(options: SaveOptions = {}) {
   const queryClient = useQueryClient()
   return useMutation({
     ...saveMyServicesMutation(),
+    ...options,
     onSuccess: async () => {
       await Promise.all([
         queryClient.invalidateQueries({ queryKey: getMyServicesQueryKey() }),

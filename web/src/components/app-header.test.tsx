@@ -22,7 +22,7 @@ vi.mock('@/lib/auth/use-current-user', () => ({
 
 async function renderHeader(path = '/') {
   const rootRoute = createRootRoute({ component: AppHeader })
-  const paths = ['/', '/onboarding/taste', '/watchlist', '/picks']
+  const paths = ['/', '/onboarding/taste', '/watchlist', '/settings', '/picks']
   const router = createRouter({
     routeTree: rootRoute.addChildren(
       paths.map((p) =>
@@ -46,7 +46,7 @@ beforeEach(() => {
 })
 
 describe('AppHeader', () => {
-  it('has the logo, the three page links and the avatar', async () => {
+  it('has the logo, the four page links and the avatar', async () => {
     await renderHeader()
     expect(
       await screen.findByRole('link', { name: 'FlixFind, go to the homepage' }),
@@ -54,7 +54,7 @@ describe('AppHeader', () => {
     const nav = screen.getByRole('navigation', { name: 'Main' })
     expect(
       Array.from(nav.querySelectorAll('a')).map((a) => a.textContent),
-    ).toEqual(['Home', 'Your taste', 'Watchlist'])
+    ).toEqual(['Home', 'Your taste', 'Watchlist', 'Settings'])
     expect(
       screen.getByRole('img', { name: 'Signed in as maya@example.com' }),
     ).toHaveTextContent('M')
@@ -64,6 +64,7 @@ describe('AppHeader', () => {
     ['/', 'Home'],
     ['/onboarding/taste', 'Your taste'],
     ['/watchlist', 'Watchlist'],
+    ['/settings', 'Settings'],
   ])('marks only the current page at %s', async (path, name) => {
     await renderHeader(path)
     const current = await screen.findByRole('link', { name })

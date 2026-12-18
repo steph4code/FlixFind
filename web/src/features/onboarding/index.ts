@@ -18,3 +18,21 @@ export { useActiveFilters } from './hooks/use-active-filters'
 export { ANY } from './schemas'
 export type { FiltersValues } from './schemas'
 export { useFilterOptions } from './hooks/use-filter-options'
+// Shared with the settings feature.
+export {
+  accountQueryOptions,
+  countriesQueryOptions,
+  myServicesQueryOptions,
+  myFiltersQueryOptions,
+  servicesQueryOptions,
+} from './api/queries'
+export type { FilterDefaults } from './filters-rules'
+export { useSaveServices } from './api/mutations'
+export { useServiceOptions } from './hooks/use-service-options'
+export { ServiceSearch } from './components/service-search'
+export { queryFallback } from './components/query-fallback'
+export { savedToFilters, filtersToRequest } from './filters-rules'
+export { whereYouWatchSchema } from './schemas'
+export type { WhereYouWatchValues } from './schemas'
+export type { FilterChoices } from './hooks/use-filter-options'
+export { resetOnboardingState } from './reset'
