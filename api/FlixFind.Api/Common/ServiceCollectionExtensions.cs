@@ -1,3 +1,4 @@
+using FlixFind.Api.Pairings;
 using FlixFind.Api.Account;
 using FlixFind.Api.Catalog;
 using FlixFind.Api.FilterOptions;
@@ -19,6 +20,7 @@ public static class ServiceCollectionExtensions
         services.AddScoped<ReactionService>();
         services.AddScoped<TagService>();
         services.AddScoped<WatchlistService>();
+        services.AddScoped<PairingService>();
 
         services.AddMemoryCache();
         services.AddOptions<TitleOptions>()

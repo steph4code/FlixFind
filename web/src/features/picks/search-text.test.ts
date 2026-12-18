@@ -33,4 +33,28 @@ describe('buildSearchText', () => {
       buildSearchText({ moodLabels: [], notes: '', subtitles: 'english' }),
     ).toBe('in English')
   })
+
+  it('adds show or movie and who is watching after the moods', () => {
+    expect(
+      buildSearchText({
+        moodLabels: ['Cozy'],
+        notes: 'under 45 minutes',
+        subtitles: 'any',
+        kind: 'tv',
+        viewer: 'kids',
+      }),
+    ).toBe('Cozy, TV shows, to watch with kids, under 45 minutes')
+  })
+
+  it('says nothing for either and just me', () => {
+    expect(
+      buildSearchText({
+        moodLabels: ['Cozy'],
+        notes: '',
+        subtitles: 'any',
+        kind: 'either',
+        viewer: 'solo',
+      }),
+    ).toBe('Cozy')
+  })
 })

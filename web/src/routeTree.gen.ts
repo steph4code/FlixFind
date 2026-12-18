@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as AppRouteRouteImport } from './routes/_app/route'
 import { Route as SignInRouteImport } from './routes/sign-in'
 import { Route as SignUpRouteImport } from './routes/sign-up'
+import { Route as AppFindRouteImport } from './routes/_app/find'
 import { Route as AppPicksRouteImport } from './routes/_app/picks'
 import { Route as AppSettingsRouteImport } from './routes/_app/settings'
 import { Route as AppWatchlistRouteImport } from './routes/_app/watchlist'
@@ -41,6 +42,11 @@ const SignUpRoute = SignUpRouteImport.update({
   id: '/sign-up',
   path: '/sign-up',
   getParentRoute: () => rootRouteImport,
+} as any)
+const AppFindRoute = AppFindRouteImport.update({
+  id: '/find',
+  path: '/find',
+  getParentRoute: () => AppRouteRoute,
 } as any)
 const AppPicksRoute = AppPicksRouteImport.update({
   id: '/picks',
@@ -95,6 +101,7 @@ export interface FileRoutesByFullPath {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/onboarding': typeof OnboardingSignedInRouteRouteWithChildren
+  '/find': typeof AppFindRoute
   '/picks': typeof AppPicksRoute
   '/settings': typeof AppSettingsRoute
   '/watchlist': typeof AppWatchlistRoute
@@ -109,6 +116,7 @@ export interface FileRoutesByTo {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/onboarding': typeof OnboardingSignedInRouteRouteWithChildren
+  '/find': typeof AppFindRoute
   '/picks': typeof AppPicksRoute
   '/settings': typeof AppSettingsRoute
   '/watchlist': typeof AppWatchlistRoute
@@ -125,6 +133,7 @@ export interface FileRoutesById {
   '/sign-in': typeof SignInRoute
   '/sign-up': typeof SignUpRoute
   '/onboarding/_signed-in': typeof OnboardingSignedInRouteRouteWithChildren
+  '/_app/find': typeof AppFindRoute
   '/_app/picks': typeof AppPicksRoute
   '/_app/settings': typeof AppSettingsRoute
   '/_app/watchlist': typeof AppWatchlistRoute
@@ -141,6 +150,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/onboarding'
+    | '/find'
     | '/picks'
     | '/settings'
     | '/watchlist'
@@ -155,6 +165,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/onboarding'
+    | '/find'
     | '/picks'
     | '/settings'
     | '/watchlist'
@@ -170,6 +181,7 @@ export interface FileRouteTypes {
     | '/sign-in'
     | '/sign-up'
     | '/onboarding/_signed-in'
+    | '/_app/find'
     | '/_app/picks'
     | '/_app/settings'
     | '/_app/watchlist'
@@ -219,6 +231,13 @@ declare module '@tanstack/react-router' {
       fullPath: '/sign-up'
       preLoaderRoute: typeof SignUpRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/_app/find': {
+      id: '/_app/find'
+      path: '/find'
+      fullPath: '/find'
+      preLoaderRoute: typeof AppFindRouteImport
+      parentRoute: typeof AppRouteRoute
     }
     '/_app/picks': {
       id: '/_app/picks'
@@ -287,12 +306,14 @@ declare module '@tanstack/react-router' {
 }
 
 interface AppRouteRouteChildren {
+  AppFindRoute: typeof AppFindRoute
   AppPicksRoute: typeof AppPicksRoute
   AppSettingsRoute: typeof AppSettingsRoute
   AppWatchlistRoute: typeof AppWatchlistRoute
 }
 
 const AppRouteRouteChildren: AppRouteRouteChildren = {
+  AppFindRoute: AppFindRoute,
   AppPicksRoute: AppPicksRoute,
   AppSettingsRoute: AppSettingsRoute,
   AppWatchlistRoute: AppWatchlistRoute,

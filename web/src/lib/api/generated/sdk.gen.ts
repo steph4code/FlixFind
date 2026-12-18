@@ -2,7 +2,7 @@
 
 import type { Client, ClientMeta, Options as Options2, RequestResult, TDataShape } from './client';
 import { client } from './client.gen';
-import type { AddToMyWatchlistData, AddToMyWatchlistErrors, AddToMyWatchlistResponses, ClearMyReactionData, ClearMyReactionErrors, ClearMyReactionResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, GetAccountData, GetAccountErrors, GetAccountResponses, GetCountriesData, GetCountriesResponses, GetFilterOptionsData, GetFilterOptionsResponses, GetMyFavoritesData, GetMyFavoritesErrors, GetMyFavoritesResponses, GetMyFiltersData, GetMyFiltersErrors, GetMyFiltersResponses, GetMyReactionsData, GetMyReactionsErrors, GetMyReactionsResponses, GetMyServicesData, GetMyServicesErrors, GetMyServicesResponses, GetMyWatchlistData, GetMyWatchlistErrors, GetMyWatchlistResponses, GetMyWatchlistTitlesData, GetMyWatchlistTitlesErrors, GetMyWatchlistTitlesResponses, GetRecommendationSettingsData, GetRecommendationSettingsErrors, GetRecommendationSettingsResponses, GetStreamingServicesData, GetStreamingServicesErrors, GetStreamingServicesResponses, GetTagsData, GetTagsErrors, GetTagsResponses, GetTasteSuggestionsData, GetTasteSuggestionsErrors, GetTasteSuggestionsResponses, LookupTitlesData, LookupTitlesErrors, LookupTitlesResponses, RemoveFromMyWatchlistData, RemoveFromMyWatchlistErrors, RemoveFromMyWatchlistResponses, SaveMyFiltersData, SaveMyFiltersErrors, SaveMyFiltersResponses, SaveMyReactionData, SaveMyReactionErrors, SaveMyReactionResponses, SaveMyServicesData, SaveMyServicesErrors, SaveMyServicesResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses, SaveRecommendationSettingsData, SaveRecommendationSettingsErrors, SaveRecommendationSettingsResponses, SearchTitlesData, SearchTitlesErrors, SearchTitlesResponses } from './types.gen';
+import type { AddToMyWatchlistData, AddToMyWatchlistErrors, AddToMyWatchlistResponses, ClearMyReactionData, ClearMyReactionErrors, ClearMyReactionResponses, DeleteAccountData, DeleteAccountErrors, DeleteAccountResponses, GetAccountData, GetAccountErrors, GetAccountResponses, GetCountriesData, GetCountriesResponses, GetFilterOptionsData, GetFilterOptionsResponses, GetMyFavoritesData, GetMyFavoritesErrors, GetMyFavoritesResponses, GetMyFiltersData, GetMyFiltersErrors, GetMyFiltersResponses, GetMyReactionsData, GetMyReactionsErrors, GetMyReactionsResponses, GetMyServicesData, GetMyServicesErrors, GetMyServicesResponses, GetMyWatchlistData, GetMyWatchlistErrors, GetMyWatchlistResponses, GetMyWatchlistTitlesData, GetMyWatchlistTitlesErrors, GetMyWatchlistTitlesResponses, GetPairingsData, GetPairingsErrors, GetPairingsResponses, GetRecommendationSettingsData, GetRecommendationSettingsErrors, GetRecommendationSettingsResponses, GetStreamingServicesData, GetStreamingServicesErrors, GetStreamingServicesResponses, GetTagsData, GetTagsErrors, GetTagsResponses, GetTasteSuggestionsData, GetTasteSuggestionsErrors, GetTasteSuggestionsResponses, LookupTitlesData, LookupTitlesErrors, LookupTitlesResponses, RemoveFromMyWatchlistData, RemoveFromMyWatchlistErrors, RemoveFromMyWatchlistResponses, SaveMyFiltersData, SaveMyFiltersErrors, SaveMyFiltersResponses, SaveMyReactionData, SaveMyReactionErrors, SaveMyReactionResponses, SaveMyServicesData, SaveMyServicesErrors, SaveMyServicesResponses, SavePreferencesData, SavePreferencesErrors, SavePreferencesResponses, SaveRecommendationSettingsData, SaveRecommendationSettingsErrors, SaveRecommendationSettingsResponses, SearchTitlesData, SearchTitlesErrors, SearchTitlesResponses } from './types.gen';
 
 export type Options<TData extends TDataShape = TDataShape, ThrowOnError extends boolean = boolean, TResponse = unknown> = Options2<TData, ThrowOnError, TResponse> & {
     /**
@@ -54,6 +54,17 @@ export const getFilterOptions = <ThrowOnError extends boolean = false>(options?:
 export const getMyFavorites = <ThrowOnError extends boolean = false>(options?: Options<GetMyFavoritesData, ThrowOnError>): RequestResult<GetMyFavoritesResponses, GetMyFavoritesErrors, ThrowOnError> => (options?.client ?? client).get<GetMyFavoritesResponses, GetMyFavoritesErrors, ThrowOnError>({
     security: [{ scheme: 'bearer', type: 'http' }],
     url: '/api/account/favorites',
+    ...options
+});
+
+/**
+ * Get curated pairings
+ *
+ * Returns hand-picked "if you like this, try that" pairs: a well-known title and a title from another country that gives the same feeling, with one sentence on why. Pairs whose suggested title the person has already reacted to or saved are left out. Each suggested title lists the streaming services that carry it in the person's home country.
+ */
+export const getPairings = <ThrowOnError extends boolean = false>(options?: Options<GetPairingsData, ThrowOnError>): RequestResult<GetPairingsResponses, GetPairingsErrors, ThrowOnError> => (options?.client ?? client).get<GetPairingsResponses, GetPairingsErrors, ThrowOnError>({
+    security: [{ scheme: 'bearer', type: 'http' }],
+    url: '/api/pairings',
     ...options
 });
 

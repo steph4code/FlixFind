@@ -5,6 +5,7 @@ using FlixFind.Api.Catalog;
 using FlixFind.Api.Account;
 using FlixFind.Api.FilterOptions;
 using FlixFind.Api.OpenApi;
+using FlixFind.Api.Pairings;
 using FlixFind.Api.Reactions;
 using FlixFind.Api.Watchlist;
 using FlixFind.Api.Titles;
@@ -63,6 +64,7 @@ api.MapFilterOptionsEndpoints();
 api.MapAccountEndpoints();
 api.MapReactionEndpoints();
 api.MapWatchlistEndpoints();
+api.MapPairingEndpoints();
 api.MapTitleEndpoints();
 api.MapSearchEndpoints();
 

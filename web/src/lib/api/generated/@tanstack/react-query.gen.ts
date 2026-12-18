@@ -3,8 +3,8 @@
 import { type DefaultError, queryOptions, type UseMutationOptions } from '@tanstack/react-query';
 
 import { client } from '../client.gen';
-import { addToMyWatchlist, clearMyReaction, deleteAccount, getAccount, getCountries, getFilterOptions, getMyFavorites, getMyFilters, getMyReactions, getMyServices, getMyWatchlist, getMyWatchlistTitles, getRecommendationSettings, getStreamingServices, getTags, getTasteSuggestions, lookupTitles, type Options, removeFromMyWatchlist, saveMyFilters, saveMyReaction, saveMyServices, savePreferences, saveRecommendationSettings, searchTitles } from '../sdk.gen';
-import type { AddToMyWatchlistData, AddToMyWatchlistError, AddToMyWatchlistResponse, ClearMyReactionData, ClearMyReactionResponse, DeleteAccountData, DeleteAccountResponse, GetAccountData, GetAccountResponse, GetCountriesData, GetCountriesResponse, GetFilterOptionsData, GetFilterOptionsResponse, GetMyFavoritesData, GetMyFavoritesResponse, GetMyFiltersData, GetMyFiltersResponse, GetMyReactionsData, GetMyReactionsResponse, GetMyServicesData, GetMyServicesResponse, GetMyWatchlistData, GetMyWatchlistResponse, GetMyWatchlistTitlesData, GetMyWatchlistTitlesResponse, GetRecommendationSettingsData, GetRecommendationSettingsResponse, GetStreamingServicesData, GetStreamingServicesError, GetStreamingServicesResponse, GetTagsData, GetTagsError, GetTagsResponse, GetTasteSuggestionsData, GetTasteSuggestionsResponse, LookupTitlesData, LookupTitlesError, LookupTitlesResponse, RemoveFromMyWatchlistData, RemoveFromMyWatchlistResponse, SaveMyFiltersData, SaveMyFiltersError, SaveMyFiltersResponse, SaveMyReactionData, SaveMyReactionError, SaveMyReactionResponse, SaveMyServicesData, SaveMyServicesError, SaveMyServicesResponse, SavePreferencesData, SavePreferencesError, SavePreferencesResponse, SaveRecommendationSettingsData, SaveRecommendationSettingsError, SaveRecommendationSettingsResponse, SearchTitlesData, SearchTitlesError, SearchTitlesResponse } from '../types.gen';
+import { addToMyWatchlist, clearMyReaction, deleteAccount, getAccount, getCountries, getFilterOptions, getMyFavorites, getMyFilters, getMyReactions, getMyServices, getMyWatchlist, getMyWatchlistTitles, getPairings, getRecommendationSettings, getStreamingServices, getTags, getTasteSuggestions, lookupTitles, type Options, removeFromMyWatchlist, saveMyFilters, saveMyReaction, saveMyServices, savePreferences, saveRecommendationSettings, searchTitles } from '../sdk.gen';
+import type { AddToMyWatchlistData, AddToMyWatchlistError, AddToMyWatchlistResponse, ClearMyReactionData, ClearMyReactionResponse, DeleteAccountData, DeleteAccountResponse, GetAccountData, GetAccountResponse, GetCountriesData, GetCountriesResponse, GetFilterOptionsData, GetFilterOptionsResponse, GetMyFavoritesData, GetMyFavoritesResponse, GetMyFiltersData, GetMyFiltersResponse, GetMyReactionsData, GetMyReactionsResponse, GetMyServicesData, GetMyServicesResponse, GetMyWatchlistData, GetMyWatchlistResponse, GetMyWatchlistTitlesData, GetMyWatchlistTitlesResponse, GetPairingsData, GetPairingsResponse, GetRecommendationSettingsData, GetRecommendationSettingsResponse, GetStreamingServicesData, GetStreamingServicesError, GetStreamingServicesResponse, GetTagsData, GetTagsError, GetTagsResponse, GetTasteSuggestionsData, GetTasteSuggestionsResponse, LookupTitlesData, LookupTitlesError, LookupTitlesResponse, RemoveFromMyWatchlistData, RemoveFromMyWatchlistResponse, SaveMyFiltersData, SaveMyFiltersError, SaveMyFiltersResponse, SaveMyReactionData, SaveMyReactionError, SaveMyReactionResponse, SaveMyServicesData, SaveMyServicesError, SaveMyServicesResponse, SavePreferencesData, SavePreferencesError, SavePreferencesResponse, SaveRecommendationSettingsData, SaveRecommendationSettingsError, SaveRecommendationSettingsResponse, SearchTitlesData, SearchTitlesError, SearchTitlesResponse } from '../types.gen';
 
 export type QueryKey<TOptions extends Options> = [
     Pick<TOptions, 'baseUrl' | 'body' | 'headers' | 'path' | 'query'> & {
@@ -137,6 +137,26 @@ export const getMyFavoritesOptions = (options?: Options<GetMyFavoritesData>) => 
         return data;
     },
     queryKey: getMyFavoritesQueryKey(options)
+});
+
+export const getPairingsQueryKey = (options?: Options<GetPairingsData>) => createQueryKey('getPairings', options);
+
+/**
+ * Get curated pairings
+ *
+ * Returns hand-picked "if you like this, try that" pairs: a well-known title and a title from another country that gives the same feeling, with one sentence on why. Pairs whose suggested title the person has already reacted to or saved are left out. Each suggested title lists the streaming services that carry it in the person's home country.
+ */
+export const getPairingsOptions = (options?: Options<GetPairingsData>) => queryOptions<GetPairingsResponse, DefaultError, GetPairingsResponse, ReturnType<typeof getPairingsQueryKey>>({
+    queryFn: async ({ queryKey, signal }) => {
+        const { data } = await getPairings({
+            ...options,
+            ...queryKey[0],
+            signal,
+            throwOnError: true
+        });
+        return data;
+    },
+    queryKey: getPairingsQueryKey(options)
 });
 
 /**

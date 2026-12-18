@@ -71,6 +71,13 @@ export type MyWatchlistDto = {
     titleIds: Array<number | string>;
 };
 
+export type PairingDto = {
+    pairingId: number | string;
+    reason: string;
+    liked: TitleSummaryDto;
+    recommended: TitleCardDto;
+};
+
 export type Rating = 'liked' | 'okay' | 'disliked';
 
 export type ReactionDto = {
@@ -333,6 +340,29 @@ export type GetMyFavoritesResponses = {
 };
 
 export type GetMyFavoritesResponse = GetMyFavoritesResponses[keyof GetMyFavoritesResponses];
+
+export type GetPairingsData = {
+    body?: never;
+    path?: never;
+    query?: never;
+    url: '/api/pairings';
+};
+
+export type GetPairingsErrors = {
+    /**
+     * Unauthorized
+     */
+    401: unknown;
+};
+
+export type GetPairingsResponses = {
+    /**
+     * OK
+     */
+    200: Array<PairingDto>;
+};
+
+export type GetPairingsResponse = GetPairingsResponses[keyof GetPairingsResponses];
 
 export type SearchTitlesData = {
     body: SearchRequest;

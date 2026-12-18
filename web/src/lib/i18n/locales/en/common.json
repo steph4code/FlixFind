@@ -11,7 +11,117 @@
   },
   "home": {
     "headline": "Ran out of things to watch? The world didn't.",
-    "intro": "What are you in the mood for? We'll pick 10 TV shows and movies from around the world, and show you where each one streams for you."
+    "intro": "What are you in the mood for? We'll pick 10 TV shows and movies from around the world, and show you where each one streams for you.",
+    "signedIn": {
+      "greeting": {
+        "morning": "Good morning",
+        "afternoon": "Good afternoon",
+        "evening": "Good evening"
+      },
+      "headline": {
+        "day": "What are we watching today?",
+        "night": "What are we watching tonight?"
+      },
+      "moodsHeading": {
+        "day": "Start with a mood",
+        "night": "Start with a mood"
+      },
+      "cta": {
+        "day": "Find today's picks",
+        "night": "Find tonight's picks"
+      },
+      "services": "Streaming on {{services}}",
+      "noServices": "No streaming services chosen yet",
+      "subtitles": {
+        "any": "Subtitles are fine",
+        "english": "English-language only"
+      },
+      "change": "Change",
+      "setUp": "Set where you watch"
+    },
+    "where": {
+      "title": "Where you watch",
+      "description": "Saved to your profile and used for every search",
+      "subtitlesLabel": "Subtitles",
+      "subtitlesHint": "You can still switch this for one night in the picks screen.",
+      "loading": "Loading your settings…",
+      "loadError": "We couldn't load your settings.",
+      "saveError": "We couldn't save that. Check your connection and try again.",
+      "save": "Save",
+      "saving": "Saving…",
+      "cancel": "Cancel"
+    },
+    "pairings": {
+      "title": "If you like…",
+      "subtitle": "Shows and films you may know, matched with something from another part of the world",
+      "loading": "Loading pairings",
+      "loadError": "We couldn't load these pairings.",
+      "previous": "Previous pairings",
+      "next": "Next pairings",
+      "youLiked": "You liked",
+      "tryThis": "Try this",
+      "onService": "On {{service}}",
+      "notOnYourServices": "Not on your services",
+      "save": "Save {{title}} to watch later",
+      "saveError": "We couldn't save that. Try again.",
+      "card": "{{liked}}, then {{recommended}}"
+    },
+    "find": {
+      "back": "Home",
+      "title": {
+        "day": "Today's picks",
+        "night": "Tonight's picks"
+      },
+      "intro": {
+        "day": "Tell us about today. Everything else comes from your profile.",
+        "night": "Tell us about tonight. Everything else comes from your profile."
+      },
+      "moodLabel": "What are you in the mood for?",
+      "moodHint": "Pick up to two",
+      "viewerLabel": "Who's watching?",
+      "viewer": {
+        "solo": "Just me",
+        "partner": "With my partner",
+        "friends": "With friends",
+        "kids": "With kids"
+      },
+      "kindLabel": "Show or movie?",
+      "kind": {
+        "either": "Either",
+        "tv": "TV show",
+        "movie": "Movie"
+      },
+      "subtitlesLabel": {
+        "day": "Subtitles today?",
+        "night": "Subtitles tonight?"
+      },
+      "notesLabel": "Anything else we should know?",
+      "notesHint": "A show it should feel like, a length, something to avoid",
+      "notesPlaceholder": "Like Severance, but less bleak. Episodes under 45 minutes.",
+      "errorSummaryTitle": "Fix these before you continue",
+      "profile": {
+        "title": "Also using your profile",
+        "services": "Streaming on",
+        "noServices": "No services chosen yet",
+        "ratings": "Ratings",
+        "ratingsValue": "IMDb {{rating}}+ with {{votes}}+ reviews",
+        "ratingsRating": "IMDb {{rating}}+",
+        "ratingsVotes": "{{votes}}+ reviews",
+        "ratingsNone": "No minimum",
+        "warnings": "Content warnings",
+        "warningsNone": "Nothing left out",
+        "warningsValue": "Skip {{list}}",
+        "taste": "Your taste",
+        "tasteRatings": "{{count}} ratings",
+        "tasteNone": "No ratings yet",
+        "tasteSeen": "no repeats of things you've seen",
+        "tasteJoin": "{{ratings}} · {{seen}}",
+        "edit": "Edit profile settings",
+        "loading": "Loading your profile…",
+        "loadError": "We couldn't load your profile."
+      },
+      "submit": "Show my 10 picks"
+    }
   },
   "onboarding": {
     "title": "Find something great to watch tonight",

@@ -41,7 +41,7 @@ public sealed class OpenApiDocumentTests(PostgresFixture db) : IAsyncLifetime
         Assert.Equal(
         [
             "DELETE /api/account", "DELETE /api/account/reactions/{titleId}", "DELETE /api/account/watchlist/{titleId}", "GET /api/account", "GET /api/account/favorites", "GET /api/account/filters",
-            "GET /api/account/reactions", "GET /api/account/recommendation-settings", "GET /api/account/services", "GET /api/account/watchlist", "GET /api/account/watchlist/titles", "GET /api/titles/lookup", "GET /api/titles/taste-suggestions",
+            "GET /api/account/reactions", "GET /api/account/recommendation-settings", "GET /api/account/services", "GET /api/account/watchlist", "GET /api/account/watchlist/titles", "GET /api/pairings", "GET /api/titles/lookup", "GET /api/titles/taste-suggestions",
             "PUT /api/account/filters", "PUT /api/account/preferences", "PUT /api/account/reactions/{titleId}", "PUT /api/account/recommendation-settings", "PUT /api/account/services",
             "PUT /api/account/watchlist/{titleId}",
         ], secured.Order());
