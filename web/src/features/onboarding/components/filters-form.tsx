@@ -66,6 +66,7 @@ export function FiltersForm({ choices, defaults }: FiltersFormProps) {
   const submitting = save.isPending
 
   // Kind, viewers and episodes stay in this session; only the rating, votes and warnings are saved.
+  // Kind, the youngest viewer's age and episodes are sent with each search as hard filters (see picks/search-filters.ts).
   const saveFilters = (answers: FiltersValues) =>
     save.mutate(
       { body: filtersToRequest(answers) },

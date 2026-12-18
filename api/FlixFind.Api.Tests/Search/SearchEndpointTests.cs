@@ -50,11 +50,28 @@ public sealed class SearchEndpointTests(PostgresFixture db) : IAsyncLifetime
     private static StringContent Body(string text) =>
         new(JsonSerializer.Serialize(new { text }), System.Text.Encoding.UTF8, "application/json");
 
+    private HttpClient SignedInClient()
+    {
+        var client = _factory.CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _factory.CreateToken(sub: Sub));
+        return client;
+    }
+
     [Fact]
-    public async Task Anyone_can_search_without_signing_in()
+    public async Task Search_WithoutToken_Returns401()
+    {
+        using var client = _factory.CreateClient();
+
+        var response = await client.PostAsync("/api/search", Body("korean shows"));
+
+        Assert.Equal(HttpStatusCode.Unauthorized, response.StatusCode);
+    }
+
+    [Fact]
+    public async Task A_signed_in_person_can_search()
     {
         _factory.IntentClient.ReplyJson = FakeSearchIntentClient.Json(("origin_countries", new[] { "KR" }));
-        using var client = _factory.CreateClient();
+        using var client = SignedInClient();
 
         var response = await client.PostAsync("/api/search", Body("korean shows"));
 
@@ -69,18 +86,16 @@ public sealed class SearchEndpointTests(PostgresFixture db) : IAsyncLifetime
     public async Task A_signed_in_persons_saved_defaults_apply()
     {
         _factory.IntentClient.ReplyJson = FakeSearchIntentClient.Json();
-        using var client = _factory.CreateClient();
-        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", _factory.CreateToken(sub: Sub));
+        using var client = SignedInClient();
         // The account is created by its first call. A minimum of 9 stars hides the test title, which has no rating.
         await client.GetAsync("/api/account");
+
+        var before = await (await client.PostAsync("/api/search", Body("anything"))).Content.ReadFromJsonAsync<SearchResponseDto>(Json);
         await db.ExecAsync($"""UPDATE account."user" SET default_min_rating = 9 WHERE cognito_sub = '{Sub}'""");
+        var after = await (await client.PostAsync("/api/search", Body("anything"))).Content.ReadFromJsonAsync<SearchResponseDto>(Json);
 
-        var signedIn = await (await client.PostAsync("/api/search", Body("anything"))).Content.ReadFromJsonAsync<SearchResponseDto>(Json);
-        using var anonymous = _factory.CreateClient();
-        var visitor = await (await anonymous.PostAsync("/api/search", Body("anything"))).Content.ReadFromJsonAsync<SearchResponseDto>(Json);
-
-        Assert.DoesNotContain("Endpoint test show", signedIn!.Titles.Select(t => t.Title));
-        Assert.Contains("Endpoint test show", visitor!.Titles.Select(t => t.Title));
+        Assert.Contains("Endpoint test show", before!.Titles.Select(t => t.Title));
+        Assert.DoesNotContain("Endpoint test show", after!.Titles.Select(t => t.Title));
     }
 
     [Theory]
@@ -88,7 +103,7 @@ public sealed class SearchEndpointTests(PostgresFixture db) : IAsyncLifetime
     [InlineData("   ")]
     public async Task Empty_text_is_a_400_problem_naming_the_field(string text)
     {
-        using var client = _factory.CreateClient();
+        using var client = SignedInClient();
 
         var response = await client.PostAsync("/api/search", Body(text));
 
@@ -97,12 +112,13 @@ public sealed class SearchEndpointTests(PostgresFixture db) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task Too_many_searches_from_one_address_get_a_429()
+    public async Task Too_many_searches_from_one_person_get_a_429()
     {
         _factory.IntentClient.ReplyJson = FakeSearchIntentClient.Json();
         await using var limited = new TestApiFactory(db);
         using var client = limited.WithWebHostBuilder(b => b.ConfigureAppConfiguration((_, c) =>
             c.AddInMemoryCollection(new Dictionary<string, string?> { ["Search:RateLimitPerMinute"] = "2" }))).CreateClient();
+        client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", limited.CreateToken(sub: Sub));
 
         var statuses = new List<HttpStatusCode>();
         for (var i = 0; i < 3; i++) statuses.Add((await client.PostAsync("/api/search", Body("dark"))).StatusCode);

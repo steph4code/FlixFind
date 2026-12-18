@@ -10,8 +10,19 @@ const search = vi.hoisted(() => ({
   fetchNextPage: vi.fn(),
 }))
 
+const searchPages = vi.hoisted(() => vi.fn())
+const searchFilters = vi.hoisted(() => ({
+  value: { subtitles: 'any' } as Record<string, unknown>,
+}))
+
 vi.mock('../hooks/use-search-pages', () => ({
-  useSearchPages: () => search.value,
+  useSearchPages: (...args: unknown[]) => {
+    searchPages(...args)
+    return search.value
+  },
+}))
+vi.mock('../hooks/use-search-filters', () => ({
+  useSearchFilters: () => searchFilters.value,
 }))
 vi.mock('../hooks/use-search-text', () => ({ useSearchText: () => 'cozy' }))
 vi.mock('../hooks/use-mood-labels', () => ({
@@ -48,9 +59,29 @@ const many = (n: number) =>
 
 beforeEach(() => {
   search.fetchNextPage.mockReset()
+  searchPages.mockReset()
+  searchFilters.value = { subtitles: 'any' }
 })
 
 describe('PicksPage', () => {
+  it('searches with the text, the country and the filters', async () => {
+    searchFilters.value = {
+      kind: 'tv',
+      youngestViewer: '7-9',
+      minEpisodes: 10,
+      subtitles: 'english',
+    }
+    setSearch(many(3))
+    await renderWithRouter(<PicksPage />)
+
+    expect(searchPages).toHaveBeenCalledWith('cozy', 'US', {
+      kind: 'tv',
+      youngestViewer: '7-9',
+      minEpisodes: 10,
+      subtitles: 'english',
+    })
+  })
+
   it('shows the heading, subtitle, chips and a link to edit the filters', async () => {
     setSearch(many(12))
     await renderWithRouter(<PicksPage />)

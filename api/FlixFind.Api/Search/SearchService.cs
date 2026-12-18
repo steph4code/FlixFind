@@ -1,7 +1,9 @@
 using System.Diagnostics;
 using System.Linq.Expressions;
 using FlixFind.Ai.Embedding;
+using FlixFind.Api.Account;
 using FlixFind.Api.Common;
+using FlixFind.Api.FilterOptions;
 using FlixFind.Api.Titles;
 using FlixFind.Data;
 using FlixFind.Data.Entities;
@@ -35,8 +37,11 @@ public sealed class SearchService(
     /// <summary>What a search is ranked by distance to: the embedded text, the reference titles, or both.</summary>
     private sealed record Relevance(HalfVector? Text, IReadOnlyList<HalfVector> References);
 
-    /// <summary>Validates, then searches. <paramref name="sub"/> is the signed-in person's Cognito sub, or null for a visitor.</summary>
-    public async Task<ServiceResult<SearchResponseDto>> SearchAsync(string? sub, SearchRequest request, CancellationToken ct)
+    /// <summary>The hard filters a request sets itself. They win over the text's intent and over the person's saved defaults.</summary>
+    private sealed record RequestFilters(Kind? Kind, short? MaxAge, int? MinEpisodes, Subtitles? Subtitles);
+
+    /// <summary>Validates, then searches. <paramref name="sub"/> is the signed-in person's Cognito sub.</summary>
+    public async Task<ServiceResult<SearchResponseDto>> SearchAsync(string sub, SearchRequest request, CancellationToken ct)
     {
         var opts = options.Value;
         var started = Stopwatch.GetTimestamp();
@@ -59,21 +64,33 @@ public sealed class SearchService(
             if (country is null) errors["country"] = [$"Not a known country code: {request.Country.Trim()}."];
         }
 
+        short? maxAge = null;
+        if (request.YoungestViewer is { } band)
+        {
+            var found = FilterLimits.AgeBands.FirstOrDefault(b => b.Slug == band);
+            if (found is null) errors["youngestViewer"] = [$"Not a known age band: {band}."];
+            else maxAge = (short)found.MinAge;
+        }
+
+        if (request.MinEpisodes is { } episodes && !FilterLimits.MinEpisodes.Contains(episodes))
+            errors["minEpisodes"] = [$"Pick one of: {string.Join(", ", FilterLimits.MinEpisodes)}."];
+
         if (errors.Count > 0) return ServiceResult<SearchResponseDto>.Invalid(errors);
 
         var intent = await parser.ParseAsync(text, ct);
-        var defaults = sub is null ? null : await LoadDefaultsAsync(sub, ct);
+        var defaults = await LoadDefaultsAsync(sub, ct);
+        var filters = new RequestFilters(request.Kind, maxAge, request.MinEpisodes, request.Subtitles);
 
-        country ??= vocabulary.FindCountry(defaults?.HomeCountry);
+        country ??= vocabulary.FindCountry(defaults.HomeCountry);
         if (intent.StreamingServiceIds.Count > 0 && country is null)
             return ServiceResult<SearchResponseDto>.Invalid("country", "Pick a country to search its streaming services.");
 
-        var references = await ResolveReferencesAsync(intent, ct);
+        var references = await ResolveReferencesAsync(request.Kind ?? intent.Kind, intent, ct);
         var relevance = await BuildRelevanceAsync(intent, references, ct);
-        var taste = relevance is null || defaults is null ? null : await LoadTasteAsync(defaults.UserId, ct);
+        var taste = relevance is null ? null : await LoadTasteAsync(defaults.UserId, ct);
 
-        var titles = await FilterAsync(intent, defaults, country, references, relevance is not null, ct);
-        var cards = await RankAsync(titles, intent, relevance, taste, defaults?.IncludeSurprises ?? false, page, ct);
+        var titles = await FilterAsync(intent, defaults, filters, country, references, relevance is not null, ct);
+        var cards = await RankAsync(titles, intent, relevance, taste, defaults.IncludeSurprises, page, ct);
 
         var hasMore = cards.Count > opts.PageSize;
         var pageRows = cards.Take(opts.PageSize).ToList();
@@ -89,22 +106,23 @@ public sealed class SearchService(
             .ToArray();
 
         await recorder.RecordAsync(new SearchRunData(
-            defaults?.UserId, country, page, text!, Stopwatch.GetElapsedTime(started),
+            defaults.UserId, country, page, text!, Stopwatch.GetElapsedTime(started),
             intentDto, referenceDtos, taste, cardDtos, reasons.ClosestLiked, reasons.Call), ct);
 
         return ServiceResult<SearchResponseDto>.Ok(new SearchResponseDto(intentDto, referenceDtos, cardDtos, page, hasMore));
     }
 
-    private async Task<Defaults?> LoadDefaultsAsync(string sub, CancellationToken ct)
+    /// <summary>The person's saved defaults. A person with no account row yet gets one, with no preferences.</summary>
+    private async Task<Defaults> LoadDefaultsAsync(string sub, CancellationToken ct)
     {
-        var user = await db.Users.AsNoTracking().Where(u => u.CognitoSub == sub)
+        var userId = await UserLookup.GetOrCreateUserIdAsync(db, sub, ct);
+        var user = await db.Users.AsNoTracking().Where(u => u.UserId == userId)
             .Select(u => new
             {
                 u.UserId, u.HomeCountry, u.DefaultMinRating, u.DefaultMinVotes,
                 u.Subtitles, u.IncludeSeen, u.IncludeWatchlist, u.IncludeSurprises,
             })
-            .FirstOrDefaultAsync(ct);
-        if (user is null) return null;
+            .SingleAsync(ct);
 
         var services = await db.UserServices.AsNoTracking().Where(s => s.UserId == user.UserId)
             .Select(s => s.ServiceId).ToArrayAsync(ct);
@@ -116,13 +134,12 @@ public sealed class SearchService(
 
     /// <summary>
     /// Finds the title each "like X" names: an exact name match first, else a close one (trigram). Prefers the intent's
-    /// kind, then the given year, then the most voted. Titles without an embedding are left out.
+    /// kind (the request's, else the text's), then the given year, then the most voted. Titles without an embedding are left out.
     /// </summary>
-    private async Task<List<Reference>> ResolveReferencesAsync(SearchIntent intent, CancellationToken ct)
+    private async Task<List<Reference>> ResolveReferencesAsync(Kind? kind, SearchIntent intent, CancellationToken ct)
     {
         var opts = options.Value;
         var found = new List<Reference>();
-        var kind = intent.Kind;
 
         foreach (var reference in intent.ReferenceTitles.Take(opts.MaxReferenceTitles))
         {
@@ -247,7 +264,7 @@ public sealed class SearchService(
 
     /// <summary>Active, classified titles that satisfy every hard filter. Boosts are not filters, so they are not here.</summary>
     private async Task<IQueryable<Title>> FilterAsync(
-        SearchIntent intent, Defaults? defaults, string? country, List<Reference> references, bool needsEmbedding, CancellationToken ct)
+        SearchIntent intent, Defaults defaults, RequestFilters filters, string? country, List<Reference> references, bool needsEmbedding, CancellationToken ct)
     {
         var q = db.Titles.AsNoTracking().Where(t => t.IsActive && t.FormatId != null);
         if (needsEmbedding) q = q.Where(t => t.Embedding != null);
@@ -255,26 +272,42 @@ public sealed class SearchService(
         var referenceIds = references.Select(r => r.TitleId).ToArray();
         if (referenceIds.Length > 0) q = q.Where(t => !referenceIds.Contains(t.TitleId));
 
-        if (defaults is { } person)
+        var userId = defaults.UserId;
+
+        // Titles the person has rated (liked, okay, disliked) are not recommendations, unless they asked to see them.
+        // Did-not-finish titles with no rating stay either way: they may be worth another go, and they steer the ranking away from similar ones.
+        if (!defaults.IncludeSeen)
+            q = q.Where(t => !db.UserTitleReactions.Any(r =>
+                r.UserId == userId && r.TitleId == t.TitleId && r.Rating != null));
+
+        if (!defaults.IncludeWatchlist)
+            q = q.Where(t => !db.WatchlistItems.Any(w =>
+                w.UserId == userId && w.TitleId == t.TitleId && !w.IsDeleted));
+
+        // "English" means made in English: we have no dubbing data, so a dubbed title cannot be told from a subtitled one.
+        // This search's own choice wins over the saved one.
+        if ((filters.Subtitles ?? defaults.Subtitles) == Subtitles.English)
+            q = q.Where(t => t.OriginalLanguage == "en");
+
+        // What the request sets wins over what the text was understood to mean.
+        if ((filters.Kind ?? intent.Kind) is { } kind) q = q.Where(t => t.Kind == kind);
+
+        // Kids are watching: only titles with a usable rating at or under the band's minimum age. The rating is the search
+        // country's, else the US one, and a title with no usable rating is left out rather than let through.
+        if (filters.MaxAge is { } maxAge)
         {
-            var userId = person.UserId;
-
-            // Titles the person has rated (liked, okay, disliked) are not recommendations, unless they asked to see them.
-            // Did-not-finish titles with no rating stay either way: they may be worth another go, and they steer the ranking away from similar ones.
-            if (!person.IncludeSeen)
-                q = q.Where(t => !db.UserTitleReactions.Any(r =>
-                    r.UserId == userId && r.TitleId == t.TitleId && r.Rating != null));
-
-            if (!person.IncludeWatchlist)
-                q = q.Where(t => !db.WatchlistItems.Any(w =>
-                    w.UserId == userId && w.TitleId == t.TitleId && !w.IsDeleted));
-
-            // "English" means made in English: we have no dubbing data, so a dubbed title cannot be told from a subtitled one.
-            if (person.Subtitles == Subtitles.English)
-                q = q.Where(t => t.OriginalLanguage == "en");
+            var ratingCountry = country ?? "US";
+            q = q.Where(t => db.TitleAgeRatings
+                .Where(tr => tr.TitleId == t.TitleId)
+                .Join(db.AgeRatings, tr => tr.AgeRatingId, r => r.AgeRatingId, (tr, r) => r)
+                .Any(r => r.MinAge != null && r.MinAge <= maxAge
+                    && (r.Country == ratingCountry
+                        || (r.Country == "US" && !db.TitleAgeRatings.Any(x => x.TitleId == t.TitleId
+                            && db.AgeRatings.Any(y => y.AgeRatingId == x.AgeRatingId && y.Country == ratingCountry))))));
         }
 
-        if (intent.Kind is { } kind) q = q.Where(t => t.Kind == kind);
+        // The minimum only means something for series: films pass. A series with no episode count is left out.
+        if (filters.MinEpisodes is { } eps) q = q.Where(t => t.Kind == Kind.Movie || t.EpisodeCount >= eps);
 
         // Origin: a country or a region the person named (regions expand to their countries).
         var include = intent.OriginCountries.ToList();
@@ -335,25 +368,25 @@ public sealed class SearchService(
             q = q.Where(t => !db.TitleTags.Any(g => g.TitleId == t.TitleId && excludeTags.Contains(g.TagId)));
 
         // What the person asked to leave out, plus what they leave out by default.
-        var excludeWarnings = intent.ExcludeContentWarningIds.Concat(defaults?.ExclusionIds ?? []).Distinct().ToArray();
+        var excludeWarnings = intent.ExcludeContentWarningIds.Concat(defaults.ExclusionIds).Distinct().ToArray();
         if (excludeWarnings.Length > 0)
             q = q.Where(t => !db.TitleContentWarnings.Any(w => w.TitleId == t.TitleId && excludeWarnings.Contains(w.ContentWarningId)));
 
         // Services: what the search names, else what the person saved. Both only mean something in a country.
         if (country is not null)
         {
-            var services = intent.StreamingServiceIds.Count > 0 ? intent.StreamingServiceIds.ToArray() : defaults?.ServiceIds ?? [];
+            var services = intent.StreamingServiceIds.Count > 0 ? intent.StreamingServiceIds.ToArray() : defaults.ServiceIds;
             if (services.Length > 0)
                 q = q.Where(t => db.TitleProviders.Any(p => p.TitleId == t.TitleId && p.Country == country && services.Contains(p.ServiceId)));
         }
 
-        var minRating = intent.MinImdbRating ?? defaults?.MinRating;
+        var minRating = intent.MinImdbRating ?? defaults.MinRating;
         if (minRating is { } rating)
         {
             var min = (decimal)rating;
             q = q.Where(t => t.ImdbRating >= min);
         }
-        if (defaults?.MinVotes is { } votes) q = q.Where(t => t.ImdbVotes >= votes);
+        if (defaults.MinVotes is { } votes) q = q.Where(t => t.ImdbVotes >= votes);
 
         var people = intent.People.ToArray();
         if (people.Length > 0) q = q.Where(t => t.AboutPeople.Any(p => people.Contains(p)));

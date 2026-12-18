@@ -301,6 +301,9 @@
         "tv": "Shows only",
         "movie": "Films only"
       },
+      "kids": "Kids ({{age}})",
+      "allAges": "all ages",
+      "minEpisodes": "{{count}}+ episodes",
       "minRating": "IMDb {{value}}+",
       "leaveOut": "No {{warning}}"
     },

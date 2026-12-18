@@ -6,7 +6,16 @@ namespace FlixFind.Api.Search;
 /// <param name="Text">What they are looking for, in their own words. Required, at most 300 characters.</param>
 /// <param name="Country">ISO 3166-1 alpha-2 code of the country whose streaming services to use. Falls back to the signed-in person's home country.</param>
 /// <param name="Page">1-based page number. Defaults to 1.</param>
-public sealed record SearchRequest(string? Text, string? Country, int? Page);
+/// <param name="Kind">Only shows ("tv") or only films ("movie"). Null means either. Wins over a kind found in the text.</param>
+/// <param name="YoungestViewer">Slug of the youngest viewer's age band (for example "7-9"), from the filter options. Only titles rated for that age or younger are returned; titles with no rating are left out. Null means no kids are watching.</param>
+/// <param name="MinEpisodes">Fewest episodes a series must have: one of the filter options' minimum-episode choices. Films are not affected. Null means no limit.</param>
+/// <param name="Subtitles">"any" or "english" (English-language titles only) for this search. Null uses the person's saved choice.</param>
+public sealed record SearchRequest(
+    string? Text, string? Country, int? Page,
+    Kind? Kind = null,
+    string? YoungestViewer = null,
+    int? MinEpisodes = null,
+    Subtitles? Subtitles = null);
 
 /// <summary>A title the person named as an example, as FlixFind understood it.</summary>
 public sealed record ReferenceTitleDto(long TitleId, string Title, int? Year);

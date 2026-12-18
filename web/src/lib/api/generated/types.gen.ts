@@ -160,6 +160,10 @@ export type SearchRequest = {
     text: null | string;
     country: null | string;
     page: null | number | string;
+    kind?: null | Kind;
+    youngestViewer?: null | string;
+    minEpisodes?: null | number | string;
+    subtitles?: null | Subtitles;
 };
 
 export type SearchResponseDto = {
@@ -376,6 +380,10 @@ export type SearchTitlesErrors = {
      * Bad Request
      */
     400: HttpValidationProblemDetails;
+    /**
+     * Unauthorized
+     */
+    401: unknown;
     /**
      * Too Many Requests
      */

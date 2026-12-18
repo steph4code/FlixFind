@@ -1,6 +1,7 @@
 import { useMyServices, useWhereStore } from '../../onboarding'
 import { useFilterChips } from '../hooks/use-filter-chips'
 import { useMoodLabels } from '../hooks/use-mood-labels'
+import { useSearchFilters } from '../hooks/use-search-filters'
 import { useSearchPages } from '../hooks/use-search-pages'
 import { useSearchText } from '../hooks/use-search-text'
 import { useVisibleCount } from '../hooks/use-visible-count'
@@ -15,13 +16,14 @@ export function PicksPage() {
   const chips = useFilterChips()
   const myServices = useMyServices()
   const country = useWhereStore((s) => s.homeCountry)
-  const search = useSearchPages(text, country ?? undefined)
+  const filters = useSearchFilters()
+  const search = useSearchPages(text, country ?? undefined, filters)
   const { visible, canShowMore, isFetchingMore, showMore } = useVisibleCount({
     items: search.titles,
     hasNextPage: search.hasNextPage,
     isFetchingNextPage: search.isFetchingNextPage,
     fetchNextPage: search.fetchNextPage,
-    resetKey: text,
+    resetKey: JSON.stringify([text, filters]),
   })
 
   if (search.isLoadError) return <PicksLoadError onRetry={search.retry} />

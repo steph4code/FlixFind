@@ -42,10 +42,29 @@ public sealed class OpenApiDocumentTests(PostgresFixture db) : IAsyncLifetime
         [
             "DELETE /api/account", "DELETE /api/account/reactions/{titleId}", "DELETE /api/account/watchlist/{titleId}", "GET /api/account", "GET /api/account/favorites", "GET /api/account/filters",
             "GET /api/account/reactions", "GET /api/account/recommendation-settings", "GET /api/account/services", "GET /api/account/watchlist", "GET /api/account/watchlist/titles", "GET /api/pairings", "GET /api/titles/lookup", "GET /api/titles/taste-suggestions",
-            "PUT /api/account/filters", "PUT /api/account/preferences", "PUT /api/account/reactions/{titleId}", "PUT /api/account/recommendation-settings", "PUT /api/account/services",
+            "POST /api/search", "PUT /api/account/filters", "PUT /api/account/preferences", "PUT /api/account/reactions/{titleId}", "PUT /api/account/recommendation-settings", "PUT /api/account/services",
             "PUT /api/account/watchlist/{titleId}",
         ], secured.Order());
-        Assert.Equal(["GET /api/countries", "GET /api/filter-options", "GET /api/streaming-services", "GET /api/tags", "POST /api/search"], open.Order());
+        Assert.Equal(["GET /api/countries", "GET /api/filter-options", "GET /api/streaming-services", "GET /api/tags"], open.Order());
+    }
+
+    [Fact]
+    public async Task SearchTitles_requires_the_scheme_and_documents_a_401()
+    {
+        var search = (await DocumentAsync()).GetProperty("paths").GetProperty("/api/search").GetProperty("post");
+
+        Assert.True(search.GetProperty("security")[0].TryGetProperty("Bearer", out _));
+        Assert.True(search.GetProperty("responses").TryGetProperty("401", out _));
+    }
+
+    [Fact]
+    public async Task SearchRequest_has_the_structured_filters()
+    {
+        var properties = (await DocumentAsync()).GetProperty("components").GetProperty("schemas")
+            .GetProperty("SearchRequest").GetProperty("properties");
+
+        foreach (var name in new[] { "kind", "youngestViewer", "minEpisodes", "subtitles" })
+            Assert.True(properties.TryGetProperty(name, out _), name);
     }
 
     [Fact]

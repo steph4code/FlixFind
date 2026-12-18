@@ -162,7 +162,7 @@ export const getPairingsOptions = (options?: Options<GetPairingsData>) => queryO
 /**
  * Search for shows and films
  *
- * Reads what the person typed ("tv shows like Gossip Girl", "Korean thrillers on Netflix, nothing with animal death"), finds matching titles and returns one page of 20, best first, with what was understood so the client can show it as chips. Open to everyone, limited per IP address because each search costs a model call. A signed-in person's saved home country, rating, votes, streaming services and content warnings apply unless the text says otherwise.
+ * Reads what the person typed ("tv shows like Gossip Girl", "Korean thrillers on Netflix, nothing with animal death"), finds matching titles and returns one page of 20, best first, with what was understood so the client can show it as chips. Signed-in people only, and limited per person because each search costs model calls. The person's saved home country, streaming services, rating, votes, content warnings, subtitles choice and taste always apply (the text can only narrow them), and titles they rated, saw or put on their watchlist are left out unless their settings say otherwise. Kind, youngest viewer and minimum episodes are hard filters.
  */
 export const searchTitlesMutation = (options?: Partial<Options<SearchTitlesData>>): UseMutationOptions<SearchTitlesResponse, SearchTitlesError, Options<SearchTitlesData>> => {
     const mutationOptions: UseMutationOptions<SearchTitlesResponse, SearchTitlesError, Options<SearchTitlesData>> = {

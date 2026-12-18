@@ -16,6 +16,8 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
     private const int FirstTmdbId = 9_100_000;
     private const string Sub = "test-search-user";
     private const string RunText = "search run test";
+    private const string NewPersonSub = "test-search-new-person";
+    private static readonly string[] OtherSubs = [NewPersonSub, "someone-new", "someone-else"];
 
     private readonly FakeSearchIntentClient _intents = new();
     private readonly FakeEmbeddingClient _embeddings = new();
@@ -29,14 +31,21 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
         // Other test classes reset these tables, so they are created here and left alone after.
         await db.ExecAsync("INSERT INTO catalog.country (code, name) VALUES ('KR', 'South Korea'), ('US', 'United States'), ('GB', 'United Kingdom') ON CONFLICT DO NOTHING");
         await db.ExecAsync("INSERT INTO catalog.language (code, english_name) VALUES ('en', 'English'), ('ko', 'Korean') ON CONFLICT DO NOTHING");
+        await db.ExecAsync("""
+            INSERT INTO catalog.age_rating (country, rating, min_age)
+            VALUES ('US', 'TV-MA', 17), ('US', 'TV-Y7', 7), ('GB', '12', 12), ('GB', '18', 18)
+            ON CONFLICT DO NOTHING
+            """);
     }
 
     public Task DisposeAsync() => Cleanup();
 
     private async Task Cleanup()
     {
+        await db.ExecAsync($"DELETE FROM catalog.search_run WHERE search_text = '{RunText}'");
         await db.ExecAsync($"DELETE FROM catalog.title WHERE tmdb_id >= {FirstTmdbId} AND tmdb_id < {FirstTmdbId + 10_000}");
         await db.ExecAsync($"""DELETE FROM account."user" WHERE cognito_sub = '{Sub}'""");
+        foreach (var other in OtherSubs) await db.ExecAsync($"""DELETE FROM account."user" WHERE cognito_sub = '{other}'""");
         await db.ExecAsync("DELETE FROM catalog.person WHERE tmdb_person_id >= 9100000");
         await db.ExecAsync($"DELETE FROM catalog.search_run WHERE search_text = '{RunText}'");
     }
@@ -60,18 +69,22 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
 
     private void Intent(params (string Field, object? Value)[] fields) => _intents.ReplyJson = FakeSearchIntentClient.Json(fields);
 
+    /// <summary>Searches as <paramref name="sub"/>; with none given, as a new person who has set nothing yet.</summary>
     private async Task<SearchResponseDto> SearchAsync(string? sub = null, string text = "anything", string? country = null, int? page = null)
     {
         await using var ctx = NewContext();
-        var result = await NewService(ctx).SearchAsync(sub, new SearchRequest(text, country, page), CancellationToken.None);
+        var result = await NewService(ctx).SearchAsync(sub ?? NewPersonSub, new SearchRequest(text, country, page), CancellationToken.None);
         Assert.Null(result.Errors);
         return result.Value!;
     }
 
-    private async Task<Dictionary<string, string[]>> SearchErrorsAsync(string? text, string? country = null, int? page = null)
+    private async Task<Dictionary<string, string[]>> SearchErrorsAsync(string? text, string? country = null, int? page = null) =>
+        await SearchErrorsAsync(new SearchRequest(text, country, page));
+
+    private async Task<Dictionary<string, string[]>> SearchErrorsAsync(SearchRequest request)
     {
         await using var ctx = NewContext();
-        var result = await NewService(ctx).SearchAsync(null, new SearchRequest(text, country, page), CancellationToken.None);
+        var result = await NewService(ctx).SearchAsync(NewPersonSub, request, CancellationToken.None);
         return result.Errors!;
     }
 
@@ -121,6 +134,9 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
         public bool Active { get; init; } = true;
         public string? OriginalName { get; init; }
         public string? Tagline { get; init; }
+        public int? EpisodeCount { get; init; }
+        /// <summary>Age ratings as "COUNTRY:rating", for example "US:TV-MA".</summary>
+        public string[] AgeRatings { get; init; } = [];
     }
 
     private async Task<long> AddAsync(Seed s)
@@ -141,6 +157,7 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
             ReleaseDate = new DateOnly(s.Year, 6, 1),
             RuntimeMinutes = s.Runtime,
             SeasonCount = s.Kind == Kind.Tv ? s.Seasons : null,
+            EpisodeCount = s.EpisodeCount,
             ImdbRating = s.Rating,
             ImdbVotes = s.Votes,
             IsActive = s.Active,
@@ -166,6 +183,12 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
             ctx.TitleContentWarnings.Add(new TitleContentWarning { TitleId = id, ContentWarningId = await IdOf("content_warning", slug) });
         foreach (var slug in s.Services)
             ctx.TitleProviders.Add(new TitleProvider { TitleId = id, Country = s.ServiceCountry, ServiceId = await IdOf("streaming_service", slug).ConfigureAwait(false), FirstSeen = new DateOnly(2024, 1, 1) });
+        foreach (var rating in s.AgeRatings)
+        {
+            var (country, name) = (rating[..2], rating[3..]);
+            var ratingId = await ctx.AgeRatings.Where(r => r.Country == country && r.Rating == name).Select(r => r.AgeRatingId).SingleAsync();
+            ctx.TitleAgeRatings.Add(new TitleAgeRating { TitleId = id, AgeRatingId = ratingId });
+        }
         foreach (var name in s.Credits)
         {
             var person = new Person { TmdbPersonId = _nextTmdbId++, Name = name };
@@ -1152,5 +1175,119 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
         Assert.Contains("Why: Saved result", results);
         var call = await db.ScalarAsync<string>($"SELECT why_call::text FROM catalog.search_run WHERE search_text = '{RunText}'");
         Assert.Contains("\"model\": \"fake\"", call);
+    }
+
+    // ----- Account and request filters -----
+
+    private async Task<string[]> TitlesForAsync(SearchRequest request, string? sub = null)
+    {
+        await using var ctx = NewContext();
+        var result = await NewService(ctx).SearchAsync(sub ?? NewPersonSub, request, CancellationToken.None);
+        Assert.Null(result.Errors);
+        return [.. result.Value!.Titles.Select(t => t.Title)];
+    }
+
+    [Fact]
+    public async Task A_person_with_no_account_row_gets_one()
+    {
+        Intent();
+
+        await SearchAsync(NewPersonSub);
+
+        Assert.Equal(1, await db.ScalarAsync<long>($"""SELECT count(*) FROM account."user" WHERE cognito_sub = '{NewPersonSub}'"""));
+    }
+
+    [Fact]
+    public async Task Kind_FromRequest_OverridesIntent()
+    {
+        await SeedCatalogAsync();
+        Intent(("kind", "tv"));
+
+        var titles = await TitlesForAsync(new SearchRequest("anything", null, null, Kind: Kind.Movie));
+
+        Assert.Equal(["C Hollywood film"], titles);
+    }
+
+    [Fact]
+    public async Task YoungestViewer_ExcludesTitlesRatedAboveBand()
+    {
+        await AddAsync(new Seed { Name = "Gentle", AgeRatings = ["US:TV-Y7"] });
+        await AddAsync(new Seed { Name = "Grown up", AgeRatings = ["US:TV-MA"] });
+        Intent();
+
+        var titles = await TitlesForAsync(new SearchRequest("anything", null, null, YoungestViewer: "7-9"));
+
+        Assert.Equal(["Gentle"], titles);
+    }
+
+    [Fact]
+    public async Task YoungestViewer_UsesSearchCountryRatingBeforeUs()
+    {
+        // Rated 18 in the UK but TV-Y7 in the US: for a UK search the UK rating decides.
+        await AddAsync(new Seed { Name = "UK strict", AgeRatings = ["US:TV-Y7", "GB:18"] });
+        await AddAsync(new Seed { Name = "UK fine", AgeRatings = ["US:TV-MA", "GB:12"] });
+        // No UK rating at all: the US one is used.
+        await AddAsync(new Seed { Name = "US only", AgeRatings = ["US:TV-Y7"] });
+        Intent();
+
+        var uk = await TitlesForAsync(new SearchRequest("anything", "GB", null, YoungestViewer: "13-15"));
+        var us = await TitlesForAsync(new SearchRequest("anything", "US", null, YoungestViewer: "13-15"));
+
+        Assert.Equal(["UK fine", "US only"], uk.Order());
+        Assert.Equal(["UK strict", "US only"], us.Order());
+    }
+
+    [Fact]
+    public async Task YoungestViewer_ExcludesUnratedTitles()
+    {
+        await AddAsync(new Seed { Name = "Unrated" });
+        await AddAsync(new Seed { Name = "Rated", AgeRatings = ["US:TV-Y7"] });
+        Intent();
+
+        Assert.Empty(await TitlesForAsync(new SearchRequest("anything", null, null, YoungestViewer: "under-7")));
+        Assert.Equal(["Rated"], await TitlesForAsync(new SearchRequest("anything", null, null, YoungestViewer: "7-9")));
+        Assert.Equal(["Rated", "Unrated"], (await TitlesAsync()).Order());
+    }
+
+    [Fact]
+    public async Task MinEpisodes_ExcludesShortSeries_KeepsMovies()
+    {
+        await AddAsync(new Seed { Name = "Short", EpisodeCount = 8 });
+        await AddAsync(new Seed { Name = "Long", EpisodeCount = 30 });
+        await AddAsync(new Seed { Name = "Unknown count" });
+        await AddAsync(new Seed { Name = "A film", Kind = Kind.Movie });
+        Intent();
+
+        var titles = await TitlesForAsync(new SearchRequest("anything", null, null, MinEpisodes: 20));
+
+        Assert.Equal(["A film", "Long"], titles.Order());
+    }
+
+    [Fact]
+    public async Task Subtitles_FromRequest_OverridesTheSavedChoice()
+    {
+        await AddUserAsync();
+        await AddAsync(new Seed { Name = "Korean", Language = "ko" });
+        await AddAsync(new Seed { Name = "English", Language = "en", Country = "US" });
+        Intent();
+
+        Assert.Equal(["English", "Korean"], (await TitlesForAsync(new SearchRequest("anything", null, null), Sub)).Order());
+        Assert.Equal(["English"], await TitlesForAsync(new SearchRequest("anything", null, null, Subtitles: Subtitles.English), Sub));
+    }
+
+    [Fact]
+    public async Task UnknownAgeBand_ReturnsValidationProblem()
+    {
+        var errors = await SearchErrorsAsync(new SearchRequest("anything", null, null, YoungestViewer: "toddler"));
+
+        Assert.Equal(["Not a known age band: toddler."], errors["youngestViewer"]);
+    }
+
+    [Fact]
+    public async Task UnsupportedMinEpisodes_ReturnsValidationProblem()
+    {
+        var errors = await SearchErrorsAsync(new SearchRequest("anything", null, null, MinEpisodes: 7));
+
+        Assert.Equal(["Pick one of: 6, 10, 20."], errors["minEpisodes"]);
     }
 }

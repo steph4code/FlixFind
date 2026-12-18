@@ -1,23 +1,15 @@
-import type { OnboardingDraft } from '../onboarding'
-import type { TonightKind, TonightViewer } from './tonight-store'
+import type { TonightViewer } from './tonight-store'
 
-/** What the search is built from: the mood labels to show, the notes, and the subtitles choice. */
+/** What the search text is built from: the mood labels to show, the notes, and who is watching. */
 export type SearchTextParts = {
   moodLabels: string[]
   notes: string
-  subtitles: OnboardingDraft['subtitles']
-  /** Show or movie. Leave out for either. */
-  kind?: TonightKind
   /** Who is watching. Leave out for just the person. */
   viewer?: TonightViewer
 }
 
-const KIND_TEXT: Record<TonightKind, string> = {
-  either: '',
-  tv: 'TV shows',
-  movie: 'movies',
-}
-
+// A tone hint for ranking and the why-lines. Show or movie, the kids' age, minimum episodes and subtitles are hard
+// filters sent as request fields (see search-filters.ts), so none of them is said here.
 const VIEWER_TEXT: Record<TonightViewer, string> = {
   solo: '',
   partner: 'to watch with my partner',
@@ -25,15 +17,10 @@ const VIEWER_TEXT: Record<TonightViewer, string> = {
   kids: 'to watch with kids',
 }
 
-/**
- * The one line sent to the search: moods, then show or movie, who is watching, the person's notes, and "in English"
- * when they only want English subtitles. Empty parts are left out.
- */
+/** The one line sent to the search: moods, who is watching, then the person's notes. Empty parts are left out. */
 export function buildSearchText({
   moodLabels,
   notes,
-  subtitles,
-  kind = 'either',
   viewer = 'solo',
 }: SearchTextParts): string {
   return [
@@ -41,10 +28,8 @@ export function buildSearchText({
       .map((label) => label.trim())
       .filter(Boolean)
       .join(', '),
-    KIND_TEXT[kind],
     VIEWER_TEXT[viewer],
     notes.trim(),
-    subtitles === 'english' ? 'in English' : '',
   ]
     .filter(Boolean)
     .join(', ')

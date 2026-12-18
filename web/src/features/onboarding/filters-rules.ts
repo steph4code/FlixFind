@@ -1,6 +1,9 @@
 import { ANY, type FiltersValues, type Viewer } from './schemas'
 
-/** The three answers that describe the person and are kept on their account. The rest are per run. */
+/**
+ * The three answers that describe the person and are kept on their account. The rest are per run: they stay in this
+ * session, and the picks feature sends kind, the youngest viewer's age and minimum episodes with each search.
+ */
 export type SavedFilters = {
   minRating: number | string | null
   minVotes: number | string | null

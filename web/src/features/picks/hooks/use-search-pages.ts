@@ -1,10 +1,15 @@
 import { useInfiniteQuery } from '@tanstack/react-query'
 import { searchInfiniteQueryOptions } from '../api/queries'
+import type { SearchFilters } from '../search-filters'
 
 /** One search read page by page, with every fetched title in order. Waits while the text is empty. */
-export function useSearchPages(text: string, country?: string) {
+export function useSearchPages(
+  text: string,
+  country: string | undefined,
+  filters: SearchFilters,
+) {
   const query = useInfiniteQuery({
-    ...searchInfiniteQueryOptions(text, country),
+    ...searchInfiniteQueryOptions(text, country, filters),
     select: (data) => ({
       titles: data.pages.flatMap((page) => page.titles),
       // What the first page understood the text to mean.
