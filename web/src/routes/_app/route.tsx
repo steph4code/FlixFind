@@ -4,6 +4,6 @@ import { requireSignedIn } from '@/lib/auth/guards'
 
 // Pathless layout: every page that needs a signed-in person. It adds no segment to the URL.
 export const Route = createFileRoute('/_app')({
-  beforeLoad: requireSignedIn,
+  beforeLoad: ({ location }) => requireSignedIn({ location }),
   component: SignedInLayout,
 })

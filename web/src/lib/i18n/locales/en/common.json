@@ -325,6 +325,25 @@
       "body": "Try loosening a filter, or choose a different mood."
     }
   },
+  "signIn": {
+    "title": "Welcome back",
+    "intro": "Sign in to pick up where you left off.",
+    "form": {
+      "email": "Email",
+      "emailPlaceholder": "you@example.com",
+      "password": "Password",
+      "submit": "Sign in",
+      "pending": "Signing in…",
+      "errorSummaryTitle": "Fix these before you continue"
+    },
+    "errors": {
+      "invalid": "That email and password don't match. Check them and try again.",
+      "resetRequired": "You need to reset your password before you can sign in.",
+      "generic": "We couldn't sign you in. Try again in a moment."
+    },
+    "newHere": "New to FlixFind?",
+    "create": "Create a free account"
+  },
   "signUp": {
     "back": "Back to the homepage",
     "title": "Create your free account",
@@ -402,6 +421,7 @@
     "errors": {
       "emailInvalid": "Enter a valid email address.",
       "passwordTooShort": "Use at least 8 characters.",
+      "passwordRequired": "Enter your password.",
       "codeInvalid": "Enter the 6-digit code from your email."
     }
   },
@@ -636,6 +656,7 @@
   },
   "credits": {
     "justwatch": "Streaming data from JustWatch",
+    "tmdb": "This product uses the <tmdb>TMDB<sr> (opens in a new tab)</sr></tmdb> API but is not endorsed or certified by TMDB.",
     "imdb": "Information courtesy of <imdb>IMDb (https://www.imdb.com)<sr> (opens in a new tab)</sr></imdb>. Used with permission."
   }
 }

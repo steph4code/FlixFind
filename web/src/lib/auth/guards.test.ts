@@ -17,6 +17,16 @@ describe('requireSignedIn', () => {
     })
   })
 
+  it('remembers where they were headed so sign-in can send them back', async () => {
+    mocks.getAccessToken.mockResolvedValue(undefined)
+
+    await expect(
+      requireSignedIn({ location: { href: '/watchlist?x=1' } }),
+    ).rejects.toMatchObject({
+      options: { to: '/sign-in', search: { redirect: '/watchlist?x=1' } },
+    })
+  })
+
   it('lets signed-in people through', async () => {
     mocks.getAccessToken.mockResolvedValue('token')
 

@@ -5,12 +5,15 @@ import { createRouter, RouterProvider } from '@tanstack/react-router'
 import './index.css'
 import './lib/i18n'
 import { configureAuth } from './lib/auth/config'
+import { installSessionExpiry } from './lib/auth/session-expiry'
 import { queryClient } from './lib/query-client'
 import { routeTree } from './routeTree.gen'
 
 configureAuth()
 
 const router = createRouter({ routeTree, scrollRestoration: true })
+
+installSessionExpiry(router, queryClient)
 
 declare module '@tanstack/react-router' {
   interface Register {

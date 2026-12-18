@@ -3,10 +3,11 @@ import {
   autoSignIn,
   confirmSignUp,
   resendSignUpCode,
+  signIn,
   signUp,
 } from 'aws-amplify/auth'
 import { currentUserQueryKey } from '@/lib/auth/use-current-user'
-import type { SignUpValues } from '../schemas'
+import type { SignInValues, SignUpValues } from '../schemas'
 
 export type SignUpResult = {
   /** True when Cognito needs the emailed code before the account can be used. */
@@ -61,6 +62,48 @@ export function useResendCode() {
   return useMutation<void, Error, { email: string }>({
     mutationFn: async ({ email }) => {
       await resendSignUpCode({ username: email })
+    },
+  })
+}
+
+export type SignInResult = {
+  /** "confirm" when the email was never confirmed: a new code has been sent. */
+  status: 'signedIn' | 'confirm'
+}
+
+/** Sign in with email and password. An account that was never confirmed gets a fresh code instead. */
+export function useSignIn() {
+  const queryClient = useQueryClient()
+  return useMutation<SignInResult, Error, SignInValues>({
+    mutationFn: async ({ email, password }) => {
+      try {
+        const { isSignedIn, nextStep } = await signIn({
+          username: email,
+          password,
+        })
+        if (isSignedIn) return { status: 'signedIn' }
+        if (nextStep.signInStep !== 'CONFIRM_SIGN_UP') {
+          // A step we don't offer (for example a second factor), so don't pretend it worked.
+          throw new Error(nextStep.signInStep)
+        }
+      } catch (error) {
+        // Signed in already (for example in another tab): that's what they wanted.
+        if (
+          error instanceof Error &&
+          error.name === 'UserAlreadyAuthenticatedException'
+        )
+          return { status: 'signedIn' }
+        if (!(
+          error instanceof Error && error.name === 'UserNotConfirmedException'
+        ))
+          throw error
+      }
+      await resendSignUpCode({ username: email })
+      return { status: 'confirm' }
+    },
+    onSuccess: ({ status }) => {
+      if (status === 'signedIn')
+        void queryClient.invalidateQueries({ queryKey: currentUserQueryKey })
     },
   })
 }
