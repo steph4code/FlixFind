@@ -88,10 +88,31 @@ public sealed class ImportArgumentsTests
     [InlineData("--skip-tmdb", ImportGroup.Tmdb)]
     [InlineData("--skip-classification", ImportGroup.Classification)]
     [InlineData("--skip-embedding", ImportGroup.Embedding)]
+    [InlineData("--skip-pairings", ImportGroup.Pairings)]
     public void Each_skip_flag_is_valid_alone_and_skips_its_group(string flag, ImportGroup group)
     {
         Assert.True(ImportArguments.IsValid([flag]));
         Assert.Equal([group], ImportArguments.ReadSkipped([flag]));
+    }
+
+    [Fact]
+    public void Only_pairings_skips_every_other_group_and_keeps_pairings()
+    {
+        string[] args = ["--only-pairings"];
+
+        Assert.True(ImportArguments.IsValid(args));
+        Assert.Equal(
+            new HashSet<ImportGroup> { ImportGroup.Imdb, ImportGroup.Tmdb, ImportGroup.Classification, ImportGroup.Embedding },
+            ImportArguments.ReadSkipped(args));
+    }
+
+    [Theory]
+    [InlineData("--only-pairings", "--skip-pairings")]
+    [InlineData("--skip-pairings", "--only-pairings")]
+    [InlineData("--only-pairings", "--only-pairings")]
+    public void Only_pairings_cannot_be_repeated_or_combined_with_skip_pairings(params string[] args)
+    {
+        Assert.False(ImportArguments.IsValid(args));
     }
 
     [Fact]

@@ -7,6 +7,7 @@ public enum ImportGroup
     Tmdb,
     Classification,
     Embedding,
+    Pairings,
 }
 
 public static class ImportGroups

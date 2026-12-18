@@ -1,4 +1,4 @@
-// Catalog import. Usage: `dotnet run -- [--limit N] [--classify-limit N] [--classify-exclude-country XX] [--force-download] [--skip-imdb] [--skip-tmdb] [--skip-classification] [--skip-embedding]`
+// Catalog import. Usage: `dotnet run -- [--limit N] [--classify-limit N] [--classify-exclude-country XX] [--force-download] [--skip-imdb] [--skip-tmdb] [--skip-classification] [--skip-embedding] [--skip-pairings] [--only-pairings]`
 using FlixFind.Import;
 using FlixFind.Import.Pipeline;
 using Microsoft.Extensions.Hosting;

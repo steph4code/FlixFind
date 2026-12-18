@@ -303,6 +303,22 @@ CREATE TABLE catalog.tmdb_match_failure (
 );
 CREATE INDEX ix_tmdb_match_failure_attempted_at ON catalog.tmdb_match_failure (attempted_at);
 
+-- Hand-picked "if you liked this, try that" pairs. Loaded from api/FlixFind.Import/Data/curated-pairings.json by the
+-- import's pairings step, which finds titles by name, year and kind. Rows are never deleted: is_active goes false
+-- when a pair leaves the file or one of its titles leaves the catalog.
+CREATE TABLE catalog.curated_pairing (
+  pairing_id           int GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  liked_title_id       bigint NOT NULL,                -- the popular title people already love
+  recommended_title_id bigint NOT NULL,                -- the title we suggest next, from another country
+  reason               text NOT NULL,                  -- one sentence naming the shared feeling
+  is_active            boolean NOT NULL DEFAULT true,
+  CONSTRAINT fk_curated_pairing_liked_title       FOREIGN KEY (liked_title_id)       REFERENCES catalog.title (title_id) ON DELETE CASCADE,
+  CONSTRAINT fk_curated_pairing_recommended_title FOREIGN KEY (recommended_title_id) REFERENCES catalog.title (title_id) ON DELETE CASCADE,
+  CONSTRAINT ck_curated_pairing_distinct CHECK (liked_title_id <> recommended_title_id)
+);
+CREATE UNIQUE INDEX uq_curated_pairing ON catalog.curated_pairing (liked_title_id, recommended_title_id);
+CREATE INDEX ix_curated_pairing_recommended_title ON catalog.curated_pairing (recommended_title_id);   -- FK index
+
 -- Account data. Cognito owns identity (email, name, password); we keep only its `sub`.
 -- Rows are created on a person's first authenticated API request.
 -- Moods, notes, kind, who is watching and minimum episodes are per-run answers, so they belong to a saved run,

@@ -211,6 +211,50 @@ namespace FlixFind.Data.Migrations
                     b.ToTable("country", "catalog");
                 });
 
+            modelBuilder.Entity("FlixFind.Data.Entities.CuratedPairing", b =>
+                {
+                    b.Property<int>("PairingId")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("pairing_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityAlwaysColumn(b.Property<int>("PairingId"));
+
+                    b.Property<bool>("IsActive")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("boolean")
+                        .HasDefaultValue(true)
+                        .HasColumnName("is_active");
+
+                    b.Property<long>("LikedTitleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("liked_title_id");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("reason");
+
+                    b.Property<long>("RecommendedTitleId")
+                        .HasColumnType("bigint")
+                        .HasColumnName("recommended_title_id");
+
+                    b.HasKey("PairingId")
+                        .HasName("pk_curated_pairing");
+
+                    b.HasIndex("RecommendedTitleId")
+                        .HasDatabaseName("ix_curated_pairing_recommended_title");
+
+                    b.HasIndex("LikedTitleId", "RecommendedTitleId")
+                        .IsUnique()
+                        .HasDatabaseName("uq_curated_pairing");
+
+                    b.ToTable("curated_pairing", "catalog", t =>
+                        {
+                            t.HasCheckConstraint("ck_curated_pairing_distinct", "liked_title_id <> recommended_title_id");
+                        });
+                });
+
             modelBuilder.Entity("FlixFind.Data.Entities.Ending", b =>
                 {
                     b.Property<short>("Id")
@@ -1618,6 +1662,23 @@ namespace FlixFind.Data.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired()
                         .HasConstraintName("fk_age_rating_country");
+                });
+
+            modelBuilder.Entity("FlixFind.Data.Entities.CuratedPairing", b =>
+                {
+                    b.HasOne("FlixFind.Data.Entities.Title", null)
+                        .WithMany()
+                        .HasForeignKey("LikedTitleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_curated_pairing_liked_title");
+
+                    b.HasOne("FlixFind.Data.Entities.Title", null)
+                        .WithMany()
+                        .HasForeignKey("RecommendedTitleId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_curated_pairing_recommended_title");
                 });
 
             modelBuilder.Entity("FlixFind.Data.Entities.ImportRun", b =>

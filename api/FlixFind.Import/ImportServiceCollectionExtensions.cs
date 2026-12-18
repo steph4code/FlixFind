@@ -5,6 +5,7 @@ using FlixFind.Import.Classification;
 using FlixFind.Import.Embedding;
 using FlixFind.Import.Imdb;
 using FlixFind.Import.Matching;
+using FlixFind.Import.Pairings;
 using FlixFind.Import.Pipeline;
 using FlixFind.Import.Tmdb;
 using Microsoft.EntityFrameworkCore;
@@ -69,6 +70,9 @@ public static class ImportServiceCollectionExtensions
         services.AddStep<SubmitWarningCheckStep>(ImportGroup.Classification);
         // After classification, so titles classified this run are embedded the same night.
         services.AddStep<EmbedTitlesStep>(ImportGroup.Embedding);
+        // Last, so every title the file names has been imported by now.
+        services.AddSingleton(CuratedPairingsFile.Default);
+        services.AddStep<ImportCuratedPairingsStep>(ImportGroup.Pairings);
 
         services.AddSingleton<ImportOrchestrator>();
         services.AddSingleton<ICatalogImportJob, CatalogImportJob>();

@@ -1,4 +1,5 @@
 using System.Text;
+using FlixFind.Import.Pairings;
 
 namespace FlixFind.Import.Pipeline;
 
@@ -47,6 +48,13 @@ public sealed class ImportStats
     public long WarningsFound { get; set; }
     public long Embedded { get; set; }
 
+    public long PairingsAdded { get; set; }
+    public long PairingsUpdated { get; set; }
+    public long PairingsDeactivated { get; set; }
+
+    /// <summary>Lines of the curated pairings file the importer could not use. Printed in full at the end of the run.</summary>
+    public List<PairingIssue> PairingIssues { get; } = [];
+
     public string Describe()
     {
         var sb = new StringBuilder();
@@ -92,6 +100,14 @@ public sealed class ImportStats
         {
             sb.AppendLine(
                 $"  classified {Classified:N0}, classification failed {ClassificationFailed:N0} (refused {ClassificationRefused:N0}), embedded {Embedded:N0}");
+        }
+
+        if (PairingsAdded + PairingsUpdated + PairingsDeactivated + PairingIssues.Count > 0)
+        {
+            sb.AppendLine(
+                $"  curated pairings: {PairingsAdded:N0} added, {PairingsUpdated:N0} updated, {PairingsDeactivated:N0} deactivated, {PairingIssues.Count:N0} lines not imported");
+            foreach (var issue in PairingIssues)
+                sb.AppendLine($"    {issue}");
         }
 
         return sb.ToString().TrimEnd();

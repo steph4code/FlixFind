@@ -10,6 +10,7 @@ public sealed class FlixFindDbContext(DbContextOptions<FlixFindDbContext> option
     public DbSet<BasedOn> BasedOn => Set<BasedOn>();
     public DbSet<ContentWarning> ContentWarnings => Set<ContentWarning>();
     public DbSet<Country> Countries => Set<Country>();
+    public DbSet<CuratedPairing> CuratedPairings => Set<CuratedPairing>();
     public DbSet<Ending> Endings => Set<Ending>();
     public DbSet<Format> Formats => Set<Format>();
     public DbSet<Genre> Genres => Set<Genre>();
