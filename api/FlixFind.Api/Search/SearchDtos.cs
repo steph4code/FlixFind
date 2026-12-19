@@ -10,12 +10,14 @@ namespace FlixFind.Api.Search;
 /// <param name="YoungestViewer">Slug of the youngest viewer's age band (for example "7-9"), from the filter options. Only titles rated for that age or younger are returned; titles with no rating are left out. Null means no kids are watching.</param>
 /// <param name="MinEpisodes">Fewest episodes a series must have: one of the filter options' minimum-episode choices. Films are not affected. Null means no limit.</param>
 /// <param name="Subtitles">"any" or "english" (English-language titles only) for this search. Null uses the person's saved choice.</param>
+/// <param name="Notes">The part of <paramref name="Text"/> the person typed themselves, apart from the mood labels. The tags it names count for more than the moods. Null when they typed nothing.</param>
 public sealed record SearchRequest(
     string? Text, string? Country, int? Page,
     Kind? Kind = null,
     string? YoungestViewer = null,
     int? MinEpisodes = null,
-    Subtitles? Subtitles = null);
+    Subtitles? Subtitles = null,
+    string? Notes = null);
 
 /// <summary>A title the person named as an example, as FlixFind understood it.</summary>
 public sealed record ReferenceTitleDto(long TitleId, string Title, int? Year);

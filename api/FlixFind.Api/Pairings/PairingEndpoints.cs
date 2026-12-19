@@ -17,9 +17,20 @@ public static class PairingEndpoints
             .Produces<PairingDto[]>()
             .Produces(StatusCodes.Status401Unauthorized);
 
+        routes.MapGet("/pairings/featured", GetFeaturedPairings)
+            .AllowAnonymous()
+            .WithTags("Pairings")
+            .WithName("GetFeaturedPairings")
+            .WithSummary("Get curated pairings for visitors")
+            .WithDescription("Returns the same hand-picked \"if you like this, try that\" pairs for someone who is not signed in. Nothing is left out for the person. Streaming services are listed only when a two-letter country code is given, because a visitor has no saved home country to look them up in.")
+            .Produces<PairingDto[]>();
+
         return routes;
     }
 
     public static async Task<Ok<PairingDto[]>> GetPairings(ClaimsPrincipal principal, PairingService pairings, CancellationToken ct) =>
         TypedResults.Ok(await pairings.GetAsync(principal.GetSub(), ct));
+
+    public static async Task<Ok<PairingDto[]>> GetFeaturedPairings(PairingService pairings, string? country, CancellationToken ct) =>
+        TypedResults.Ok(await pairings.GetFeaturedAsync(country, ct));
 }

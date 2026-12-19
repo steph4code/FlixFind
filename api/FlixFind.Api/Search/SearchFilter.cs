@@ -12,7 +12,10 @@ public sealed record SearchFilterInput(
     SearchIntent Intent, ViewerDefaults Defaults, RequestFilters Request, string? Country,
     IReadOnlyList<ResolvedReference> References, bool NeedsEmbedding);
 
-/// <summary>Active, classified titles that satisfy every hard filter. Boosts are not filters, so they are not here.</summary>
+/// <summary>
+/// Active, classified titles that satisfy every hard filter. Places, subjects and the tags' extra weight are boosts,
+/// not filters, so they are not here; tags that were asked for do filter, by needing at least one of them.
+/// </summary>
 public sealed class SearchFilter(FlixFindDbContext db)
 {
     public async Task<IQueryable<Title>> ApplyAsync(SearchFilterInput input, CancellationToken ct)
@@ -150,6 +153,12 @@ public sealed class SearchFilter(FlixFindDbContext db)
         var excludeGenres = intent.ExcludeGenreIds.ToArray();
         if (excludeGenres.Length > 0)
             q = q.Where(t => !db.TitleGenres.Any(g => g.TitleId == t.TitleId && excludeGenres.Contains(g.GenreId)));
+        // Tags that were asked for are a filter as well as a boost: a title with none of them is off topic, and a short
+        // list is better than one padded with titles that do not fit. One of them is enough; the more a title has, the
+        // higher it ranks (see SearchRanker).
+        var includeTags = intent.IncludeTagIds.ToArray();
+        if (includeTags.Length > 0)
+            q = q.Where(t => db.TitleTags.Any(g => g.TitleId == t.TitleId && includeTags.Contains(g.TagId)));
         var excludeTags = intent.ExcludeTagIds.ToArray();
         if (excludeTags.Length > 0)
             q = q.Where(t => !db.TitleTags.Any(g => g.TitleId == t.TitleId && excludeTags.Contains(g.TagId)));

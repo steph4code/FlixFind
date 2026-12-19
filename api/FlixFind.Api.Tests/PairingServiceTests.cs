@@ -145,4 +145,70 @@ public sealed class PairingServiceTests(PostgresFixture db) : IAsyncLifetime
 
         Assert.Equal(["netflix"], result.Recommended.ServiceSlugs);
     }
+
+    private async Task<PairingDto[]> GetFeaturedAsync(string? country = null)
+    {
+        await using var ctx = NewContext();
+        return (await PairingEndpoints.GetFeaturedPairings(new PairingService(ctx), country, CancellationToken.None)).Value!;
+    }
+
+    [Fact]
+    public async Task Featured_pairs_are_the_active_pairs_without_streaming_services()
+    {
+        var liked = await AddTitleAsync();
+        var recommended = await AddTitleAsync();
+        var gone = await AddTitleAsync(active: false);
+        var id = await AddPairingAsync(liked, recommended);
+        var goneTitlePair = await AddPairingAsync(liked, gone);
+        var serviceId = await db.ScalarAsync<short>("SELECT service_id FROM avail.streaming_service WHERE slug = 'netflix'");
+        await using (var ctx = NewContext())
+        {
+            ctx.TitleProviders.Add(new TitleProvider { TitleId = recommended, Country = "US", ServiceId = serviceId, FirstSeen = new DateOnly(2024, 1, 1) });
+            await ctx.SaveChangesAsync();
+        }
+
+        var result = await GetFeaturedAsync();
+
+        Assert.Empty(result.Single(p => p.PairingId == id).Recommended.ServiceSlugs);
+        Assert.DoesNotContain(goneTitlePair, result.Select(p => p.PairingId));
+    }
+
+    [Theory]
+    [InlineData("us", true)]
+    [InlineData("US", true)]
+    [InlineData("USA", false)]
+    [InlineData("1", false)]
+    public async Task Featured_pairs_list_the_services_in_a_named_country(string country, bool listed)
+    {
+        var liked = await AddTitleAsync();
+        var recommended = await AddTitleAsync();
+        var id = await AddPairingAsync(liked, recommended);
+        var serviceId = await db.ScalarAsync<short>("SELECT service_id FROM avail.streaming_service WHERE slug = 'netflix'");
+        await using (var ctx = NewContext())
+        {
+            ctx.TitleProviders.Add(new TitleProvider { TitleId = recommended, Country = "US", ServiceId = serviceId, FirstSeen = new DateOnly(2024, 1, 1) });
+            await ctx.SaveChangesAsync();
+        }
+
+        var result = (await GetFeaturedAsync(country)).Single(p => p.PairingId == id);
+
+        Assert.Equal(listed ? ["netflix"] : [], result.Recommended.ServiceSlugs);
+    }
+
+    [Fact]
+    public async Task Featured_pairs_keep_a_pair_the_person_would_not_be_offered()
+    {
+        var liked = await AddTitleAsync();
+        var rated = await AddTitleAsync();
+        var id = await AddPairingAsync(liked, rated);
+        const string sub = "test-pairing-e";
+        await using (var ctx = NewContext())
+        {
+            var reactions = new ReactionService(ctx, Options.Create(new ReactionOptions()));
+            await reactions.SaveAsync(sub, rated, new SaveReactionRequest(Rating.Liked), CancellationToken.None);
+        }
+
+        Assert.DoesNotContain(id, (await GetAsync(sub)).Select(p => p.PairingId));
+        Assert.Contains(id, (await GetFeaturedAsync()).Select(p => p.PairingId));
+    }
 }

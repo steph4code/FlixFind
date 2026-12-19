@@ -13,8 +13,8 @@ public sealed record Relevance(HalfVector? Text, IReadOnlyList<HalfVector> Refer
 
 /// <summary>
 /// Orders the filtered titles and reads one page (plus one row, to know whether another page follows). Relevance is
-/// cosine distance (to the text and to the NEAREST reference title) minus the boosts for tags, places, subjects and
-/// IMDb rating; without anything to measure distance to it is the tag, place and subject boosts alone, then
+/// cosine distance (to the text and to the NEAREST reference title) minus the boosts for tags (those the person's own
+/// notes named count for more), places, subjects and IMDb rating; without anything to measure distance to it is the tag, place and subject boosts alone, then
 /// popularity. When the person has taste, the tags and genres their favorites share and a nudge toward titles from other
 /// countries than the favorites' also count, and the best titles by relevance are then re-ranked by it. The other sorts
 /// replace all of this.
@@ -55,20 +55,27 @@ public sealed class SearchRanker(FlixFindDbContext db, TasteReranker tasteRerank
             .ToListAsync(ct);
     }
 
-    /// <summary>The boosts for what the text asked for. Central tags count double. Places and subjects count once however many match.</summary>
+    /// <summary>
+    /// The boosts for what the text asked for. Central tags count double. Places and subjects count once however many match.
+    /// Every title that reaches this has at least one of the asked-for tags (<see cref="SearchFilter"/>), so the tag boost
+    /// puts the titles with more of them first.
+    /// </summary>
     private Expression<Func<Title, double>> Boosts(SearchIntent intent)
     {
         var opts = options.Value;
         var tagIds = intent.IncludeTagIds.ToArray();
         var places = intent.Places.ToArray();
         var subjects = intent.Subjects.ToArray();
+        var noteTagIds = intent.NoteTagIds.ToArray();
         var tagBoost = opts.TagBoost;
+        var noteTagBoost = opts.NoteTagBoost;
         var placeBoost = opts.PlaceBoost;
         var subjectBoost = opts.SubjectBoost;
 
         return t =>
             0.0
             - tagBoost * (double)db.TitleTags.Where(x => x.TitleId == t.TitleId && tagIds.Contains(x.TagId)).Sum(x => x.IsCentral ? 2 : 1)
+            - noteTagBoost * (double)db.TitleTags.Where(x => x.TitleId == t.TitleId && noteTagIds.Contains(x.TagId)).Sum(x => x.IsCentral ? 2 : 1)
             - placeBoost * (t.AboutPlaces.Any(p => places.Contains(p)) ? 1.0 : 0.0)
             - subjectBoost * (t.AboutSubjects.Any(s => subjects.Contains(s)) ? 1.0 : 0.0);
     }

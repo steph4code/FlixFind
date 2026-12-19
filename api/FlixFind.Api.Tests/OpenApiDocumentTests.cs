@@ -45,7 +45,7 @@ public sealed class OpenApiDocumentTests(PostgresFixture db) : IAsyncLifetime
             "POST /api/search", "PUT /api/account/filters", "PUT /api/account/preferences", "PUT /api/account/reactions/{titleId}", "PUT /api/account/recommendation-settings", "PUT /api/account/services",
             "PUT /api/account/watchlist/{titleId}",
         ], secured.Order());
-        Assert.Equal(["GET /api/countries", "GET /api/filter-options", "GET /api/streaming-services", "GET /api/tags"], open.Order());
+        Assert.Equal(["GET /api/countries", "GET /api/filter-options", "GET /api/pairings/featured", "GET /api/streaming-services", "GET /api/tags"], open.Order());
     }
 
     [Fact]

@@ -38,7 +38,10 @@ public sealed class TagEndpointTests(PostgresFixture db) : IAsyncLifetime
     {
         var tags = await GetAsync("emotional_register");
 
-        Assert.Equal(["feel_good", "cozy", "lighthearted"], tags.Select(t => t.Slug).Take(3));
+        Assert.Equal(
+            ["feel_good", "funny", "romantic", "heartwarming", "inspiring", "nostalgic", "sad", "thought_provoking", "epic",
+             "tense", "scary", "disturbing", "dark_humor"],
+            tags.Select(t => t.Slug).Take(13));
         Assert.All(tags, t => Assert.Equal("emotional_register", t.Category));
     }
 
@@ -62,11 +65,11 @@ public sealed class TagEndpointTests(PostgresFixture db) : IAsyncLifetime
     [Fact]
     public async Task New_tags_appear_where_sort_order_puts_them()
     {
-        await InsertAsync(10001, "heartwarming", "emotional_register", sortOrder: 15);
+        await InsertAsync(10001, "test-new-mood", "emotional_register", sortOrder: 15);
 
         var slugs = (await GetAsync("emotional_register")).Select(t => t.Slug).ToArray();
 
-        Assert.Equal(["feel_good", "heartwarming", "cozy"], slugs.Take(3));
+        Assert.Equal(["feel_good", "test-new-mood", "funny"], slugs.Take(3));
     }
 
     [Theory]

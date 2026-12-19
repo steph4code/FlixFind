@@ -38,6 +38,8 @@ public sealed record SearchIntent
     public IReadOnlyList<short> IncludeGenreIds { get; init; } = [];
     public IReadOnlyList<short> ExcludeGenreIds { get; init; } = [];
     public IReadOnlyList<short> IncludeTagIds { get; init; } = [];
+    /// <summary>The tags the person's own notes named, apart from their mood labels. They are boosted more than <see cref="IncludeTagIds"/> alone.</summary>
+    public IReadOnlyList<short> NoteTagIds { get; init; } = [];
     public IReadOnlyList<short> ExcludeTagIds { get; init; } = [];
     public IReadOnlyList<short> ExcludeContentWarningIds { get; init; } = [];
     public IReadOnlyList<string> People { get; init; } = [];

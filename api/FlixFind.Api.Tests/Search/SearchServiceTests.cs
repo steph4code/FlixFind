@@ -454,18 +454,45 @@ public sealed class SearchServiceTests(PostgresFixture db) : IAsyncLifetime
         Assert.Equal(["X plain", "Y incidental tag", "Z central tag"], await TitlesAsync());
 
         Intent(("search_text", "twisty"), ("include_tags", new[] { "time_travel" }));
-        Assert.Equal(["Z central tag", "Y incidental tag", "X plain"], await TitlesAsync());
+        Assert.Equal(["Z central tag", "Y incidental tag"], await TitlesAsync());
     }
 
     [Fact]
-    public async Task Boosts_are_not_filters_so_titles_without_them_still_appear()
+    public async Task Tags_the_notes_named_count_for_more_than_the_tags_from_the_moods()
+    {
+        await AddAsync(new Seed { Name = "Mood match", Embedding = Vec(1, 0), CentralTags = ["romantic", "funny"] });
+        await AddAsync(new Seed { Name = "Note match", Embedding = Vec(1, 0), CentralTags = ["time_travel"] });
+        _embeddings.Vectors["twisty"] = Vec(1, 0);
+        Intent(("search_text", "twisty"), ("include_tags", new[] { "romantic", "funny", "time_travel" }));
+        _intents.RepliesByText["time travel"] = FakeSearchIntentClient.Json(("include_tags", new[] { "time_travel" }));
+
+        // Two moods outweigh one tag when nothing says which one the person typed...
+        Assert.Equal(["Mood match", "Note match"], await TitlesForAsync(new SearchRequest("romantic, funny, time travel", null, null)));
+        // ...and not when the person's own notes named it.
+        Assert.Equal(["Note match", "Mood match"], await TitlesForAsync(new SearchRequest("romantic, funny, time travel", null, null, Notes: "time travel")));
+    }
+
+    [Fact]
+    public async Task Titles_with_none_of_the_asked_for_tags_are_left_out_rather_than_filling_the_page()
     {
         await AddAsync(new Seed { Name = "Has the tag", Embedding = Vec(1, 0), Tags = ["time_travel"] });
         await AddAsync(new Seed { Name = "Lacks the tag", Embedding = Vec(0.6f, 0.8f) });
         _embeddings.Vectors["twisty"] = Vec(1, 0);
         Intent(("search_text", "twisty"), ("include_tags", new[] { "time_travel" }));
 
-        Assert.Equal(["Has the tag", "Lacks the tag"], await TitlesAsync());
+        Assert.Equal(["Has the tag"], await TitlesAsync());
+    }
+
+    [Fact]
+    public async Task One_of_several_asked_for_tags_is_enough_and_having_more_ranks_higher()
+    {
+        await AddAsync(new Seed { Name = "Only romantic", Embedding = Vec(1, 0), Votes = 9000, Tags = ["romantic"] });
+        await AddAsync(new Seed { Name = "Both", Embedding = Vec(1, 0), Votes = 1000, Tags = ["romantic", "funny"] });
+        await AddAsync(new Seed { Name = "Neither", Embedding = Vec(1, 0), Votes = 20000 });
+        _embeddings.Vectors["rom-com"] = Vec(1, 0);
+        Intent(("search_text", "rom-com"), ("include_tags", new[] { "romantic", "funny" }));
+
+        Assert.Equal(["Both", "Only romantic"], await TitlesAsync());
     }
 
     [Fact]

@@ -9,6 +9,7 @@ using FlixFind.Api.Pairings;
 using FlixFind.Api.Reactions;
 using FlixFind.Api.Watchlist;
 using FlixFind.Api.Titles;
+using FlixFind.Api.Monitoring;
 using FlixFind.Api.Search;
 using FlixFind.Ai;
 using FlixFind.Ai.Embedding;
@@ -18,6 +19,7 @@ using FlixFind.Data;
 using Microsoft.EntityFrameworkCore;
 
 var builder = WebApplication.CreateBuilder(args);
+builder.UseFlixFindSentry();
 
 // Learn more about configuring OpenAPI at https://aka.ms/aspnet/openapi
 builder.Services.AddOpenApi(o =>
@@ -27,6 +29,7 @@ builder.Services.AddOpenApi(o =>
 });
 
 builder.Services.AddProblemDetails();
+builder.Services.AddHealthChecks();
 builder.Services.AddCognitoAuthentication();
 builder.Services.AddApiServices();
 builder.Services.AddAnthropic(builder.Configuration);
@@ -56,6 +59,10 @@ app.UseHttpsRedirection();
 app.UseAuthentication();
 app.UseAuthorization();
 app.UseRateLimiter();
+
+// For the load balancer's "are you alive?" ping. Outside /api, so it is not in the OpenAPI document or the
+// generated client, and it does not touch the database: a database blip should not make AWS restart the API.
+app.MapHealthChecks("/healthz");
 
 var api = app.MapGroup("/api");
 api.MapTagEndpoints();

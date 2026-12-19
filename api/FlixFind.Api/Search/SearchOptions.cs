@@ -138,6 +138,10 @@ public sealed class SearchOptions
     [Range(0, 1)]
     public double TagBoost { get; set; } = 0.03;
 
+    /// <summary>Subtracted from cosine distance per matching tag the person's own notes named, on top of <see cref="TagBoost"/>; a central tag counts double. Moods are tone, notes are what they want, so this is larger.</summary>
+    [Range(0, 1)]
+    public double NoteTagBoost { get; set; } = 0.09;
+
     /// <summary>Subtracted from cosine distance when the title is about one of the places asked for.</summary>
     [Range(0, 1)]
     public double PlaceBoost { get; set; } = 0.03;

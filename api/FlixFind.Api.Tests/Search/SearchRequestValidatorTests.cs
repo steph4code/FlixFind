@@ -19,6 +19,21 @@ public sealed class SearchRequestValidatorTests
         Assert.Equal(new ValidatedSearch("slow burn", 1, "KR", 7), result.Value);
     }
 
+    [Fact]
+    public void Notes_are_trimmed_and_blank_notes_become_null()
+    {
+        Assert.Equal("dystopian", Validator().Validate(new SearchRequest("a", null, null, Notes: "  dystopian "), _vocabulary).Value!.Notes);
+        Assert.Null(Validator().Validate(new SearchRequest("a", null, null, Notes: "   "), _vocabulary).Value!.Notes);
+    }
+
+    [Fact]
+    public void Notes_over_the_limit_are_refused()
+    {
+        var result = Validator().Validate(new SearchRequest("a", null, null, Notes: new string('a', _options.MaxQueryLength + 1)), _vocabulary);
+
+        Assert.Contains("notes", result.Errors!.Keys);
+    }
+
     [Theory]
     [InlineData(null)]
     [InlineData("")]

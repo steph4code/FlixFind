@@ -74,6 +74,15 @@ public sealed class AuthenticationTests(PostgresFixture db) : IAsyncLifetime
     public async Task No_token_is_unauthorized() => Assert.Equal(HttpStatusCode.Unauthorized, await GetAccountAsync(null));
 
     [Fact]
+    public async Task Featured_pairings_need_no_token()
+    {
+        using var client = _factory.CreateClient();
+
+        Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/pairings/featured")).StatusCode);
+        Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/pairings")).StatusCode);
+    }
+
+    [Fact]
     public async Task Wrong_issuer_is_unauthorized() =>
         Assert.Equal(HttpStatusCode.Unauthorized, await GetAccountAsync(_factory.CreateToken(issuer: "https://evil.example.com/pool")));
 

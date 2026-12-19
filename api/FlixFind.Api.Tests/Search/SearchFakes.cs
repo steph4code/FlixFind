@@ -10,10 +10,13 @@ public sealed class FakeSearchIntentClient : ISearchIntentClient
     public string ReplyJson { get; set; } = Json();
     public int Calls { get; private set; }
 
+    /// <summary>Answers for particular texts, for a search that reads more than one text. Any other text gets <see cref="ReplyJson"/>.</summary>
+    public Dictionary<string, string> RepliesByText { get; } = new(StringComparer.OrdinalIgnoreCase);
+
     public Task<SearchIntentReply> ParseAsync(SearchIntentPrompt prompt, string userText, CancellationToken ct)
     {
         Calls++;
-        return Task.FromResult(SearchIntentReply.Success(ReplyJson));
+        return Task.FromResult(SearchIntentReply.Success(RepliesByText.GetValueOrDefault(userText, ReplyJson)));
     }
 
     /// <summary>An answer with every property "not mentioned" (0, "", "any" or []), then the given properties on top.</summary>

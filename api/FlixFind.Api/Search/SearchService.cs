@@ -36,9 +36,14 @@ public sealed class SearchService(
 
         var validated = validator.Validate(request, vocabulary);
         if (validated.Errors is { } errors) return ServiceResult<SearchResponseDto>.Invalid(errors);
-        var (text, page, requestCountry, maxAge) = validated.Value!;
+        var (text, page, requestCountry, maxAge, notes) = validated.Value!;
 
-        var intent = await parser.ParseAsync(text, ct);
+        // The notes are also read alone, in step with the whole text, so the tags the person named count for more than their moods.
+        var intentTask = parser.ParseAsync(text, ct);
+        var noteIntentTask = notes is null ? null : parser.ParseAsync(notes, ct);
+        var intent = await intentTask;
+        if (noteIntentTask is not null && await noteIntentTask is { IsFallback: false } noteIntent)
+            intent = intent with { NoteTagIds = noteIntent.IncludeTagIds };
         var defaults = await viewer.LoadDefaultsAsync(sub, ct);
         var filters = new RequestFilters(request.Kind, maxAge, request.MinEpisodes, request.Subtitles);
 
