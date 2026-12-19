@@ -86,7 +86,7 @@ public sealed class MatchNewTitlesStepTests(PostgresFixture db) : IAsyncLifetime
         var step = new MatchNewTitlesStep(
             scopes, db.DataSource, options, TimeProvider.System,
             new CandidateQueue(db.DataSource, options, TimeProvider.System),
-            new TitlePageWriter(scopes, db.DataSource, TimeProvider.System, NullLogger<TitlePageWriter>.Instance),
+            new TitlePageWriter(scopes, db.DataSource, TimeProvider.System, new TitleEnrichmentWriter(TimeProvider.System), NullLogger<TitlePageWriter>.Instance),
             NullLogger<MatchNewTitlesStep>.Instance);
         // New titles point at their run, so the run's row has to exist.
         var runId = Guid.NewGuid();
@@ -94,7 +94,7 @@ public sealed class MatchNewTitlesStepTests(PostgresFixture db) : IAsyncLifetime
             INSERT INTO catalog.import_run (run_id, started_at, status, min_votes, matched, not_found, errors, inserted, updated)
             VALUES ('{runId}', now(), 'running', 100, 0, 0, 0, 0, 0)
             """).GetAwaiter().GetResult();
-        return (step, new ImportContext { RunId = runId, Limit = limit });
+        return (step, new ImportContext { RunId = runId, MatchCount = limit });
     }
 
     private Task<long> Count(string table) => db.ScalarAsync<long>($"SELECT count(*) FROM {table}");
@@ -114,6 +114,24 @@ public sealed class MatchNewTitlesStepTests(PostgresFixture db) : IAsyncLifetime
         Assert.Equal(4, ctx.Stats.Inserted);
         Assert.Equal(7.5m, await db.ScalarAsync<decimal>("SELECT imdb_rating FROM catalog.title WHERE imdb_id = 'tt1'"));
         Assert.Equal(0, await Count("catalog.tmdb_match_failure"));
+    }
+
+    [Fact]
+    public async Task A_chosen_kind_matches_only_that_kind_and_pages_on_by_votes()
+    {
+        await Stage((1, 900), (3, 700), (5, 500));
+        foreach (var (n, votes) in new[] { (2, 800), (4, 600) })
+            await db.ExecAsync($"""
+                INSERT INTO staging.candidate (imdb_id, title_type, primary_title, original_title, imdb_rating, imdb_votes)
+                VALUES ('tt{n}', 'tvSeries', 'Series {n}', 'Series {n}', 7.5, {votes})
+                """);
+        var matcher = new FakeMatcher(c => Match(Num(c), kind: Kind.Tv));
+        var (step, ctx) = Build(matcher, batchSize: 1);
+
+        await step.ExecuteAsync(new ImportContext { RunId = ctx.RunId, Kind = Kind.Tv }, default);
+
+        Assert.Equal(["tt2", "tt4"], matcher.Order);
+        Assert.Equal(2, await Count("catalog.title"));
     }
 
     [Fact]

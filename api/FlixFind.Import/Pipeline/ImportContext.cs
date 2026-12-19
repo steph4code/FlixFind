@@ -6,23 +6,32 @@ public sealed class ImportContext
 {
     public required Guid RunId { get; init; }
 
-    /// <summary>Stops the import after this many titles are matched. Null means no limit. Used by the title matching step, which also shrinks its last page so it doesn't call TMDB for titles past the limit.</summary>
-    public int? Limit { get; init; }
+    /// <summary>Stops the match step after this many titles are matched. Null means no limit. The step also shrinks its last page so it doesn't call TMDB for titles past the count.</summary>
+    public int? MatchCount { get; init; }
 
     /// <summary>
-    /// Most titles that should be classified in total (already classified, or in an open batch, plus new ones). Null means
-    /// the nightly cap alone applies. When set it replaces <see cref="Limit"/> as the classification cap, so a big
-    /// import can still classify only its most popular titles. Embedding follows: only classified titles get embedded.
+    /// Most titles to send for classification in this run, never more than the per-run cap in the Classification
+    /// settings. Null means that cap alone applies (the nightly run). Embedding follows on its own: only classified
+    /// titles get embedded.
     /// </summary>
-    public int? ClassifyLimit { get; init; }
+    public int? ClassifyCount { get; init; }
 
-    /// <summary>ISO 3166-1 country code (such as "US"). Titles with this among their origin countries are not classified, and don't count towards <see cref="ClassifyLimit"/>.</summary>
+    /// <summary>Most titles to embed in this run. Null means the Voyage per-run cap.</summary>
+    public int? EmbedCount { get; init; }
+
+    /// <summary>Most titles to refresh from TMDB in this run. Null means the per-run cap in settings.</summary>
+    public int? EnrichCount { get; init; }
+
+    /// <summary>ISO 3166-1 country code (such as "US"). Titles with this among their origin countries are not classified.</summary>
     public string? ClassifyExcludeCountry { get; init; }
+
+    /// <summary>Narrows the match and classify steps to movies or to series. Null means both.</summary>
+    public Kind? Kind { get; init; }
 
     /// <summary>Download and stage the IMDb files even when they haven't changed since the last run.</summary>
     public bool ForceDownload { get; init; }
 
-    /// <summary>Groups of steps this run skips (--skip-imdb, --skip-tmdb, --skip-classification, --skip-embedding).</summary>
+    /// <summary>Groups of steps this run leaves out: every group the command does not run.</summary>
     public IReadOnlySet<ImportGroup> Skip { get; init; } = new HashSet<ImportGroup>();
 
     /// <summary>The IMDb files this run handled, filled in by the download step and saved on the run's audit row.</summary>

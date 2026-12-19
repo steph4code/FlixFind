@@ -1158,6 +1158,10 @@ namespace FlixFind.Data.Migrations
                         .HasColumnType("smallint")
                         .HasColumnName("time_period_id");
 
+                    b.Property<DateTimeOffset?>("TmdbEnrichedAt")
+                        .HasColumnType("timestamptz")
+                        .HasColumnName("tmdb_enriched_at");
+
                     b.Property<int>("TmdbId")
                         .HasColumnType("integer")
                         .HasColumnName("tmdb_id");

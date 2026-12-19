@@ -11,7 +11,8 @@ public sealed record MatchFailure(string ImdbId, string Error);
 
 /// <summary>Saves a page of matched titles and the failures found with them, and finds titles already in the catalog.</summary>
 public sealed class TitlePageWriter(
-    IServiceScopeFactory scopes, NpgsqlDataSource dataSource, TimeProvider time, ILogger<TitlePageWriter> logger)
+    IServiceScopeFactory scopes, NpgsqlDataSource dataSource, TimeProvider time, TitleEnrichmentWriter enrichmentWriter,
+    ILogger<TitlePageWriter> logger)
 {
     private const string DuplicateSql = """
         SELECT t.kind, t.tmdb_id, t.imdb_id
@@ -39,7 +40,8 @@ public sealed class TitlePageWriter(
     /// <summary>Saves titles and failure rows in one transaction; if a title is rejected, redoes the page row by row.</summary>
     public async Task<int> SavePageAsync(
         List<Title> titles, List<MatchFailure> failures, CancellationToken ct,
-        IReadOnlyDictionary<(Kind, int), IReadOnlyList<AgeRatingKey>>? ageRatings = null)
+        IReadOnlyDictionary<(Kind, int), IReadOnlyList<AgeRatingKey>>? ageRatings = null,
+        IReadOnlyDictionary<(Kind, int), TitleEnrichment>? enrichment = null)
     {
         if (titles.Count == 0 && failures.Count == 0) return 0;
 
@@ -51,6 +53,7 @@ public sealed class TitlePageWriter(
             db.Titles.AddRange(titles);
             await db.SaveChangesAsync(ct);
             await SaveAgeRatingsAsync(db, titles, ageRatings, ct);
+            await SaveEnrichmentAsync(db, titles, enrichment, ct);
             await ClearFailuresAsync(db, titles.Select(t => t.ImdbId).ToArray(), ct);
             await UpsertFailuresAsync(db, failures, ct);
             await tx.CommitAsync(ct);
@@ -73,6 +76,7 @@ public sealed class TitlePageWriter(
                 db.Titles.Add(copy);
                 await db.SaveChangesAsync(ct);
                 await SaveAgeRatingsAsync(db, [copy], ageRatings, ct);
+                await SaveEnrichmentAsync(db, [copy], enrichment, ct);
                 await ClearFailuresAsync(db, [title.ImdbId], ct);
                 saved++;
             }
@@ -154,6 +158,18 @@ public sealed class TitlePageWriter(
             SELECT * FROM unnest({titleIdArray}::bigint[], {ratingIdArray}::int[])
             ON CONFLICT DO NOTHING
             """, ct);
+    }
+
+    /// <summary>Saves the cast, crew and streaming availability TMDB sent with each title.</summary>
+    private Task SaveEnrichmentAsync(
+        FlixFindDbContext db, List<Title> saved,
+        IReadOnlyDictionary<(Kind, int), TitleEnrichment>? enrichment, CancellationToken ct)
+    {
+        if (enrichment is null) return Task.CompletedTask;
+        var byTitleId = saved
+            .Where(t => enrichment.ContainsKey((t.Kind, t.TmdbId)))
+            .ToDictionary(t => t.TitleId, t => enrichment[(t.Kind, t.TmdbId)]);
+        return enrichmentWriter.SaveAsync(db, byTitleId, ct);
     }
 
     private static Task<int> ClearFailuresAsync(FlixFindDbContext db, string[] imdbIds, CancellationToken ct) =>

@@ -95,15 +95,15 @@ public sealed class ClassificationPipelineTests(PostgresFixture db) : IAsyncLife
             INSERT INTO catalog.import_run (run_id, started_at, status, min_votes, matched, not_found, errors, inserted, updated)
             VALUES ('{runId}', now() + interval '{DateTime.Now.Ticks % 100000} microseconds', 'running', 100, 0, 0, 0, 0, 0)
             """);
-        return new ImportContext { RunId = runId, Limit = limit };
+        return new ImportContext { RunId = runId, ClassifyCount = limit };
     }
 
-    private async Task<long> AddTitle(int number, int? votes, bool active = true, string overview = "TMDB text")
+    private async Task<long> AddTitle(int number, int? votes, bool active = true, string overview = "TMDB text", string country = "US")
     {
         await db.ExecAsync($"""
             INSERT INTO catalog.title (kind, tmdb_id, imdb_id, display_title, original_title, original_language,
                                        origin_countries, status, imdb_votes, is_active, overview)
-            VALUES ('movie', {number}, 'tt{number}', 'Title {number}', 'Title {number}', 'en', ARRAY['US'], 'released',
+            VALUES ('movie', {number}, 'tt{number}', 'Title {number}', 'Title {number}', 'en', ARRAY['{country}'], 'released',
                     {(votes?.ToString() ?? "NULL")}, {active.ToString().ToLowerInvariant()}, '{overview}')
             """);
         return await db.ScalarAsync<long>($"SELECT title_id FROM catalog.title WHERE imdb_id = 'tt{number}'");
@@ -182,7 +182,23 @@ public sealed class ClassificationPipelineTests(PostgresFixture db) : IAsyncLife
     }
 
     [Fact]
-    public async Task Submit_respects_the_per_run_cap_and_the_run_limit()
+    public async Task Submit_lets_countries_take_turns_so_one_country_cannot_fill_the_run()
+    {
+        var us = new List<long>();
+        for (var i = 1; i <= 4; i++) us.Add(await AddTitle(i, 1000 - i * 10, country: "US")); // 990, 980, 970, 960
+        var kr1 = await AddTitle(11, 500, country: "KR");
+        var kr2 = await AddTitle(12, 400, country: "KR");
+        var tiny = await AddTitle(21, 300, country: "TV"); // a country with one title joins the shared group
+
+        var h = Build(new ClassificationOptions { Model = Model, FallbackModel = Fallback, MinCountryTitles = 2 });
+        await h.Submit.ExecuteAsync(await NewRun(limit: 5), default);
+
+        // Turn 1: US's best, KR's best, the shared group's best. Turn 2: US's second, then KR's second.
+        Assert.Equal([us[0], kr1, tiny, us[1], kr2], h.Client.Created.Single().Requests.Select(r => r.TitleId));
+    }
+
+    [Fact]
+    public async Task Submit_respects_the_per_run_cap_and_the_classify_count()
     {
         for (var i = 1; i <= 5; i++) await AddTitle(i, i * 100);
 
@@ -196,44 +212,48 @@ public sealed class ClassificationPipelineTests(PostgresFixture db) : IAsyncLife
     }
 
     [Fact]
-    public async Task Classify_limit_is_a_total_that_replaces_the_run_limit_and_counts_earlier_work()
+    public async Task Classify_count_is_how_many_more_to_send_whatever_is_already_classified()
     {
         var ids = new List<long>();
         for (var i = 1; i <= 6; i++) ids.Add(await AddTitle(i, i * 100));
         var done = await AddTitle(7, 50);
         await db.ExecAsync($"UPDATE catalog.title SET format_id = (SELECT min(format_id) FROM catalog.format) WHERE title_id = {done}");
 
-        // Target 3 with one title already classified: two more are sent, the most voted first, even though --limit is huge.
+        // Two more: the two most voted unclassified titles, however many are classified already.
         var h = Build();
-        var ctx = await NewRun(limit: 10_000);
-        await h.Submit.ExecuteAsync(new ImportContext { RunId = ctx.RunId, Limit = 10_000, ClassifyLimit = 3 }, default);
+        await h.Submit.ExecuteAsync(new ImportContext { RunId = (await NewRun()).RunId, ClassifyCount = 2 }, default);
         Assert.Equal([ids[5], ids[4]], h.Client.Created.Single().Requests.Select(r => r.TitleId));
 
-        // The same command again has nothing left to send: the two titles in the open batch count towards the target.
-        await h.Submit.ExecuteAsync(new ImportContext { RunId = (await NewRun()).RunId, ClassifyLimit = 3 }, default);
-        Assert.Single(h.Client.Created);
+        // The same command again sends two more: the two titles in the open batch are left out, the next two go.
+        await h.Submit.ExecuteAsync(new ImportContext { RunId = (await NewRun()).RunId, ClassifyCount = 2 }, default);
+        Assert.Equal([ids[3], ids[2]], h.Client.Created.Last().Requests.Select(r => r.TitleId));
     }
 
     [Fact]
-    public async Task Excluded_country_titles_are_skipped_and_do_not_count_towards_the_classify_limit()
+    public async Task Excluded_country_titles_are_not_classified()
     {
-        var us = await AddTitle(1, 9000);
-        var coProduction = await AddTitle(2, 8000);
-        var kr = await AddTitle(3, 700);
-        var fr = await AddTitle(4, 600);
-        var jp = await AddTitle(5, 500);
-        await db.ExecAsync($"UPDATE catalog.title SET origin_countries = ARRAY['GB','US'] WHERE title_id = {coProduction}");
-        await db.ExecAsync($"UPDATE catalog.title SET origin_countries = ARRAY['KR'] WHERE title_id = {kr}");
-        await db.ExecAsync($"UPDATE catalog.title SET origin_countries = ARRAY['FR'] WHERE title_id = {fr}");
-        await db.ExecAsync($"UPDATE catalog.title SET origin_countries = ARRAY['JP'] WHERE title_id = {jp}");
-        // A US title that is already classified must not use up the target.
-        await db.ExecAsync($"UPDATE catalog.title SET format_id = (SELECT min(format_id) FROM catalog.format) WHERE title_id = {us}");
+        var us = await AddTitle(1, 900, country: "US");
+        var kr = await AddTitle(2, 100, country: "KR");
 
         var h = Build();
-        await h.Submit.ExecuteAsync(
-            new ImportContext { RunId = (await NewRun()).RunId, ClassifyLimit = 2, ClassifyExcludeCountry = "US" }, default);
+        await h.Submit.ExecuteAsync(new ImportContext { RunId = (await NewRun()).RunId, ClassifyCount = 5, ClassifyExcludeCountry = "US" }, default);
 
-        Assert.Equal([kr, fr], h.Client.Created.Single().Requests.Select(r => r.TitleId));
+        Assert.Equal([kr], h.Client.Created.Single().Requests.Select(r => r.TitleId));
+        Assert.DoesNotContain(us, h.Client.Created.Single().Requests.Select(r => r.TitleId));
+    }
+
+    [Fact]
+    public async Task Only_titles_of_the_chosen_kind_are_classified()
+    {
+        var movie = await AddTitle(1, 900);
+        var series = await AddTitle(2, 100);
+        await db.ExecAsync($"UPDATE catalog.title SET kind = 'tv', status = 'ended' WHERE title_id = {series}");
+
+        var h = Build();
+        await h.Submit.ExecuteAsync(new ImportContext { RunId = (await NewRun()).RunId, ClassifyCount = 5, Kind = Kind.Tv }, default);
+
+        Assert.Equal([series], h.Client.Created.Single().Requests.Select(r => r.TitleId));
+        Assert.DoesNotContain(movie, h.Client.Created.Single().Requests.Select(r => r.TitleId));
     }
 
     [Fact]

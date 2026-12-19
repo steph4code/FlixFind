@@ -48,6 +48,12 @@ public sealed class ImportStats
     public long WarningsFound { get; set; }
     public long Embedded { get; set; }
 
+    /// <summary>Titles whose cast, crew and streaming availability were refreshed from TMDB this run.</summary>
+    public long Enriched { get; set; }
+
+    /// <summary>Titles the enrich step could not refresh this run (TMDB error or no longer listed).</summary>
+    public long EnrichFailed { get; set; }
+
     public long PairingsAdded { get; set; }
     public long PairingsUpdated { get; set; }
     public long PairingsDeactivated { get; set; }
@@ -101,6 +107,9 @@ public sealed class ImportStats
             sb.AppendLine(
                 $"  classified {Classified:N0}, classification failed {ClassificationFailed:N0} (refused {ClassificationRefused:N0}), embedded {Embedded:N0}");
         }
+
+        if (Enriched + EnrichFailed > 0)
+            sb.AppendLine($"  enriched from TMDB {Enriched:N0}, failed {EnrichFailed:N0}");
 
         if (PairingsAdded + PairingsUpdated + PairingsDeactivated + PairingIssues.Count > 0)
         {

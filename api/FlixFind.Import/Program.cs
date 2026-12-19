@@ -1,5 +1,7 @@
-// Catalog import. Usage: `dotnet run -- [--limit N] [--classify-limit N] [--classify-exclude-country XX] [--force-download] [--skip-imdb] [--skip-tmdb] [--skip-classification] [--skip-embedding] [--skip-pairings] [--only-pairings]`
+// Catalog import. Run `dotnet run -- --help` for the commands: stage, match, classify, collect, embed, enrich, pairings, nightly.
+using System.CommandLine;
 using FlixFind.Import;
+using FlixFind.Import.Classification;
 using FlixFind.Import.Pipeline;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Options;
@@ -16,47 +18,64 @@ builder.Services.AddCatalogImport(builder.Configuration);
 using var host = builder.Build();
 var logger = host.Services.GetRequiredService<ILoggerFactory>().CreateLogger("Import");
 
-if (!ImportArguments.IsValid(args))
+var root = ImportCommands.Build(async (request, ct) =>
 {
-    logger.LogError(ImportArguments.Usage);
-    return 1;
-}
-
-try
-{
-    // The host is never started, so run the ValidateOnStart checks by hand.
-    host.Services.GetRequiredService<IStartupValidator>().Validate();
-
-    var limit = ImportArguments.ReadLimit(args);
-    var classifyLimit = ImportArguments.ReadClassifyLimit(args);
-    var classifyExcludeCountry = ImportArguments.ReadClassifyExcludeCountry(args);
-    var forceDownload = ImportArguments.ReadForceDownload(args);
-    var skip = ImportArguments.ReadSkipped(args);
-    if (skip.Count > 0)
-        logger.LogInformation("Skipping: {Flags}", string.Join(" ", skip.Order().Select(ImportGroups.Flag)));
-
-    using var cts = new CancellationTokenSource();
-    Console.CancelKeyPress += (_, e) =>
+    try
     {
-        e.Cancel = true;
-        cts.Cancel();
-    };
+        // The host is never started, so run the ValidateOnStart checks by hand.
+        host.Services.GetRequiredService<IStartupValidator>().Validate();
 
-    var job = host.Services.GetRequiredService<ICatalogImportJob>();
-    var stats = await job.RunAsync(limit, classifyLimit, classifyExcludeCountry, forceDownload, skip, cts.Token);
+        var classification = host.Services.GetRequiredService<IOptions<ClassificationOptions>>().Value;
+        if (request.Check(classification) is { } problem)
+        {
+            logger.LogError("{Problem}", problem);
+            return 1;
+        }
 
-    Console.WriteLine();
-    Console.WriteLine("Import summary");
-    Console.WriteLine(stats.Describe());
-    return 0;
-}
-catch (OperationCanceledException)
+        if (request.Spends && !ImportConfirmation.Confirm(Describe(request, host.Services), request.Yes, !Console.IsInputRedirected, Console.In, Console.Out))
+        {
+            Console.WriteLine("Nothing was sent.");
+            return 1;
+        }
+
+        var job = host.Services.GetRequiredService<ICatalogImportJob>();
+        var stats = await job.RunAsync(request, ct);
+
+        Console.WriteLine();
+        Console.WriteLine("Import summary");
+        Console.WriteLine(stats.Describe());
+        return 0;
+    }
+    catch (OperationCanceledException)
+    {
+        logger.LogWarning("Cancelled.");
+        return 1;
+    }
+    catch (Exception ex)
+    {
+        logger.LogError(ex, "Import failed: {Message}", ex.Message);
+        return 1;
+    }
+});
+
+return await root.Parse(args).InvokeAsync(cancellationToken: default);
+
+// What a step that costs money is about to do, in words, for the confirmation question.
+static string Describe(ImportRequest request, IServiceProvider services)
 {
-    logger.LogWarning("Cancelled.");
-    return 1;
-}
-catch (Exception ex)
-{
-    logger.LogError(ex, "Import failed: {Message}", ex.Message);
-    return 1;
+    var parts = new List<string>();
+    if (request.Groups.Contains(ImportGroup.Classification))
+    {
+        var options = services.GetRequiredService<IOptions<ClassificationOptions>>().Value;
+        var count = request.ClassifyCount ?? options.MaxTitlesPerRun;
+        var except = request.ExcludeCountry is { } country ? $", leaving out {country}" : "";
+        var only = request.Kind switch { FlixFind.Data.Entities.Kind.Tv => ", series only", FlixFind.Data.Entities.Kind.Movie => ", movies only", _ => "" };
+        parts.Add($"Send up to {count:N0} titles to Anthropic to be classified on {options.Model}{except}{only}");
+    }
+    if (request.Groups.Contains(ImportGroup.Embedding))
+    {
+        var options = services.GetRequiredService<IOptions<FlixFind.Ai.Embedding.VoyageOptions>>().Value;
+        parts.Add($"Embed up to {request.EmbedCount ?? options.MaxTitlesPerRun:N0} titles with Voyage {options.Model}");
+    }
+    return string.Join(", and ", parts);
 }

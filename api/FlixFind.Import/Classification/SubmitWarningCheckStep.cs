@@ -25,7 +25,7 @@ public sealed class SubmitWarningCheckStep(
         var opts = options.Value;
         if (!opts.WebSearch.Enabled) return;
 
-        var cap = ctx.Limit is { } limit ? Math.Min(opts.WebSearch.MaxTitlesPerRun, limit) : opts.WebSearch.MaxTitlesPerRun;
+        var cap = ctx.ClassifyCount is { } count ? Math.Min(opts.WebSearch.MaxTitlesPerRun, count) : opts.WebSearch.MaxTitlesPerRun;
         if (cap <= 0) return;
 
         var open = await audit.OpenBatchesAsync(ct);

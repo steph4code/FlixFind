@@ -17,5 +17,11 @@ public static class TitleTypeRules
 
     public static string[] TypeNames => [.. All.Keys];
 
-    public static string[] TvTypeNames => [.. All.Where(p => p.Value.Kind == Kind.Tv).Select(p => p.Key)];
+    /// <summary>The IMDb title types that map to <paramref name="kind"/>.</summary>
+    public static string[] TypeNamesOf(Kind kind) => [.. All.Where(p => p.Value.Kind == kind).Select(p => p.Key)];
+
+    public static string[] TvTypeNames => TypeNamesOf(Kind.Tv);
+
+    /// <summary>The value the kind column holds (see <c>TitleConfiguration</c>).</summary>
+    public static string ColumnValue(Kind kind) => kind == Kind.Movie ? "movie" : "tv";
 }

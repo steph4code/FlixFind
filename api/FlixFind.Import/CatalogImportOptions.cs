@@ -49,6 +49,14 @@ public sealed class CatalogImportOptions
     [Range(1, int.MaxValue)]
     public int BatchSize { get; set; } = 500;
 
+    /// <summary>Days before the enrich step fetches a title's cast and streaming availability from TMDB again.</summary>
+    [Range(1, int.MaxValue)]
+    public int EnrichRefreshDays { get; set; } = 7;
+
+    /// <summary>Most titles the enrich step refreshes in one run. Each one is a single TMDB request.</summary>
+    [Range(1, int.MaxValue)]
+    public int EnrichMaxTitlesPerRun { get; set; } = 5000;
+
     /// <summary>Time of day (UTC, 24-hour "HH:mm") when the nightly import runs.</summary>
     [RegularExpression(@"^([01]\d|2[0-3]):[0-5]\d$", ErrorMessage = "ScheduleUtc must look like 03:00.")]
     public string ScheduleUtc { get; set; } = "03:00";

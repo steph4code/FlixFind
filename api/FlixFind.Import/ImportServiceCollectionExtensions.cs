@@ -40,6 +40,7 @@ public static class ImportServiceCollectionExtensions
         services.AddSingleton<ImdbDatasets>();
         services.AddSingleton<IStagingLoader, NpgsqlStagingLoader>();
         services.AddSingleton<CandidateQueue>();
+        services.AddSingleton<TitleEnrichmentWriter>();
         services.AddSingleton<TitlePageWriter>();
 
         services.AddAnthropic(config);
@@ -55,21 +56,23 @@ public static class ImportServiceCollectionExtensions
         services.AddVoyage(config);
 
         // Steps run in registration order, each wrapped by the timing decorator and, outside it, the skip decorator.
-        services.AddStep<DownloadAndStageStep>(ImportGroup.Imdb);
-        services.AddStep<ValidateStagingStep>(ImportGroup.Imdb);
-        services.AddStep<BuildCandidatesStep>(ImportGroup.Imdb);
-        services.AddStep<SeedReferenceDataStep>(ImportGroup.Tmdb);
-        services.AddStep<SeedAgeRatingsStep>(ImportGroup.Tmdb);
-        services.AddStep<RefreshStreamingAvailabilityStep>(ImportGroup.Tmdb);
-        services.AddStep<RefreshImdbDataStep>(ImportGroup.Imdb);
-        services.AddStep<MatchNewTitlesStep>(ImportGroup.Tmdb);
+        services.AddStep<DownloadAndStageStep>(ImportGroup.Stage);
+        services.AddStep<ValidateStagingStep>(ImportGroup.Stage);
+        services.AddStep<BuildCandidatesStep>(ImportGroup.Stage);
+        services.AddStep<SeedReferenceDataStep>(ImportGroup.Match);
+        services.AddStep<SeedAgeRatingsStep>(ImportGroup.Match);
+        services.AddStep<RefreshStreamingAvailabilityStep>(ImportGroup.Match);
+        services.AddStep<RefreshImdbDataStep>(ImportGroup.Stage);
+        services.AddStep<MatchNewTitlesStep>(ImportGroup.Match);
         // Collect before submit: each night picks up finished batches, then sends the next ones.
-        services.AddStep<CollectClassificationStep>(ImportGroup.Classification);
+        services.AddStep<CollectClassificationStep>(ImportGroup.Collect);
         services.AddStep<SubmitClassificationStep>(ImportGroup.Classification);
         // Last, so it sees the titles this run just collected.
         services.AddStep<SubmitWarningCheckStep>(ImportGroup.Classification);
         // After classification, so titles classified this run are embedded the same night.
         services.AddStep<EmbedTitlesStep>(ImportGroup.Embedding);
+        // After embedding, so titles embedded this run are refreshed the same night. Calls only TMDB.
+        services.AddStep<EnrichTitlesStep>(ImportGroup.Enrich);
         // Last, so every title the file names has been imported by now.
         services.AddSingleton(CuratedPairingsFile.Default);
         services.AddStep<ImportCuratedPairingsStep>(ImportGroup.Pairings);

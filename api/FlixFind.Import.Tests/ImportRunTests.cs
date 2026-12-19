@@ -82,7 +82,7 @@ public sealed class ImportRunTests(PostgresFixture db) : IAsyncLifetime
     }
 
     private static ImportContext NewRun(int? limit = null, bool force = false) =>
-        new() { RunId = Guid.NewGuid(), Limit = limit, ForceDownload = force };
+        new() { RunId = Guid.NewGuid(), MatchCount = limit, ForceDownload = force };
 
     private async Task<ImportRun> ReadRunAsync(Guid runId)
     {

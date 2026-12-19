@@ -27,7 +27,7 @@ public sealed class ImportOrchestrator(
                 RunId = ctx.RunId,
                 StartedAt = time.GetUtcNow(),
                 Status = ImportRun.Statuses.Running,
-                RowLimit = ctx.Limit,
+                RowLimit = ctx.MatchCount,
                 MinVotes = options.Value.MinVotes,
             });
             await db.SaveChangesAsync(ct);

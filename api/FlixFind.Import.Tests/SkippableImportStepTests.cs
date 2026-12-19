@@ -26,7 +26,7 @@ public sealed class SkippableImportStepTests
     public async Task Runs_the_step_when_nothing_is_skipped()
     {
         var inner = new CountingStep();
-        await Wrap(inner, ImportGroup.Tmdb).ExecuteAsync(Run(), default);
+        await Wrap(inner, ImportGroup.Match).ExecuteAsync(Run(), default);
         Assert.Equal(1, inner.Runs);
     }
 
@@ -34,7 +34,7 @@ public sealed class SkippableImportStepTests
     public async Task Skips_the_step_when_its_group_is_skipped()
     {
         var inner = new CountingStep();
-        await Wrap(inner, ImportGroup.Tmdb).ExecuteAsync(Run(ImportGroup.Tmdb), default);
+        await Wrap(inner, ImportGroup.Match).ExecuteAsync(Run(ImportGroup.Match), default);
         Assert.Equal(0, inner.Runs);
     }
 
@@ -42,11 +42,11 @@ public sealed class SkippableImportStepTests
     public async Task Other_skipped_groups_do_not_affect_the_step()
     {
         var inner = new CountingStep();
-        await Wrap(inner, ImportGroup.Embedding).ExecuteAsync(Run(ImportGroup.Imdb, ImportGroup.Tmdb, ImportGroup.Classification), default);
+        await Wrap(inner, ImportGroup.Embedding).ExecuteAsync(Run(ImportGroup.Stage, ImportGroup.Match, ImportGroup.Classification), default);
         Assert.Equal(1, inner.Runs);
     }
 
     [Fact]
     public void Keeps_the_name_of_the_step_it_wraps() =>
-        Assert.Equal("Counting", Wrap(new CountingStep(), ImportGroup.Imdb).Name);
+        Assert.Equal("Counting", Wrap(new CountingStep(), ImportGroup.Stage).Name);
 }

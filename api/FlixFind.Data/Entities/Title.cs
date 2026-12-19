@@ -68,6 +68,9 @@ public sealed class Title
     /// <summary>Model and size that made <see cref="Embedding"/>, such as "voyage-4@1024". Set exactly when Embedding is.</summary>
     public string? EmbeddingModel { get; set; }
 
+    /// <summary>When the import last saved this title's cast, crew and streaming availability from TMDB. Null until it has.</summary>
+    public DateTimeOffset? TmdbEnrichedAt { get; set; }
+
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }
 

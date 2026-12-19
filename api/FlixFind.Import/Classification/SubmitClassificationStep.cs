@@ -3,11 +3,14 @@ using FlixFind.Data.Entities;
 using FlixFind.Import.Pipeline;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Options;
+using Npgsql;
+using NpgsqlTypes;
 
 namespace FlixFind.Import.Classification;
 
 /// <summary>
-/// Sends the most-voted titles that are not classified yet to Anthropic as batches. Runs after the collect step,
+/// Sends titles that are not classified yet to Anthropic as batches: countries take turns, and inside a country the
+/// most-voted title goes first (see <see cref="RegionTurns"/>). Runs after the collect step,
 /// so each night collects first and then submits. A later run collects what this one sends.
 /// </summary>
 public sealed class SubmitClassificationStep(
@@ -32,35 +35,21 @@ public sealed class SubmitClassificationStep(
         await using var scope = scopes.CreateAsyncScope();
         var db = scope.ServiceProvider.GetRequiredService<FlixFindDbContext>();
 
-        // Titles this run may classify. With an excluded country, a title that lists it among its origin countries is out,
-        // and it doesn't count towards the target either.
+        // Titles this run may classify. With an excluded country, a title that lists it among its origin countries is out.
         var eligible = db.Titles.AsNoTracking().Where(t => t.IsActive);
         if (ctx.ClassifyExcludeCountry is { } excluded)
             eligible = eligible.Where(t => !t.OriginCountries.Contains(excluded));
+        if (ctx.Kind is { } kind)
+            eligible = eligible.Where(t => t.Kind == kind);
 
-        int cap;
-        if (ctx.ClassifyLimit is { } target)
-        {
-            // A total, not a per-run count: titles already classified or waiting in an open batch count towards it,
-            // so running the same command again doesn't classify more.
-            var classified = await eligible.CountAsync(t => t.FormatId != null, ct);
-            var inFlightIds = open.Where(b => b.Kind == ClassificationBatch.Kinds.Classification).SelectMany(b => b.TitleIds).ToArray();
-            var inFlight = await eligible.CountAsync(t => inFlightIds.Contains(t.TitleId), ct);
-            cap = Math.Min(opts.MaxTitlesPerRun, target - classified - inFlight);
-        }
-        else
-        {
-            cap = ctx.Limit is { } limit ? Math.Min(opts.MaxTitlesPerRun, limit) : opts.MaxTitlesPerRun;
-        }
+        var cap = ctx.ClassifyCount is { } count ? Math.Min(opts.MaxTitlesPerRun, count) : opts.MaxTitlesPerRun;
 
         if (cap <= 0) return;
 
         var skipIds = skip.ToArray();
-        var titles = await eligible
-            .Where(t => t.FormatId == null && !skipIds.Contains(t.TitleId))
-            .OrderByDescending(t => t.ImdbVotes ?? 0).ThenBy(t => t.TitleId)
-            .Take(cap)
-            .ToListAsync(ct);
+        var pickedIds = await PickByTurnsAsync(db, skipIds, ctx.ClassifyExcludeCountry, ctx.Kind, opts.MinCountryTitles, cap, ct);
+        var byId = await eligible.Where(t => pickedIds.Contains(t.TitleId)).ToDictionaryAsync(t => t.TitleId, ct);
+        var titles = pickedIds.Select(id => byId[id]).ToList();
         if (titles.Count == 0)
         {
             logger.LogInformation("No titles are waiting to be classified");
@@ -112,5 +101,42 @@ public sealed class SubmitClassificationStep(
                 logger.LogInformation("Submitted classification batch {BatchId}: {Count} titles on {Model}", batchId, chunk.Count, group.Key);
             }
         }
+    }
+
+    /// <summary>
+    /// The ids of up to <paramref name="cap"/> unclassified, active titles (of <paramref name="kind"/> when given): each country's most-voted title first, then
+    /// each country's second, and so on. Countries with fewer than <paramref name="minCountryTitles"/> titles share one group.
+    /// </summary>
+    private static async Task<List<long>> PickByTurnsAsync(
+        FlixFindDbContext db, long[] skipIds, string? excludedCountry, Kind? kind, int minCountryTitles, int cap, CancellationToken ct)
+    {
+        var sql = $"""
+            WITH sized AS (
+                SELECT title_id, kind, format_id, imdb_votes, origin_countries,
+                       {RegionTurns.GroupSql("origin_countries[1]", "@min")} AS turn_group
+                FROM catalog.title
+                WHERE is_active
+            ),
+            pool AS (
+                SELECT * FROM sized
+                WHERE format_id IS NULL
+                  AND NOT (title_id = ANY(@skip))
+                  AND (@excluded IS NULL OR NOT (@excluded = ANY(origin_countries)))
+                  AND (@kind IS NULL OR kind = @kind)
+            ),
+            ranked AS (
+                SELECT title_id, coalesce(imdb_votes, 0) AS votes,
+                       row_number() OVER (PARTITION BY turn_group ORDER BY coalesce(imdb_votes, 0) DESC, title_id) AS turn
+                FROM pool
+            )
+            SELECT title_id AS "Value" FROM ranked ORDER BY turn, votes DESC, title_id LIMIT @cap
+            """;
+        return await db.Database.SqlQueryRaw<long>(sql,
+                new NpgsqlParameter("min", minCountryTitles),
+                new NpgsqlParameter("skip", skipIds),
+                new NpgsqlParameter("excluded", NpgsqlDbType.Text) { Value = (object?)excludedCountry ?? DBNull.Value },
+                new NpgsqlParameter("kind", NpgsqlDbType.Text) { Value = kind is { } k ? TitleTypeRules.ColumnValue(k) : DBNull.Value },
+                new NpgsqlParameter("cap", cap))
+            .ToListAsync(ct);
     }
 }

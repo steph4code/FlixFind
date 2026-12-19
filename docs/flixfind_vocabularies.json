@@ -1727,33 +1727,21 @@
       "category": "emotional register"
     },
     {
-      "id": "cozy",
-      "label": "Cozy",
-      "definition": "Gentle, kind-hearted, low-stakes and soothing to watch.",
+      "id": "funny",
+      "label": "Funny",
+      "definition": "Makes you laugh out loud, from goofy and over-the-top to sharp and witty.",
       "category": "emotional register"
     },
     {
-      "id": "lighthearted",
-      "label": "Lighthearted",
-      "definition": "Breezy and easy, nothing too heavy.",
+      "id": "romantic",
+      "label": "Romantic",
+      "definition": "Love and romance at the heart of the story, with moments built to give you butterflies.",
       "category": "emotional register"
     },
     {
-      "id": "whimsical",
-      "label": "Whimsical",
-      "definition": "Playful, quirky and magical in tone.",
-      "category": "emotional register"
-    },
-    {
-      "id": "silly",
-      "label": "Silly",
-      "definition": "Goofy, over-the-top humor.",
-      "category": "emotional register"
-    },
-    {
-      "id": "popcorn_entertainment",
-      "label": "Popcorn entertainment",
-      "definition": "Big, fun, high-energy, crowd-pleasing entertainment.",
+      "id": "heartwarming",
+      "label": "Heartwarming",
+      "definition": "Sweet, charming and warm-hearted, with playful or magical touches.",
       "category": "emotional register"
     },
     {
@@ -1769,69 +1757,9 @@
       "category": "emotional register"
     },
     {
-      "id": "tearjerker",
-      "label": "Tearjerker",
-      "definition": "Made to move you to tears.",
-      "category": "emotional register"
-    },
-    {
-      "id": "melancholic",
-      "label": "Melancholic",
-      "definition": "Quietly sad and wistful.",
-      "category": "emotional register"
-    },
-    {
-      "id": "angst",
-      "label": "Angst",
-      "definition": "Emotional pain, heartbreak and longing between characters.",
-      "category": "emotional register"
-    },
-    {
-      "id": "bleak",
-      "label": "Bleak",
-      "definition": "Dark, grim and hard to watch, with little hope.",
-      "category": "emotional register"
-    },
-    {
-      "id": "gritty",
-      "label": "Gritty",
-      "definition": "Raw and realistic, with a rough edge.",
-      "category": "emotional register"
-    },
-    {
-      "id": "tense",
-      "label": "Tense",
-      "definition": "Keeps you on the edge of your seat.",
-      "category": "emotional register"
-    },
-    {
-      "id": "scary",
-      "label": "Scary",
-      "definition": "Genuinely frightening.",
-      "category": "emotional register"
-    },
-    {
-      "id": "creepy",
-      "label": "Creepy",
-      "definition": "Eerie, unsettling dread rather than outright fright.",
-      "category": "emotional register"
-    },
-    {
-      "id": "disturbing",
-      "label": "Disturbing",
-      "definition": "Deeply upsetting or messed up.",
-      "category": "emotional register"
-    },
-    {
-      "id": "dark_humor",
-      "label": "Dark humor",
-      "definition": "Finds comedy in death, cruelty or taboo.",
-      "category": "emotional register"
-    },
-    {
-      "id": "cringe_comedy",
-      "label": "Cringe comedy",
-      "definition": "Humor from awkward, embarrassing situations.",
+      "id": "sad",
+      "label": "Sad",
+      "definition": "Quietly or openly sad: moving, wistful, and made to bring you to tears.",
       "category": "emotional register"
     },
     {
@@ -1847,9 +1775,27 @@
       "category": "emotional register"
     },
     {
-      "id": "swoon_worthy",
-      "label": "Swoon-worthy",
-      "definition": "Romantic moments built to give you butterflies.",
+      "id": "tense",
+      "label": "Tense",
+      "definition": "Keeps you on the edge of your seat.",
+      "category": "emotional register"
+    },
+    {
+      "id": "scary",
+      "label": "Scary",
+      "definition": "Genuinely frightening.",
+      "category": "emotional register"
+    },
+    {
+      "id": "disturbing",
+      "label": "Disturbing",
+      "definition": "Deeply upsetting or messed up.",
+      "category": "emotional register"
+    },
+    {
+      "id": "dark_humor",
+      "label": "Dark humor",
+      "definition": "Finds comedy in death, cruelty or taboo.",
       "category": "emotional register"
     },
     {

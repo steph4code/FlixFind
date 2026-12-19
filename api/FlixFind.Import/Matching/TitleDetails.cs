@@ -30,4 +30,7 @@ public sealed record TitleDetails
 
     /// <summary>The ratings TMDB lists for this title, one per country at most.</summary>
     public IReadOnlyList<AgeRatingKey> AgeRatings { get; init; } = [];
+
+    /// <summary>Who is in it and where it streams, from the same TMDB request as everything above.</summary>
+    public TitleEnrichment Enrichment { get; init; } = TitleEnrichment.Empty;
 }

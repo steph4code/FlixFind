@@ -91,6 +91,7 @@ CREATE TABLE catalog.title (
   about_subjects    text[] NOT NULL DEFAULT '{}',
   embedding         halfvec(1024),                  -- of search_overview, subjects, places, people, events; HNSW index below
   embedding_model   text,                           -- 'voyage-4@1024'; set exactly when embedding is
+  tmdb_enriched_at  timestamptz,                    -- when the import last saved cast, crew and where it streams from TMDB; NULL until it has
   created_at        timestamptz NOT NULL DEFAULT now(),
   updated_at        timestamptz NOT NULL DEFAULT now(),
   created_by_run_id uuid,                          -- the import run that added it; null for titles from before runs were recorded

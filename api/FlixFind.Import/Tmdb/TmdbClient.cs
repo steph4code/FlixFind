@@ -18,11 +18,11 @@ public sealed class TmdbClient(HttpClient http)
 
     /// <summary>Null when TMDB has no movie with that id.</summary>
     public Task<TmdbMovie?> GetMovieAsync(int tmdbId, CancellationToken ct) =>
-        GetAsync<TmdbMovie>($"movie/{tmdbId}?append_to_response=release_dates", ct);
+        GetAsync<TmdbMovie>($"movie/{tmdbId}?append_to_response=release_dates,credits,watch/providers", ct);
 
     /// <summary>Null when TMDB has no tv show with that id.</summary>
     public Task<TmdbTv?> GetTvAsync(int tmdbId, CancellationToken ct) =>
-        GetAsync<TmdbTv>($"tv/{tmdbId}?append_to_response=content_ratings", ct);
+        GetAsync<TmdbTv>($"tv/{tmdbId}?append_to_response=content_ratings,credits,watch/providers", ct);
 
     public async Task<IReadOnlyList<TmdbLanguage>> GetLanguagesAsync(CancellationToken ct) =>
         await GetAsync<List<TmdbLanguage>>("configuration/languages", ct) ?? [];

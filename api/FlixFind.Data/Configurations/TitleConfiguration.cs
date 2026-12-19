@@ -57,6 +57,7 @@ public sealed class TitleConfiguration : IEntityTypeConfiguration<Title>
         MapTextArray(b, x => x.AboutSubjects, "about_subjects");
         b.Property(x => x.Embedding).HasColumnName("embedding").HasColumnType("halfvec(1024)");
         b.Property(x => x.EmbeddingModel).HasColumnName("embedding_model");
+        b.Property(x => x.TmdbEnrichedAt).HasColumnName("tmdb_enriched_at").HasColumnType("timestamptz");
 
         b.Property(x => x.CreatedAt).HasColumnName("created_at").HasColumnType("timestamptz").HasDefaultValueSql("now()");
         b.Property(x => x.UpdatedAt).HasColumnName("updated_at").HasColumnType("timestamptz").HasDefaultValueSql("now()");

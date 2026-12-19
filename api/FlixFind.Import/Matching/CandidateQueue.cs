@@ -1,6 +1,8 @@
+using FlixFind.Data.Entities;
 using FlixFind.Import.Pipeline;
 using Microsoft.Extensions.Options;
 using Npgsql;
+using NpgsqlTypes;
 
 namespace FlixFind.Import.Matching;
 
@@ -18,17 +20,23 @@ public sealed class CandidateQueue(NpgsqlDataSource dataSource, IOptions<Catalog
           AND NOT EXISTS (SELECT 1 FROM catalog.tmdb_match_failure f
                           WHERE f.imdb_id = c.imdb_id AND f.attempted_at > @cutoff)
           AND (c.imdb_votes < @afterVotes OR (c.imdb_votes = @afterVotes AND c.imdb_id > @afterId))
+          AND (@types IS NULL OR c.title_type = ANY(@types))
         ORDER BY c.imdb_votes DESC, c.imdb_id
         LIMIT @n
         """;
 
-    public async Task<List<Candidate>> ReadAsync(int afterVotes, string afterId, int size, CancellationToken ct)
+    /// <summary>The next <paramref name="size"/> candidates after the cursor; only those of <paramref name="kind"/> when it is given.</summary>
+    public async Task<List<Candidate>> ReadAsync(int afterVotes, string afterId, int size, Kind? kind, CancellationToken ct)
     {
         await using var cmd = dataSource.CreateCommand(QueueSql);
         cmd.Parameters.AddWithValue("cutoff", time.GetUtcNow().AddDays(-options.Value.RetryDays));
         cmd.Parameters.AddWithValue("afterVotes", afterVotes);
         cmd.Parameters.AddWithValue("afterId", afterId);
         cmd.Parameters.AddWithValue("n", size);
+        cmd.Parameters.Add(new NpgsqlParameter("types", NpgsqlDbType.Array | NpgsqlDbType.Text)
+        {
+            Value = kind is { } k ? TitleTypeRules.TypeNamesOf(k) : DBNull.Value,
+        });
 
         var list = new List<Candidate>(size);
         await using var r = await cmd.ExecuteReaderAsync(ct);

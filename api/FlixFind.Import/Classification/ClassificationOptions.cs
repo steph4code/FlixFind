@@ -32,6 +32,14 @@ public sealed class ClassificationOptions
     [Range(0, int.MaxValue)]
     public int MaxTitlesPerRun { get; set; } = 1000;
 
+    /// <summary>
+    /// A country (a title's first origin country) with at least this many titles takes its own turns when titles are
+    /// picked to classify, so a run with room for only some titles gets a few from each country instead of only the
+    /// most-voted (English) ones. Smaller countries share one group. See RegionTurns.
+    /// </summary>
+    [Range(1, int.MaxValue)]
+    public int MinCountryTitles { get; set; } = 100;
+
     /// <summary>A title that failed this many times is left alone. Raise it, or clear its failures, to try again.</summary>
     [Range(1, int.MaxValue)]
     public int MaxAttempts { get; set; } = 3;

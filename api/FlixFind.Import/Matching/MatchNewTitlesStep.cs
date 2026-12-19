@@ -42,14 +42,14 @@ public sealed class MatchNewTitlesStep(
         {
             ct.ThrowIfCancellationRequested();
             var size = opts.BatchSize;
-            if (ctx.Limit is { } limit)
+            if (ctx.MatchCount is { } limit)
             {
                 var remaining = limit - ctx.Stats.Matched;
                 if (remaining <= 0) break;
                 size = (int)Math.Min(size, remaining);
             }
 
-            var candidates = await queue.ReadAsync(afterVotes, afterId, size, ct);
+            var candidates = await queue.ReadAsync(afterVotes, afterId, size, ctx.Kind, ct);
             if (candidates.Count == 0) break;
             page++;
             var started = Stopwatch.GetTimestamp();
@@ -57,8 +57,8 @@ public sealed class MatchNewTitlesStep(
             var (outcomes, tripped) = await MatchPageAsync(matcher, candidates, opts.MaxConcurrency, consecutiveFailed, ct);
             consecutiveFailed = tripped.Consecutive;
 
-            var (titles, failures, matched, notFound, errors, ageRatings) = await SortOutcomesAsync(candidates, outcomes, languages, ctx.RunId, ct);
-            var inserted = await writer.SavePageAsync(titles, failures, ct, ageRatings);
+            var (titles, failures, matched, notFound, errors, ageRatings, enrichment) = await SortOutcomesAsync(candidates, outcomes, languages, ctx.RunId, ct);
+            var inserted = await writer.SavePageAsync(titles, failures, ct, ageRatings, enrichment);
 
             ctx.Stats.Matched += matched;
             ctx.Stats.NotFound += notFound;
@@ -134,7 +134,8 @@ public sealed class MatchNewTitlesStep(
     }
 
     private async Task<(List<Title> Titles, List<MatchFailure> Failures, int Matched, int NotFound, int Errors,
-        Dictionary<(Kind, int), IReadOnlyList<AgeRatingKey>> AgeRatings)> SortOutcomesAsync(
+        Dictionary<(Kind, int), IReadOnlyList<AgeRatingKey>> AgeRatings,
+        Dictionary<(Kind, int), TitleEnrichment> Enrichment)> SortOutcomesAsync(
         List<Candidate> candidates, MatchResult?[] outcomes, HashSet<string> languages, Guid runId, CancellationToken ct)
     {
         var titles = new List<Title>();
@@ -143,6 +144,7 @@ public sealed class MatchNewTitlesStep(
         var seen = new Dictionary<(Kind, int), string>();
         var toCheck = new List<Title>();
         var ageRatings = new Dictionary<(Kind, int), IReadOnlyList<AgeRatingKey>>();
+        var enrichment = new Dictionary<(Kind, int), TitleEnrichment>();
 
         for (var i = 0; i < candidates.Count; i++)
         {
@@ -188,6 +190,7 @@ public sealed class MatchNewTitlesStep(
 
                     seen[(title.Kind, title.TmdbId)] = c.ImdbId;
                     ageRatings[(title.Kind, title.TmdbId)] = m.Details.AgeRatings;
+                    enrichment[(title.Kind, title.TmdbId)] = m.Details.Enrichment;
                     toCheck.Add(title);
                     break;
             }
@@ -202,6 +205,6 @@ public sealed class MatchNewTitlesStep(
                 titles.Add(title);
         }
 
-        return (titles, failures, matched, notFound, errors, ageRatings);
+        return (titles, failures, matched, notFound, errors, ageRatings, enrichment);
     }
 }

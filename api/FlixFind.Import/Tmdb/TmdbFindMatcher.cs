@@ -84,6 +84,7 @@ public sealed class TmdbFindMatcher(TmdbClient client, ILogger<TmdbFindMatcher> 
             OriginCountries = countries,
             RuntimeMinutes = m.Runtime is > 0 ? m.Runtime : null,
             AgeRatings = MovieRatings(m),
+            Enrichment = TmdbEnrichmentMapper.Map(m.Credits, null, m.WatchProviders),
         });
     }
 
@@ -110,6 +111,7 @@ public sealed class TmdbFindMatcher(TmdbClient client, ILogger<TmdbFindMatcher> 
             EpisodeCount = t.NumberOfEpisodes,
             AgeRatings = AgeRatingRules.Clean(
                 (t.ContentRatings?.Results ?? []).Select(r => new AgeRatingKey(r.Code ?? "", r.Rating ?? ""))),
+            Enrichment = TmdbEnrichmentMapper.Map(t.Credits, t.CreatedBy, t.WatchProviders),
         });
     }
 

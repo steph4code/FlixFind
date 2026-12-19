@@ -23,7 +23,7 @@ public sealed class EmbedTitlesStep(
     public async Task ExecuteAsync(ImportContext ctx, CancellationToken ct)
     {
         var opts = options.Value;
-        var cap = ctx.Limit is { } limit ? Math.Min(opts.MaxTitlesPerRun, limit) : opts.MaxTitlesPerRun;
+        var cap = ctx.EmbedCount is { } count ? Math.Min(opts.MaxTitlesPerRun, count) : opts.MaxTitlesPerRun;
         var model = opts.StoredModel;
         var done = 0;
 

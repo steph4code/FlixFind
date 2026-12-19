@@ -31,7 +31,7 @@ public sealed class AgeRatingStorageTests(PostgresFixture db) : IAsyncLifetime
         var services = new ServiceCollection();
         services.AddDbContext<FlixFindDbContext>(o => o.UseFlixFindNpgsql(db.DataSource));
         var scopes = services.BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
-        return new TitlePageWriter(scopes, db.DataSource, TimeProvider.System, NullLogger<TitlePageWriter>.Instance);
+        return new TitlePageWriter(scopes, db.DataSource, TimeProvider.System, new TitleEnrichmentWriter(TimeProvider.System), NullLogger<TitlePageWriter>.Instance);
     }
 
     private static Title NewTitle(int tmdbId) => new()

@@ -1,7 +1,7 @@
 namespace FlixFind.Data.Entities;
 
 /// <summary>
-/// A content tag that titles can carry and viewers can pick, such as the "cozy" mood chip.
+/// A content tag that titles can carry and viewers can pick, such as the "feel_good" mood chip.
 /// Maintained as content: rows are added, reordered and retired without a deploy.
 /// </summary>
 public sealed class Tag

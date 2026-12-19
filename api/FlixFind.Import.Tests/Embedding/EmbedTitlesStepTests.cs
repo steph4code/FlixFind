@@ -48,7 +48,7 @@ public sealed class EmbedTitlesStepTests(PostgresFixture db) : IAsyncLifetime
             NullLogger<EmbedTitlesStep>.Instance);
     }
 
-    private static ImportContext Run(int? limit = null) => new() { RunId = Guid.NewGuid(), Limit = limit };
+    private static ImportContext Run(int? limit = null) => new() { RunId = Guid.NewGuid(), EmbedCount = limit };
 
     private async Task<long> AddTitle(int number, string? overview = "A spoiler-free setup.", int votes = 1000, bool active = true)
     {
@@ -95,7 +95,7 @@ public sealed class EmbedTitlesStepTests(PostgresFixture db) : IAsyncLifetime
     }
 
     [Fact]
-    public async Task The_run_limit_also_caps_the_step()
+    public async Task The_embed_count_caps_the_step()
     {
         for (var i = 1; i <= 3; i++) await AddTitle(i);
 
