@@ -4,6 +4,7 @@ export { SignInPage } from './components/sign-in-page'
 export { SignUpForm } from './components/sign-up-form'
 export { SocialButtons } from './components/social-buttons'
 export type { SocialProvider } from './components/social-buttons'
+export { useSocialSignIn } from './hooks/use-social-sign-in'
 export {
   useConfirmSignUp,
   useResendCode,

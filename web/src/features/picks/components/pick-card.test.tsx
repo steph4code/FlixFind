@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { PickCard } from './pick-card'
 import { makeTitle, renderWithRouter } from './test-utils'
 
@@ -28,7 +28,18 @@ vi.mock('../../watchlist', () => ({
 
 const netflix = { slug: 'netflix', name: 'Netflix' }
 
+/** Sets the clock to a time on a December day, without freezing timers. */
+function setClock(hour: number) {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 11, 17, hour, 30))
+}
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 beforeEach(() => {
+  setClock(20)
   reaction.state = { rating: null }
   reaction.setRating.mockReset()
   watchlist.ids = []

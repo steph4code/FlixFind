@@ -89,9 +89,6 @@ describe('WatchlistPage', () => {
     ).toBeInTheDocument()
     expect(screen.getByText('3 saved · 1 on your services')).toBeInTheDocument()
     expect(rowTitles()).toEqual(['Charlie', 'Bravo', 'Alpha'])
-    expect(
-      screen.getByText('Streaming data from JustWatch'),
-    ).toBeInTheDocument()
   })
 
   it('filters, then restores everything when the filters are cleared', async () => {

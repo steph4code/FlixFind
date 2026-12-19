@@ -1,6 +1,7 @@
 {
   "common": {
-    "retry": "Try again"
+    "retry": "Try again",
+    "unexpectedError": "Something went wrong on our side. Please try again."
   },
   "posterCard": {
     "noPoster": "No poster available"
@@ -10,8 +11,23 @@
     "homeLink": "FlixFind, go to the homepage"
   },
   "home": {
+    "eyebrow": "TV and film from around the world",
     "headline": "Ran out of things to watch? The world didn't.",
-    "intro": "What are you in the mood for? We'll pick 10 TV shows and movies from around the world, and show you where each one streams for you.",
+    "intro": "Tell us your mood. We'll recommend shows and movies from other countries, and show you where each one streams.",
+    "signedOut": {
+      "title": {
+        "day": "Find something great to watch today",
+        "night": "Find something great to watch tonight"
+      }
+    },
+    "hero": {
+      "label": "An example of a match",
+      "love": "Love",
+      "likedTitle": "{{title}}?",
+      "try": "Try",
+      "pager": "Example matches",
+      "showExample": "Show example {{number}} of {{total}}"
+    },
     "signedIn": {
       "greeting": {
         "morning": "Good morning",
@@ -52,13 +68,13 @@
       "cancel": "Cancel"
     },
     "pairings": {
-      "title": "If you like…",
-      "subtitle": "Shows and films you may know, matched with something from another part of the world",
+      "title": "If you liked…",
+      "subtitle": "Shows and films you may know, matched with something from another part of the world.",
       "loading": "Loading pairings",
       "loadError": "We couldn't load these pairings.",
       "previous": "Previous pairings",
       "next": "Next pairings",
-      "youLiked": "You liked",
+      "youLiked": "If you liked",
       "tryThis": "Try this",
       "onService": "On {{service}}",
       "notOnYourServices": "Not on your services",
@@ -120,11 +136,29 @@
         "loading": "Loading your profile…",
         "loadError": "We couldn't load your profile."
       },
-      "submit": "Show my 10 picks"
+      "submit": "Show my picks"
+    },
+    "how": {
+      "title": "How it works",
+      "mood": {
+        "title": "Tell us what you're after",
+        "body": "Pick a mood, tell us which streaming services you use, and set any filters or content warnings you want us to respect."
+      },
+      "picks": {
+        "title": "Tell us what you've loved",
+        "body": "Share what you've enjoyed before, and what you didn't, so we learn your taste."
+      },
+      "stream": {
+        "title": "Get picks that fit",
+        "body": "We weigh all of that to find shows and films from around the world that suit you, and show you where each one streams."
+      }
     }
   },
   "onboarding": {
-    "title": "Find something great to watch tonight",
+    "title": {
+      "day": "Find something great to watch today",
+      "night": "Find something great to watch tonight"
+    },
     "moodLabel": "What are you in the mood for?",
     "moodsLoading": "Loading moods…",
     "moodsLoadError": "We couldn't load the moods.",
@@ -140,10 +174,7 @@
     "notesLabel": "Anything else we should know?",
     "optional": " (optional)",
     "notesPlaceholder": "I want to watch a TV show or movie like...",
-    "accountNote": "You'll create a free account next to see your picks. We keep your answers, so you won't have to fill this in again.",
-    "submit": "Create free account and see my picks",
-    "haveAccount": "Already have an account?",
-    "signIn": "Sign in",
+    "submit": "Create free account and get my picks",
     "errorSummaryTitle": "Fix these before you continue",
     "errors": {
       "moodsRequired": "Pick at least one mood.",
@@ -196,7 +227,6 @@
       "searchResults_one": "{{count}} service matches “{{query}}”",
       "searchResults_other": "{{count}} services match “{{query}}”",
       "searchNone": "No services match “{{query}}”.",
-      "credit": "Streaming data from JustWatch",
       "errorSummaryTitle": "Fix these before you continue",
       "access": {
         "subscription": "Subscription",
@@ -246,27 +276,24 @@
         "16-plus": "16 and over"
       },
       "qualityHeading": "Quality bar",
-      "qualityIntro": "Ratings from IMDb.",
-      "ratingLabel": "Lowest rating you'd watch",
+      "ratingLabel": "Minimum IMDb rating",
       "ratingOption": "{{value}}+",
-      "votesLabel": "Fewest ratings",
+      "ratingValue": "{{value}} and up",
+      "votesLabel": "Minimum number of IMDb ratings",
       "votesOption": "{{value}}+",
-      "votesHint": "Hidden gems from smaller countries often have fewer ratings. Set this low to keep them in.",
+      "votesHint": "Many great international titles have fewer IMDb ratings. A lower minimum finds more of them.",
       "episodesLabel": "Shortest series you'd start",
       "episodesOption": "{{count}}+ eps",
       "episodesMoviesHint": "This only applies to TV shows.",
-      "imdbCredit": "Information courtesy of <imdb>IMDb (https://www.imdb.com)<sr> (opens in a new tab)</sr></imdb>. Used with permission.",
       "leaveOutHeading": "Leave out anything with",
       "leaveOutHint": "Based on content warnings from viewers, so treat this as a strong filter, not a guarantee.",
-      "leftOutNone": "Nothing left out",
-      "leftOutCount": "{{count}} left out",
       "errors": {
         "ageRequired": "Choose the youngest viewer's age."
       }
     },
     "taste": {
       "title": "Tell us your taste",
-      "intro": "Optional, but it makes your first 10 picks a lot sharper.",
+      "intro": "Optional, but it makes your recommendations sharper.",
       "back": "Back",
       "ratedNone": "Nothing rated yet",
       "rated": "{{count}} rated so far",
@@ -276,7 +303,7 @@
   },
   "picks": {
     "loading": {
-      "title": "Finding your 10...",
+      "title": "Finding your recommendations...",
       "status": "Finding your picks",
       "subtitle": "Checking {{moods}} shows, and where they stream for you.",
       "subtitleGeneric": "Checking shows and films from around the world, and where they stream for you."
@@ -286,14 +313,19 @@
       "message": "Something went wrong while searching. Your answers are saved."
     },
     "results": {
-      "title": "Your 10 for tonight",
+      "title": {
+        "day": "Your recommendations",
+        "night": "Your recommendations for tonight"
+      },
       "subtitle_one": "{{moods}} picks from {{count}} country, all on services you have.",
       "subtitle_other": "{{moods}} picks from {{count}} countries, all on services you have.",
       "subtitleGeneric_one": "Picks from {{count}} country, all on services you have.",
       "subtitleGeneric_other": "Picks from {{count}} countries, all on services you have.",
       "list": "Your picks",
       "editFilters": "Edit filters",
-      "filtersLabel": "Filters for these picks"
+      "filtersLabel": "Filters for these picks",
+      "servicesLabel": "Your streaming services",
+      "noteLabel": "Your note:"
     },
     "chips": {
       "kind": {
@@ -308,13 +340,19 @@
       "leaveOut": "No {{warning}}"
     },
     "card": {
-      "top": "Your top pick tonight",
+      "top": {
+        "day": "Your top pick today",
+        "night": "Your top pick tonight"
+      },
       "why": "Why it was picked:",
       "imdb": "IMDb {{value}}",
       "onService": "On {{service}}",
       "like": "Like {{title}}",
       "dislike": "Not for me: {{title}}",
       "save": "Save {{title}} to watch later",
+      "likeTooltip": "Like",
+      "dislikeTooltip": "Not for me",
+      "saveTooltip": "Save to watch later",
       "actions": "Your reactions to {{title}}"
     },
     "more": {
@@ -331,6 +369,9 @@
   "signIn": {
     "title": "Welcome back",
     "intro": "Sign in to pick up where you left off.",
+    "social": {
+      "divider": "or use your email"
+    },
     "form": {
       "email": "Email",
       "emailPlaceholder": "you@example.com",
@@ -471,11 +512,12 @@
   "appHeader": {
     "nav": "Main",
     "home": "Home",
-    "taste": "Your taste",
     "watchlist": "Watchlist",
     "settings": "Settings",
     "picks": "Your picks",
     "signOut": "Sign out",
+    "accountMenu": "Account menu",
+    "logOut": "Log out",
     "account": "Signed in as {{email}}",
     "accountUnknown": "Your account"
   },
@@ -516,7 +558,6 @@
       "title": "Ratings",
       "description": "Skip titles most people didn't enjoy.",
       "ratingLabel": "Minimum IMDb rating",
-      "ratingValue": "{{value}} and up",
       "votesLabel": "Minimum number of IMDb ratings",
       "votesHint": "Many great international titles have fewer IMDb ratings. A lower minimum finds more of them."
     },
@@ -658,8 +699,47 @@
     }
   },
   "credits": {
-    "justwatch": "Streaming data from JustWatch",
+    "tmdbLogoAlt": "The Movie Database (TMDB)",
     "tmdb": "This product uses the <tmdb>TMDB<sr> (opens in a new tab)</sr></tmdb> API but is not endorsed or certified by TMDB.",
-    "imdb": "Information courtesy of <imdb>IMDb (https://www.imdb.com)<sr> (opens in a new tab)</sr></imdb>. Used with permission."
+    "imdb": "Information courtesy of <imdb>IMDb (https://www.imdb.com)<sr> (opens in a new tab)</sr></imdb>. Used with permission.",
+    "justwatchLinked": "Streaming data from <justwatch>JustWatch<sr> (opens in a new tab)</sr></justwatch>"
+  },
+  "siteHeader": {
+    "nav": "Main",
+    "howItWorks": "How it works",
+    "signIn": "Sign in"
+  },
+  "siteFooter": {
+    "nav": "About FlixFind",
+    "about": "About",
+    "privacy": "Privacy",
+    "terms": "Terms",
+    "contact": "Contact",
+    "copyright": "© {{year}} FlixFind"
+  },
+  "pages": {
+    "about": {
+      "title": "About FlixFind",
+      "intro": "FlixFind helps you find shows and films from around the world, and shows where each one streams for you.",
+      "how": "Tell us your mood and we'll recommend 10 titles from other countries. Our picks are chosen by people and matched with the help of AI, so they feel like something you already love.",
+      "free": "FlixFind is free and has no ads. It is a non-commercial project."
+    },
+    "privacy": {
+      "title": "Privacy",
+      "intro": "This is a draft. We'll replace it with our full privacy policy before launch.",
+      "collect": "We keep the answers you give and the titles you rate or save so we can recommend better picks. We don't sell your data.",
+      "delete": "You can delete your account and everything we keep about you from Settings."
+    },
+    "terms": {
+      "title": "Terms",
+      "intro": "This is a draft. We'll replace it with our full terms before launch.",
+      "use": "FlixFind is free to use for personal, non-commercial use. Recommendations are suggestions, and streaming availability can change without notice."
+    },
+    "contact": {
+      "title": "Contact",
+      "intro": "Questions, feedback or a title we should know about? We'd like to hear from you.",
+      "emailLabel": "Email us at",
+      "email": "hello@flixfind.example"
+    }
   }
 }

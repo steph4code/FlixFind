@@ -211,3 +211,31 @@ describe('ToggleGroup tile', () => {
     expect(onChange).not.toHaveBeenCalled()
   })
 })
+
+describe('ToggleGroup compact size', () => {
+  function Compact({ size }: { size?: 'default' | 'compact' }) {
+    return (
+      <ToggleGroup<Mood>
+        type="multiple"
+        variant="pill"
+        size={size}
+        aria-label="Mood"
+        options={moods}
+        value={[]}
+        onValueChange={() => {}}
+      />
+    )
+  }
+
+  it('tightens the chips but keeps the touch height', () => {
+    render(<Compact size="compact" />)
+    const chip = screen.getByRole('button', { name: 'Cozy' })
+    expect(chip).toHaveClass('px-3', 'text-sm', 'h-touch')
+    expect(chip).not.toHaveClass('px-4')
+  })
+
+  it('keeps the default chips roomy', () => {
+    render(<Compact />)
+    expect(screen.getByRole('button', { name: 'Cozy' })).toHaveClass('px-4')
+  })
+})

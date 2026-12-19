@@ -1,9 +1,12 @@
 import { useCallback, useEffect, useRef } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { useNavigate } from '@tanstack/react-router'
 import { getAccessToken } from '@/lib/auth/token'
 import { useSavePreferences } from '../api/mutations'
+import { accountQueryOptions } from '../api/queries'
 import { draftToPreferences } from '../draft'
 import { useOnboardingStore } from '../store'
+import { useWhereStore } from '../where-store'
 
 /**
  * Saves the onboarding draft to the person's account once, when they first land in onboarding signed in.
@@ -14,6 +17,7 @@ import { useOnboardingStore } from '../store'
  */
 export function useSaveDraft() {
   const navigate = useNavigate()
+  const queryClient = useQueryClient()
   const save = useSavePreferences()
   const { mutate } = save
   const started = useRef(false)
@@ -23,8 +27,21 @@ export function useSaveDraft() {
       void navigate({ to: '/onboarding/account', replace: true })
       return
     }
-    mutate({ body: draftToPreferences(useOnboardingStore.getState().draft) })
-  }, [mutate, navigate])
+    // The save replaces the whole profile, so keep the country the person already has.
+    let homeCountry = useWhereStore.getState().homeCountry
+    try {
+      const account = await queryClient.fetchQuery(accountQueryOptions())
+      homeCountry = account.homeCountry ?? homeCountry
+    } catch {
+      // Without the account we can only use this session's answer.
+    }
+    mutate({
+      body: draftToPreferences(
+        useOnboardingStore.getState().draft,
+        homeCountry,
+      ),
+    })
+  }, [mutate, navigate, queryClient])
 
   useEffect(() => {
     if (started.current) return

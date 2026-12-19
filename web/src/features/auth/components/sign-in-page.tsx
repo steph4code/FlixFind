@@ -2,8 +2,10 @@ import { useEffect, useState } from 'react'
 import { useRouter, useSearch } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
 import { Card, CardContent } from '@/components/card'
+import { FormAlert } from '@/components/form-alert'
 import { Link } from '@/components/link'
 import { Logo } from '@/components/logo'
+import { Separator } from '@/components/separator'
 import { authErrorKey, GENERIC_AUTH_ERROR_KEY } from '@/lib/auth/errors'
 import { safeRedirect } from '@/lib/auth/redirect'
 import { useCurrentUser } from '@/lib/auth/use-current-user'
@@ -11,6 +13,8 @@ import { useConfirmSignUp, useResendCode, useSignIn } from '../api/mutations'
 import type { SignInValues } from '../schemas'
 import { ConfirmCodeForm } from './confirm-code-form'
 import { SignInForm } from './sign-in-form'
+import { SocialButtons } from './social-buttons'
+import { useSocialSignIn } from '../hooks/use-social-sign-in'
 
 // Cognito answers a wrong password and an unknown email the same way on purpose, so the message does too.
 const SIGN_IN_ERRORS = {
@@ -34,6 +38,7 @@ export function SignInPage() {
   const resend = useResendCode()
 
   const goOn = () => void router.history.replace(redirectTo)
+  const social = useSocialSignIn(goOn, redirectTo)
 
   // Anyone already signed in has nothing to do here.
   useEffect(() => {
@@ -94,11 +99,19 @@ export function SignInPage() {
                 }}
               />
             ) : (
-              <SignInForm
-                onSubmit={submit}
-                isPending={signIn.isPending}
-                error={errorText(signIn.error)}
-              />
+              <>
+                <SocialButtons
+                  onSelect={social.start}
+                  disabled={signIn.isPending}
+                />
+                {social.error ? <FormAlert>{social.error}</FormAlert> : null}
+                <Separator>{t('signIn.social.divider')}</Separator>
+                <SignInForm
+                  onSubmit={submit}
+                  isPending={signIn.isPending}
+                  error={errorText(signIn.error)}
+                />
+              </>
             )}
           </CardContent>
         </Card>

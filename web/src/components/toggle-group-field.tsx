@@ -5,6 +5,7 @@ import { ToggleGroup, type ToggleGroupOption } from '@/components/toggle-group'
 
 type CommonProps = {
   variant?: 'chip' | 'pill' | 'segmented' | 'tile'
+  size?: 'default' | 'compact'
   disabled?: boolean
   /** Classes for the group, for example `sm:w-fit`. The field's own `className` styles the wrapper. */
   controlClassName?: string
@@ -73,6 +74,7 @@ export function ToggleGroupField<
       {({ field, control }) => {
         const common = {
           variant: rest.variant,
+          size: rest.size,
           disabled: rest.disabled,
           className: rest.controlClassName,
           'aria-labelledby': control.labelId,

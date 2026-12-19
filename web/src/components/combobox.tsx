@@ -36,6 +36,8 @@ type ComboboxProps = {
   emptyText: string
   /** Announced to screen readers as it changes, such as "3 matches". Already translated. */
   status?: string
+  /** How many characters `query` needs before "nothing found" can show. Default 1. */
+  minQueryLength?: number
   /** Set while the matches are loading, so "nothing found" is not shown too early. */
   loading?: boolean
   disabled?: boolean
@@ -57,11 +59,12 @@ export function Combobox({
   actionLabel,
   emptyText,
   status,
+  minQueryLength = 1,
   loading,
   disabled,
   className,
 }: ComboboxProps) {
-  const hasQuery = query.trim().length > 0
+  const hasQuery = query.trim().length >= minQueryLength
 
   return (
     <Command

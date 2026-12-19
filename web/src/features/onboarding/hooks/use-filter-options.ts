@@ -2,6 +2,7 @@ import { useQuery } from '@tanstack/react-query'
 import { useCallback } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { SelectOption } from '@/components/select'
+import type { SliderOption } from '@/components/slider'
 import type { ToggleGroupOption } from '@/components/toggle-group'
 import type { FilterOptionsDto } from '@/lib/api/generated'
 import { filterOptionsQueryOptions } from '../api/queries'
@@ -11,6 +12,8 @@ export type FilterChoices = {
   ageBands: SelectOption<string>[]
   /** "Any", then each lowest rating the API offers. */
   ratings: ToggleGroupOption<string>[]
+  /** The same lowest ratings as steps for a slider, read aloud as "7 and up". */
+  ratingSteps: SliderOption<string>[]
   votes: ToggleGroupOption<string>[]
   episodes: ToggleGroupOption<string>[]
   contentWarnings: ToggleGroupOption<string>[]
@@ -34,7 +37,27 @@ export function useFilterOptions() {
         notation: 'compact',
       })
 
+      const ratings: ToggleGroupOption<string>[] = [
+        any,
+        ...data.minRatings.map((rating) => ({
+          value: String(rating),
+          label: t('onboarding.filters.ratingOption', {
+            value: Number(rating).toFixed(1),
+          }),
+        })),
+      ]
+
       return {
+        ratings,
+        ratingSteps: ratings.map((option) => ({
+          ...option,
+          valueText:
+            option.value === ANY
+              ? option.label
+              : t('onboarding.filters.ratingValue', {
+                  value: Number(option.value),
+                }),
+        })),
         ageBands: data.ageBands.map((band) => ({
           value: band.slug,
           label: t(`onboarding.filters.age.${band.slug}`, {
@@ -44,15 +67,6 @@ export function useFilterOptions() {
                 : `${band.minAge}–${band.maxAge}`,
           }),
         })),
-        ratings: [
-          any,
-          ...data.minRatings.map((rating) => ({
-            value: String(rating),
-            label: t('onboarding.filters.ratingOption', {
-              value: Number(rating).toFixed(1),
-            }),
-          })),
-        ],
         votes: [
           any,
           ...data.minVotes.map((votes) => ({

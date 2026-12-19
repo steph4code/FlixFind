@@ -3,7 +3,6 @@ import { useMemo, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/button'
 import { LoadError } from '@/components/load-error'
-import { TitleCredits } from '@/components/title-credits'
 import type { WatchlistTitleDto } from '@/lib/api/generated/types.gen'
 import { useMyServices } from '../../onboarding'
 import { watchlistTitlesQueryOptions } from '../api/queries'
@@ -178,7 +177,6 @@ export function WatchlistPage() {
               ))}
             </ul>
           )}
-          <TitleCredits />
         </>
       )}
     </main>

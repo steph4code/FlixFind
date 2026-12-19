@@ -16,9 +16,11 @@ export const searchInfiniteQueryOptions = (
   text: string,
   country: string | undefined,
   filters: SearchFilters,
+  /** What the person typed themselves, so the API can weigh it above their moods. */
+  notes = '',
 ) =>
   infiniteQueryOptions({
-    queryKey: getSearchQueryKey(text, country, filters),
+    queryKey: getSearchQueryKey(text, country, filters, notes),
     initialPageParam: 1,
     queryFn: async ({ pageParam, signal }) => {
       const { data } = await searchTitles({
@@ -30,6 +32,7 @@ export const searchInfiniteQueryOptions = (
           youngestViewer: filters.youngestViewer ?? null,
           minEpisodes: filters.minEpisodes ?? null,
           subtitles: filters.subtitles,
+          notes: notes.trim() || null,
         },
         signal,
         throwOnError: true,

@@ -20,6 +20,8 @@ type CommonProps<T extends string> = {
    * "tile": a responsive grid of bordered tiles, label over description, round check on the right.
    */
   variant?: 'chip' | 'pill' | 'segmented' | 'tile'
+  /** "compact": tighter chips for long lists. Only "chip" and "pill" use it; the height stays at the touch size. */
+  size?: 'default' | 'compact'
   disabled?: boolean
   className?: string
   'aria-label'?: string
@@ -79,20 +81,28 @@ const groupStyles = {
 const spacings = { chip: 2, pill: 2, segmented: 1, tile: 3 } as const
 
 export function ToggleGroup<T extends string>(props: ToggleGroupProps<T>) {
-  const { options, variant = 'chip', className, disabled } = props
+  const {
+    options,
+    variant = 'chip',
+    size = 'default',
+    className,
+    disabled,
+  } = props
+  const compact =
+    size === 'compact' && (variant === 'chip' || variant === 'pill')
   const aria = {
     'aria-label': props['aria-label'],
     'aria-labelledby': props['aria-labelledby'],
     'aria-describedby': props['aria-describedby'],
   }
   const groupClassName = cn(groupStyles[variant], className)
-  const spacing = spacings[variant]
+  const spacing = compact ? 1.5 : spacings[variant]
 
   const items = options.map((option) => (
     <ToggleGroupItemPrimitive
       key={option.value}
       value={option.value}
-      className={itemStyles[variant]}
+      className={cn(itemStyles[variant], compact && 'px-3 text-sm')}
     >
       {variant === 'chip' ? (
         <span

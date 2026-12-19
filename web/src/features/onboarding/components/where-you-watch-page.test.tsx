@@ -201,7 +201,6 @@ describe('WhereYouWatchPage', () => {
     expect(screen.getByRole('listitem', { current: 'step' })).toHaveTextContent(
       'Where you watch',
     )
-    expect(screen.getByText('Streaming data from JustWatch')).toBeVisible()
   })
 
   it('pre-fills the country guessed from the browser and says so', async () => {
@@ -275,6 +274,21 @@ describe('WhereYouWatchPage', () => {
 
     await userEvent.type(screen.getByLabelText("Don't see yours?"), 'zzz')
     expect(screen.getByText('No services match “anzzz”.')).toBeInTheDocument()
+  })
+
+  it('also finds services that are in the main grid', async () => {
+    renderPage()
+    await screen.findByText('Stream 1')
+    await userEvent.type(screen.getByLabelText("Don't see yours?"), 'stream 3')
+
+    expect(screen.getByText('1 service matches “stream 3”')).toBeInTheDocument()
+    const tiles = screen.getAllByRole('button', { name: /Stream 3/ })
+    expect(tiles).toHaveLength(2)
+    await userEvent.click(tiles[1])
+    expect(screen.getByText('1 service selected')).toBeInTheDocument()
+    for (const match of screen.getAllByRole('button', { name: /Stream 3/ })) {
+      expect(match).toHaveAttribute('aria-pressed', 'true')
+    }
   })
 
   it('keeps a picked extra visible after the search is cleared', async () => {

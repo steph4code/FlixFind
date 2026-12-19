@@ -22,11 +22,13 @@ export function PickActions({ titleId, titleName }: PickActionsProps) {
       value: 'liked',
       label: t('picks.card.like', { title: titleName }),
       icon: ThumbsUp,
+      tooltip: t('picks.card.likeTooltip'),
     },
     {
       value: 'disliked',
       label: t('picks.card.dislike', { title: titleName }),
       icon: ThumbsDown,
+      tooltip: t('picks.card.dislikeTooltip'),
     },
   ]
 
@@ -46,6 +48,7 @@ export function PickActions({ titleId, titleName }: PickActionsProps) {
       />
       <BookmarkToggle
         label={t('picks.card.save', { title: titleName })}
+        tooltip={t('picks.card.saveTooltip')}
         pressed={watchlist.has(titleId)}
         onPressedChange={() => watchlist.toggle(titleId, 'picks')}
         disabled={!watchlist.ids}

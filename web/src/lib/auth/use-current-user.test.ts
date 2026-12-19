@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { signInMethodFromPayload } from './use-current-user'
+import { nameFromPayload, signInMethodFromPayload } from './use-current-user'
 
 describe('signInMethodFromPayload', () => {
   it('is password for a Cognito user', () => {
@@ -21,5 +21,23 @@ describe('signInMethodFromPayload', () => {
     expect(signInMethodFromPayload({ 'cognito:username': 'Google_1234' })).toBe(
       'google',
     )
+  })
+})
+
+describe('nameFromPayload', () => {
+  it('uses the name claim', () => {
+    expect(nameFromPayload({ name: ' Maya Lin ' })).toBe('Maya Lin')
+  })
+
+  it('falls back to given and family name', () => {
+    expect(nameFromPayload({ given_name: 'Maya', family_name: 'Lin' })).toBe(
+      'Maya Lin',
+    )
+    expect(nameFromPayload({ given_name: 'Maya' })).toBe('Maya')
+  })
+
+  it('is undefined when the token has no name', () => {
+    expect(nameFromPayload({ email: 'a@b.c' })).toBeUndefined()
+    expect(nameFromPayload({ name: '  ' })).toBeUndefined()
   })
 })

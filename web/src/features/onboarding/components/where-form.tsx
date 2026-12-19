@@ -214,23 +214,17 @@ export function WhereForm({ defaults }: WhereFormProps) {
               disabled={submitting}
               aria-labelledby="where-services-heading"
             />
-            {services.data.others.length > 0 ? (
-              <ServiceSearch
-                options={services.data.others}
-                value={selectedOthers.map(String)}
-                onValueChange={(next) =>
-                  form.setValue('serviceIds', [
-                    ...selectedInGrid,
-                    ...next.map(Number),
-                  ])
-                }
-                disabled={submitting}
-              />
-            ) : null}
+            <ServiceSearch
+              options={[...services.data.grid, ...services.data.others]}
+              gridIds={gridIds}
+              value={selected.map(String)}
+              onValueChange={(next) =>
+                form.setValue('serviceIds', next.map(Number))
+              }
+              disabled={submitting}
+            />
           </>
         )}
-
-        <p className="text-sm text-haze">{t('onboarding.where.credit')}</p>
       </div>
     </form>
   )

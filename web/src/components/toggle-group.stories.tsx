@@ -10,9 +10,13 @@ const moods = [
 ] as const
 
 type Mood = (typeof moods)[number]['value']
-type DemoProps = { variant: 'chip' | 'pill' | 'segmented'; disabled?: boolean }
+type DemoProps = {
+  variant: 'chip' | 'pill' | 'segmented'
+  size?: 'default' | 'compact'
+  disabled?: boolean
+}
 
-function Multiple({ variant, disabled }: DemoProps) {
+function Multiple({ variant, size, disabled }: DemoProps) {
   const [value, setValue] = useState<Mood[]>(['cosy'])
   return (
     <ToggleGroup
@@ -22,6 +26,7 @@ function Multiple({ variant, disabled }: DemoProps) {
       value={value}
       onValueChange={setValue}
       variant={variant}
+      size={size}
       disabled={disabled}
     />
   )
@@ -108,6 +113,9 @@ export const ChipMultiple: Story = {
 }
 export const ChipSingle: Story = { render: () => <Single variant="chip" /> }
 export const PillSingle: Story = { render: () => <Single variant="pill" /> }
+export const PillCompact: Story = {
+  render: () => <Multiple variant="pill" size="compact" />,
+}
 export const SegmentedSingle: Story = {
   render: () => <Single variant="segmented" />,
 }

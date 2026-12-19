@@ -13,10 +13,14 @@ import { AppHeader } from './app-header'
 
 const auth = vi.hoisted(() => ({
   email: 'maya@example.com' as string | undefined,
+  name: undefined as string | undefined,
+  method: 'password' as 'password' | 'google',
   mutate: vi.fn(),
 }))
 vi.mock('@/lib/auth/use-current-user', () => ({
-  useCurrentUser: () => ({ data: { email: auth.email } }),
+  useCurrentUser: () => ({
+    data: { email: auth.email, name: auth.name, signInMethod: auth.method },
+  }),
   useSignOut: () => ({ mutate: auth.mutate, isPending: false }),
 }))
 
@@ -42,11 +46,13 @@ async function renderHeader(path = '/') {
 
 beforeEach(() => {
   auth.email = 'maya@example.com'
+  auth.name = undefined
+  auth.method = 'password'
   auth.mutate.mockReset()
 })
 
 describe('AppHeader', () => {
-  it('has the logo, the four page links and the avatar', async () => {
+  it('has the logo, the three page links and the avatar', async () => {
     await renderHeader()
     expect(
       await screen.findByRole('link', { name: 'FlixFind, go to the homepage' }),
@@ -54,15 +60,15 @@ describe('AppHeader', () => {
     const nav = screen.getByRole('navigation', { name: 'Main' })
     expect(
       Array.from(nav.querySelectorAll('a')).map((a) => a.textContent),
-    ).toEqual(['Home', 'Your taste', 'Watchlist', 'Settings'])
+    ).toEqual(['Home', 'Watchlist', 'Settings'])
     expect(
       screen.getByRole('img', { name: 'Signed in as maya@example.com' }),
     ).toHaveTextContent('M')
+    expect(screen.getByRole('button', { name: 'Sign out' })).toBeInTheDocument()
   })
 
   it.each([
     ['/', 'Home'],
-    ['/onboarding/taste', 'Your taste'],
     ['/watchlist', 'Watchlist'],
     ['/settings', 'Settings'],
   ])('marks only the current page at %s', async (path, name) => {
@@ -92,19 +98,60 @@ describe('AppHeader', () => {
     expect(screen.queryByRole('link', { name: 'Your picks' })).toBeNull()
   })
 
-  it('signs out from the button', async () => {
+  it('signs password users out from the button', async () => {
     await renderHeader()
     await userEvent.click(
       await screen.findByRole('button', { name: 'Sign out' }),
     )
     await waitFor(() => expect(auth.mutate).toHaveBeenCalledTimes(1))
+    expect(screen.queryByRole('button', { name: 'Account menu' })).toBeNull()
   })
 
-  it('names the account generically without an email', async () => {
-    auth.email = undefined
-    await renderHeader()
-    expect(
-      await screen.findByRole('img', { name: 'Your account' }),
-    ).toBeInTheDocument()
+  describe('for a Google user', () => {
+    beforeEach(() => {
+      auth.method = 'google'
+    })
+
+    it('opens a menu with the name, the email and Log out', async () => {
+      auth.name = 'Maya Lin'
+      await renderHeader()
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Account menu' }),
+      )
+      expect(await screen.findByText('Maya Lin')).toBeInTheDocument()
+      expect(screen.getByText('maya@example.com')).toBeInTheDocument()
+      expect(
+        screen.getByRole('menuitem', { name: 'Log out' }),
+      ).toBeInTheDocument()
+      expect(screen.queryByText('Your profile')).toBeNull()
+    })
+
+    it('shows only the email when there is no name', async () => {
+      await renderHeader()
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Account menu' }),
+      )
+      expect(await screen.findByText('maya@example.com')).toBeInTheDocument()
+    })
+
+    it('signs out from the Log out item', async () => {
+      await renderHeader()
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Account menu' }),
+      )
+      await userEvent.click(
+        await screen.findByRole('menuitem', { name: 'Log out' }),
+      )
+      await waitFor(() => expect(auth.mutate).toHaveBeenCalledTimes(1))
+    })
+
+    it('still has a menu without an email', async () => {
+      auth.email = undefined
+      await renderHeader()
+      await userEvent.click(
+        await screen.findByRole('button', { name: 'Account menu' }),
+      )
+      expect(await screen.findByText('Your account')).toBeInTheDocument()
+    })
   })
 })

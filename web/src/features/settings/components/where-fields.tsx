@@ -154,6 +154,7 @@ export function WhereFields({
                 {searchOpen ? (
                   <ServiceSearch
                     options={others}
+                    gridIds={gridIds}
                     value={selectedOthers.map(String)}
                     onValueChange={(next) =>
                       setSelected([...selectedInGrid, ...next.map(Number)])
@@ -165,7 +166,6 @@ export function WhereFields({
           </>
         )}
         {footer}
-        <p className="text-sm text-haze">{t('credits.justwatch')}</p>
       </div>
     </>
   )

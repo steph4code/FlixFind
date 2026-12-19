@@ -285,9 +285,6 @@ describe('SettingsPage', () => {
       screen.getByRole('button', { name: 'Harm to animals' }),
     ).toHaveAttribute('aria-pressed', 'false')
     expect(
-      screen.getByText('Streaming data from JustWatch'),
-    ).toBeInTheDocument()
-    expect(
       screen.getByText('Changes save automatically').closest('[role="status"]'),
     ).toBeInTheDocument()
     expect([serviceSaves, filterSaves, recommendationSaves]).toEqual([

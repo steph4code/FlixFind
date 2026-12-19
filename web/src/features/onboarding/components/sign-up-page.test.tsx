@@ -7,6 +7,7 @@ import {
   createRoute,
   createRouter,
   RouterProvider,
+  useNavigate,
 } from '@tanstack/react-router'
 import {
   autoSignIn,
@@ -19,7 +20,7 @@ import {
 } from 'aws-amplify/auth'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DEFAULT_DRAFT, useOnboardingStore } from '../store'
-import { HomePage } from './home-page'
+import { FindPicksForm } from './find-picks-form'
 import { SignUpPage } from './sign-up-page'
 
 vi.mock('aws-amplify/auth', () => ({
@@ -50,6 +51,19 @@ vi.mock('../hooks/use-moods', () => ({
   }),
 }))
 
+// Stands in for the home page, which lives in the home feature: the questions, and the headline people are sent back to.
+function QuestionsPage() {
+  const navigate = useNavigate()
+  return (
+    <>
+      <h1>Ran out of things to watch? The world didn't.</h1>
+      <FindPicksForm
+        onSubmit={() => void navigate({ to: '/onboarding/account' })}
+      />
+    </>
+  )
+}
+
 function renderAt(path: string) {
   const root = createRootRoute()
   const router = createRouter({
@@ -57,7 +71,7 @@ function renderAt(path: string) {
       createRoute({
         getParentRoute: () => root,
         path: '/',
-        component: HomePage,
+        component: QuestionsPage,
       }),
       createRoute({
         getParentRoute: () => root,
@@ -157,7 +171,10 @@ describe('SignUpPage', () => {
       await userEvent.click(
         await screen.findByRole('button', { name: 'Use a different account' }),
       )
-      expect(signOut).toHaveBeenCalled()
+      expect(signOut).toHaveBeenCalledWith({
+        global: false,
+        oauth: { redirectUrl: 'http://localhost:5173/onboarding/account' },
+      })
       expect(await screen.findByLabelText('Email')).toBeInTheDocument()
       expect(
         screen.getByRole('list', { name: 'Your answers' }),
@@ -256,7 +273,10 @@ describe('SignUpPage', () => {
     await userEvent.click(
       await screen.findByRole('button', { name: 'Continue with Google' }),
     )
-    expect(signInWithRedirect).toHaveBeenCalledWith({ provider: 'Google' })
+    expect(signInWithRedirect).toHaveBeenCalledWith({
+      provider: 'Google',
+      options: { prompt: 'SELECT_ACCOUNT' },
+    })
   })
 
   it('links back to the questions to edit the answers', async () => {
@@ -274,7 +294,7 @@ describe('SignUpPage', () => {
   })
 })
 
-describe('HomePage', () => {
+describe('the questions on the home page', () => {
   beforeEach(() => {
     useOnboardingStore.setState({ draft: DEFAULT_DRAFT })
   })
@@ -283,7 +303,9 @@ describe('HomePage', () => {
     const router = renderAt('/')
     await userEvent.click(await screen.findByRole('button', { name: /cozy/i }))
     await userEvent.click(
-      screen.getByRole('button', { name: /create free account/i }),
+      screen.getByRole('button', {
+        name: /create free account and get my picks/i,
+      }),
     )
     await screen.findByRole('heading', { name: 'Create your free account' })
     expect(router.state.location.pathname).toBe('/onboarding/account')

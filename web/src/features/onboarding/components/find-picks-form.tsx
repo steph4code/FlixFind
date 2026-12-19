@@ -1,15 +1,14 @@
 import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
 import { useTranslation } from 'react-i18next'
-import { Info } from 'lucide-react'
 import { Button } from '@/components/button'
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/card'
 import { FormErrorSummary } from '@/components/field'
-import { Link } from '@/components/link'
 import { TextareaField } from '@/components/textarea-field'
 import { ToggleGroupField } from '@/components/toggle-group-field'
 import { useMoods } from '../hooks/use-moods'
 import { useTranslatedResolver } from '@/lib/forms/use-translated-resolver'
+import { useDayPeriod } from '@/lib/use-time-of-day'
 import {
   findPicksSchema,
   NOTES_MAX_LENGTH,
@@ -20,12 +19,21 @@ import { queryFallback } from './query-fallback'
 import { useOnboardingStore } from '../store'
 
 type FindPicksFormProps = {
+  /** The heading of the card. Defaults to the "today" or "tonight" wording for the time of day. */
+  title?: string
+  /** Added to the card, for example a shadow where it floats beside the pitch. */
+  className?: string
   /** Called with valid answers. The draft is already saved, so the next step can read it. */
   onSubmit?: (values: FindPicksValues) => void
 }
 
-export function FindPicksForm({ onSubmit }: FindPicksFormProps) {
+export function FindPicksForm({
+  title,
+  className,
+  onSubmit,
+}: FindPicksFormProps) {
   const { t } = useTranslation()
+  const period = useDayPeriod()
   const draft = useOnboardingStore((state) => state.draft)
   const setDraft = useOnboardingStore((state) => state.setDraft)
   const moods = useMoods()
@@ -35,6 +43,19 @@ export function FindPicksForm({ onSubmit }: FindPicksFormProps) {
     resolver,
     defaultValues: draft,
   })
+
+  // A saved answer can name a mood that has since been renamed or retired; drop it once the real list is known.
+  const moodOptions = moods.data
+  useEffect(() => {
+    if (!moodOptions) return
+    const known = new Set(moodOptions.map((option) => option.value))
+    const chosen = form.getValues('moods')
+    if (chosen.some((mood) => !known.has(mood)))
+      form.setValue(
+        'moods',
+        chosen.filter((mood) => known.has(mood)),
+      )
+  }, [moodOptions, form])
 
   // Keep answers in the draft so they survive the sign-up step.
   const values = useWatch({ control: form.control })
@@ -53,10 +74,10 @@ export function FindPicksForm({ onSubmit }: FindPicksFormProps) {
   }))
 
   return (
-    <Card>
+    <Card className={className}>
       <CardHeader>
-        <CardTitle className="text-2xl font-semibold">
-          {t('onboarding.title')}
+        <CardTitle className="text-3xl leading-tight font-extrabold tracking-tight">
+          {title ?? t(`onboarding.title.${period}`)}
         </CardTitle>
       </CardHeader>
       <CardContent>
@@ -70,7 +91,8 @@ export function FindPicksForm({ onSubmit }: FindPicksFormProps) {
             name="moods"
             label={t('onboarding.moodLabel')}
             type="multiple"
-            variant="chip"
+            variant="pill"
+            size="compact"
             options={moods.data ?? []}
             fallback={queryFallback(moods, {
               loading: t('onboarding.moodsLoading'),
@@ -99,14 +121,6 @@ export function FindPicksForm({ onSubmit }: FindPicksFormProps) {
             placeholder={t('onboarding.notesPlaceholder')}
           />
 
-          <p className="flex gap-3 rounded-field bg-ink-deep p-4 text-sm text-haze">
-            <Info
-              aria-hidden="true"
-              className="mt-0.5 size-4 shrink-0 text-marigold"
-            />
-            {t('onboarding.accountNote')}
-          </p>
-
           <FormErrorSummary
             errors={form.formState.errors}
             title={t('onboarding.errorSummaryTitle')}
@@ -115,13 +129,6 @@ export function FindPicksForm({ onSubmit }: FindPicksFormProps) {
           <Button type="submit" size="cta" fullWidth>
             {t('onboarding.submit')}
           </Button>
-
-          <p className="text-center text-sm text-haze">
-            {t('onboarding.haveAccount')}{' '}
-            <Link to="/sign-in" className="font-medium">
-              {t('onboarding.signIn')}
-            </Link>
-          </p>
         </form>
       </CardContent>
     </Card>

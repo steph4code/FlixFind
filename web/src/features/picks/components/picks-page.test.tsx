@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { TitleCardDto } from '@/lib/api/generated/types.gen'
 import { PicksPage } from './picks-page'
 import { makeTitle, renderWithRouter } from './test-utils'
@@ -25,6 +25,10 @@ vi.mock('../hooks/use-search-filters', () => ({
   useSearchFilters: () => searchFilters.value,
 }))
 vi.mock('../hooks/use-search-text', () => ({ useSearchText: () => 'cozy' }))
+const notes = vi.hoisted(() => ({ value: '' }))
+vi.mock('../hooks/use-search-notes', () => ({
+  useSearchNotes: () => notes.value,
+}))
 vi.mock('../hooks/use-mood-labels', () => ({
   useMoodLabels: () => ['Cozy'],
 }))
@@ -57,10 +61,22 @@ function setSearch(titles: TitleCardDto[], extra = {}) {
 const many = (n: number) =>
   Array.from({ length: n }, (_, i) => makeTitle(i + 1))
 
+/** Sets the clock to a time on a December day, without freezing timers. */
+function setClock(hour: number) {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(new Date(2026, 11, 17, hour, 30))
+}
+
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 beforeEach(() => {
+  setClock(20)
   search.fetchNextPage.mockReset()
   searchPages.mockReset()
   searchFilters.value = { subtitles: 'any' }
+  notes.value = ''
 })
 
 describe('PicksPage', () => {
@@ -74,12 +90,46 @@ describe('PicksPage', () => {
     setSearch(many(3))
     await renderWithRouter(<PicksPage />)
 
-    expect(searchPages).toHaveBeenCalledWith('cozy', 'US', {
-      kind: 'tv',
-      youngestViewer: '7-9',
-      minEpisodes: 10,
-      subtitles: 'english',
+    expect(searchPages).toHaveBeenCalledWith(
+      'cozy',
+      'US',
+      {
+        kind: 'tv',
+        youngestViewer: '7-9',
+        minEpisodes: 10,
+        subtitles: 'english',
+      },
+      '',
+    )
+  })
+
+  it('shows the services the person has and the note they typed', async () => {
+    notes.value = 'dystopian universe like divergent'
+    setSearch(many(3))
+    await renderWithRouter(<PicksPage />)
+
+    const services = await screen.findByRole('list', {
+      name: 'Your streaming services',
     })
+    expect(within(services).getByText('Netflix')).toBeInTheDocument()
+    expect(screen.getByText('Your note:')).toBeInTheDocument()
+    expect(
+      screen.getByText('dystopian universe like divergent'),
+    ).toBeInTheDocument()
+    expect(searchPages).toHaveBeenCalledWith(
+      'cozy',
+      'US',
+      expect.anything(),
+      'dystopian universe like divergent',
+    )
+  })
+
+  it('leaves out the note line when nothing was typed', async () => {
+    setSearch(many(3))
+    await renderWithRouter(<PicksPage />)
+
+    await screen.findByRole('heading', { level: 1 })
+    expect(screen.queryByText('Your note:')).toBeNull()
   })
 
   it('shows the heading, subtitle, chips and a link to edit the filters', async () => {
@@ -89,7 +139,7 @@ describe('PicksPage', () => {
     expect(
       await screen.findByRole('heading', {
         level: 1,
-        name: 'Your 10 for tonight',
+        name: 'Your recommendations for tonight',
       }),
     ).toBeInTheDocument()
     expect(
@@ -109,6 +159,20 @@ describe('PicksPage', () => {
       'href',
       '/onboarding/filters',
     )
+  })
+
+  it('says today instead of tonight before the evening', async () => {
+    setClock(10)
+    setSearch(many(12))
+    await renderWithRouter(<PicksPage />)
+
+    expect(
+      await screen.findByRole('heading', {
+        level: 1,
+        name: 'Your recommendations',
+      }),
+    ).toBeInTheDocument()
+    expect(screen.getByText('Your top pick today')).toBeInTheDocument()
   })
 
   it('lists ten picks in order, the first one featured', async () => {
@@ -149,19 +213,6 @@ describe('PicksPage', () => {
       await screen.findByRole('button', { name: 'Show 10 more' }),
     )
     expect(search.fetchNextPage).toHaveBeenCalledTimes(1)
-  })
-
-  it('credits JustWatch and IMDb, with a link to IMDb', async () => {
-    setSearch(many(3))
-    await renderWithRouter(<PicksPage />)
-
-    expect(
-      await screen.findByText('Streaming data from JustWatch'),
-    ).toBeInTheDocument()
-    expect(screen.getByRole('link', { name: /IMDb/ })).toHaveAttribute(
-      'href',
-      'https://www.imdb.com',
-    )
   })
 
   it('says so when nothing was found', async () => {

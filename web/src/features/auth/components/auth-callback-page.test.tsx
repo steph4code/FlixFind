@@ -10,6 +10,7 @@ import { getCurrentUser } from 'aws-amplify/auth'
 import { Hub } from 'aws-amplify/utils'
 import { act } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { rememberReturnTo } from '@/lib/auth/redirect'
 import { AuthCallbackPage } from './auth-callback-page'
 
 vi.mock('aws-amplify/auth', () => ({ getCurrentUser: vi.fn() }))
@@ -37,6 +38,11 @@ function renderCallback() {
         path: '/onboarding/account',
         component: () => <p>Sign up page</p>,
       }),
+      createRoute({
+        getParentRoute: () => root,
+        path: '/watchlist',
+        component: () => <p>Watchlist page</p>,
+      }),
     ]),
     history: createMemoryHistory({ initialEntries: ['/auth/callback'] }),
   })
@@ -57,6 +63,7 @@ describe('AuthCallbackPage', () => {
   })
 
   afterEach(() => {
+    rememberReturnTo()
     window.history.replaceState({}, '', '/')
     vi.clearAllMocks()
   })
@@ -69,6 +76,13 @@ describe('AuthCallbackPage', () => {
     await act(async () => listener({ payload: { event: 'signedIn' } }))
     await screen.findByText('Where you watch page')
     expect(router.state.location.pathname).toBe('/onboarding/where-you-watch')
+  })
+
+  it('goes back to the page remembered by the sign-in page', async () => {
+    rememberReturnTo('/watchlist')
+    vi.mocked(getCurrentUser).mockResolvedValue({} as never)
+    renderCallback()
+    await screen.findByText('Watchlist page')
   })
 
   it('continues right away if the person is already signed in', async () => {

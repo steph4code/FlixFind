@@ -4,6 +4,7 @@ import { getCurrentUser } from 'aws-amplify/auth'
 import { Hub } from 'aws-amplify/utils'
 import { useTranslation } from 'react-i18next'
 import { Link } from '@/components/link'
+import { takeReturnTo } from '@/lib/auth/redirect'
 
 const NEXT_STEP = '/onboarding/where-you-watch'
 
@@ -22,7 +23,8 @@ export function AuthCallbackPage() {
     const finish = () => {
       if (done) return
       done = true
-      void navigate({ to: NEXT_STEP, replace: true })
+      // Signing in from the sign-in page goes back to where the person was headed; sign-up carries on.
+      void navigate({ to: takeReturnTo() ?? NEXT_STEP, replace: true })
     }
 
     const stop = Hub.listen('auth', ({ payload }) => {

@@ -1,5 +1,6 @@
 import { UserRound } from 'lucide-react'
 import { useTranslation } from 'react-i18next'
+import { AccountMenu } from '@/components/account-menu'
 import { Button } from '@/components/button'
 import { Link } from '@/components/link'
 import { Logo } from '@/components/logo'
@@ -31,7 +32,9 @@ export function OnboardingHeader({ currentStep }: OnboardingHeaderProps) {
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-x-6 gap-y-1 px-6 py-2">
         <Logo />
         <StepProgress steps={steps} currentStep={currentStep} />
-        {user ? (
+        {user?.signInMethod === 'google' ? (
+          <AccountMenu />
+        ) : user ? (
           <div className="flex items-center text-sm text-haze">
             <Tooltip content={signedInAs}>
               <Button

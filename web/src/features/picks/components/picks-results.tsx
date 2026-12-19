@@ -2,7 +2,6 @@ import { useTranslation } from 'react-i18next'
 import type { TitleCardDto } from '@/lib/api/generated/types.gen'
 import type { OwnedService } from '../../onboarding'
 import { countCountries } from '../pick-meta'
-import { TitleCredits } from '@/components/title-credits'
 import { EmptyResults } from './empty-results'
 import { PickCard } from './pick-card'
 import { PicksHeader } from './picks-header'
@@ -16,6 +15,8 @@ type PicksResultsProps = {
   moodLabels: readonly string[]
   /** The answers behind the picks, already translated. */
   chips: readonly string[]
+  /** What the person typed in the notes box. Empty when nothing. */
+  notes?: string
   canShowMore: boolean
   isFetchingMore: boolean
   onShowMore: () => void
@@ -27,6 +28,7 @@ export function PicksResults({
   myServices,
   moodLabels,
   chips,
+  notes = '',
   canShowMore,
   isFetchingMore,
   onShowMore,
@@ -39,6 +41,8 @@ export function PicksResults({
         moodLabels={moodLabels}
         countryCount={countCountries(titles)}
         chips={chips}
+        services={myServices.map((service) => service.name)}
+        notes={notes}
       />
       {titles.length === 0 ? (
         <EmptyResults />
@@ -63,7 +67,6 @@ export function PicksResults({
           {canShowMore ? (
             <ShowMore onShowMore={onShowMore} isLoading={isFetchingMore} />
           ) : null}
-          <TitleCredits />
         </>
       )}
     </main>

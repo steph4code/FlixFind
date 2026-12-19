@@ -1,5 +1,6 @@
 import { Bookmark } from 'lucide-react'
 import { Toggle } from '@/components/toggle'
+import { Tooltip } from '@/components/tooltip'
 import { cn } from '@/lib/utils'
 
 type BookmarkToggleProps = {
@@ -8,6 +9,8 @@ type BookmarkToggleProps = {
   onPressedChange: (pressed: boolean) => void
   /** Already translated, for example "Save Dark to watch later". Read out as the button's name. */
   label: string
+  /** A short hint shown on hover and keyboard focus, already translated, for example "Save to watch later". */
+  tooltip?: string
   disabled?: boolean
   className?: string
 }
@@ -17,10 +20,11 @@ export function BookmarkToggle({
   pressed,
   onPressedChange,
   label,
+  tooltip,
   disabled,
   className,
 }: BookmarkToggleProps) {
-  return (
+  const toggle = (
     <Toggle
       aria-label={label}
       pressed={pressed}
@@ -38,4 +42,5 @@ export function BookmarkToggle({
       />
     </Toggle>
   )
+  return tooltip ? <Tooltip content={tooltip}>{toggle}</Tooltip> : toggle
 }

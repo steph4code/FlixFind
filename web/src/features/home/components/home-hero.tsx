@@ -2,29 +2,33 @@ import { useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { useTranslation } from 'react-i18next'
 import { Button } from '@/components/button'
+import { Label } from '@/components/label'
 import { Link } from '@/components/link'
+import { Textarea } from '@/components/textarea'
 import { ToggleGroup } from '@/components/toggle-group'
 import {
   accountQueryOptions,
+  NOTES_MAX_LENGTH,
   queryFallback,
   useMoods,
   useOnboardingStore,
 } from '../../onboarding'
 import { useHomeServices } from '../hooks/use-home-services'
-import { useTimeOfDay } from '../hooks/use-time-of-day'
+import { useDayPeriod, useTimeOfDay } from '@/lib/use-time-of-day'
 import { limitMoods } from '../moods'
 import { WhereYouWatchDialog } from './where-you-watch-dialog'
 
 /**
- * The top of the signed-in home: a greeting for the time of day, the question, a couple of mood chips, the button
+ * The top of the signed-in home: a greeting for the time of day, the question, a couple of mood chips, an optional note, the button
  * to the picks form, and where the person watches with a way to change it.
  */
 export function HomeHero() {
   const { t } = useTranslation()
   const when = useTimeOfDay()
-  const period = when === 'evening' ? 'night' : 'day'
+  const period = useDayPeriod()
   const moods = useMoods()
   const draftMoods = useOnboardingStore((s) => s.draft.moods)
+  const draftNotes = useOnboardingStore((s) => s.draft.notes)
   const setDraft = useOnboardingStore((s) => s.setDraft)
   const account = useQuery(accountQueryOptions())
   const services = useHomeServices()
@@ -75,6 +79,19 @@ export function HomeHero() {
               error: t('onboarding.moodsLoadError'),
               onRetry: () => void moods.refetch(),
             })}
+      </div>
+
+      <div className="mt-8 flex max-w-2xl flex-col gap-2">
+        <Label htmlFor="home-notes" optionalText={t('onboarding.optional')}>
+          {t('onboarding.notesLabel')}
+        </Label>
+        <Textarea
+          id="home-notes"
+          value={draftNotes}
+          maxLength={NOTES_MAX_LENGTH}
+          placeholder={t('onboarding.notesPlaceholder')}
+          onChange={(event) => setDraft({ notes: event.target.value })}
+        />
       </div>
 
       <div className="mt-8 flex flex-col gap-4 sm:flex-row sm:items-center">

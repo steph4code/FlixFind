@@ -202,6 +202,15 @@ describe('FavoritesPanel', () => {
     ).toBeInTheDocument()
   })
 
+  it('says nothing about matches until there are two characters', async () => {
+    const user = userEvent.setup()
+    renderWithClient(<FavoritesPanel />)
+
+    await user.type(await screen.findByRole('combobox'), 'z')
+
+    expect(screen.queryByText(/We couldn't find/)).not.toBeInTheDocument()
+  })
+
   it('stops offering the search at three, and takes a favorite off with its remove button (the title stays liked)', async () => {
     const user = userEvent.setup()
     saved = [liked(1), liked(2), liked(3)]

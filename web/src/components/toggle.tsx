@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react'
+import type { ComponentProps, ReactNode } from 'react'
 import { Toggle as TogglePrimitive } from '@/components/shadcn/toggle'
 import { cn } from '@/lib/utils'
 
@@ -11,7 +11,11 @@ type ToggleProps = {
   onPressedChange: (pressed: boolean) => void
   disabled?: boolean
   className?: string
-}
+} & Omit<
+  ComponentProps<typeof TogglePrimitive>,
+  'variant' | 'size' | 'defaultPressed' | 'asChild'
+>
+// The rest is passed through so a Tooltip (or any Radix `asChild` trigger) can attach its handlers and ref.
 
 /** A text button that stays pressed (`aria-pressed`). Quiet until pressed, then it gets a bordered, raised tile. */
 export function Toggle({
@@ -21,9 +25,11 @@ export function Toggle({
   onPressedChange,
   disabled,
   className,
+  ...rest
 }: ToggleProps) {
   return (
     <TogglePrimitive
+      {...rest}
       aria-label={ariaLabel}
       pressed={pressed}
       onPressedChange={onPressedChange}

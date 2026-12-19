@@ -43,6 +43,24 @@ describe('BookmarkToggle', () => {
     expect(button.querySelector('svg')).toHaveAttribute('aria-hidden', 'true')
   })
 
+  it('shows its tooltip on hover and keeps the label as its name', async () => {
+    const user = userEvent.setup()
+    render(
+      <BookmarkToggle
+        label="Save Dark to watch later"
+        tooltip="Save to watch later"
+        pressed={false}
+        onPressedChange={() => {}}
+      />,
+    )
+    await user.hover(
+      screen.getByRole('button', { name: 'Save Dark to watch later' }),
+    )
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+      'Save to watch later',
+    )
+  })
+
   it('does nothing when disabled', async () => {
     const user = userEvent.setup()
     const onChange = vi.fn()

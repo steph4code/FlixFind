@@ -8,7 +8,7 @@ type PicksLoadingProps = {
   moodLabels: string[]
 }
 
-/** The full-page wait while the search runs: a globe, "Finding your 10...", and tiles filling up. */
+/** The full-page wait while the search runs: a globe, "Finding your recommendations...", and tiles filling up. */
 export function PicksLoading({ moodLabels }: PicksLoadingProps) {
   const { t, i18n } = useTranslation()
 

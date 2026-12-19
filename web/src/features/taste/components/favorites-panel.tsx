@@ -6,7 +6,7 @@ import { Label } from '@/components/label'
 import { LoadError } from '@/components/load-error'
 import { RemovableChip } from '@/components/removable-chip'
 import { useFavorites } from '@/features/reactions'
-import { useTitleLookup } from '../hooks/use-title-lookup'
+import { MIN_LOOKUP_LENGTH, useTitleLookup } from '../hooks/use-title-lookup'
 import { titleMeta } from '../title-meta'
 import { TitlePoster } from './title-poster'
 
@@ -31,11 +31,12 @@ export function FavoritesPanel() {
     leading: <TitlePoster posterPath={title.posterPath} />,
   }))
   const typed = query.trim()
-  const status = !typed
-    ? ''
-    : lookup.isLoading
-      ? t('taste.favorites.searching')
-      : t('taste.favorites.results', { count: options.length, query: typed })
+  const status =
+    typed.length < MIN_LOOKUP_LENGTH
+      ? ''
+      : lookup.isLoading
+        ? t('taste.favorites.searching')
+        : t('taste.favorites.results', { count: options.length, query: typed })
 
   const label = t(
     favorites.length === 0
@@ -99,6 +100,7 @@ export function FavoritesPanel() {
                 actionLabel={t('taste.favorites.add')}
                 emptyText={t('taste.favorites.empty', { query: typed })}
                 status={status}
+                minQueryLength={MIN_LOOKUP_LENGTH}
                 loading={lookup.isLoading}
               />
             </div>

@@ -10,6 +10,7 @@ import { Link } from '@/components/link'
 import { TextareaField } from '@/components/textarea-field'
 import { ToggleGroupField } from '@/components/toggle-group-field'
 import { useTranslatedResolver } from '@/lib/forms/use-translated-resolver'
+import { useDayPeriod } from '@/lib/use-time-of-day'
 import {
   accountQueryOptions,
   NOTES_MAX_LENGTH,
@@ -19,7 +20,6 @@ import {
   useOnboardingStore,
 } from '../../onboarding'
 import { KINDS, useTonightStore, VIEWERS } from '../../picks'
-import { useTimeOfDay } from '../hooks/use-time-of-day'
 import { limitMoods } from '../moods'
 import { findTonightSchema, type FindTonightValues } from '../schemas'
 import { ProfileCard } from './profile-card'
@@ -32,7 +32,7 @@ type FormProps = {
 function FindPicksFormBody({ savedSubtitles }: FormProps) {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  const period = useTimeOfDay() === 'evening' ? 'night' : 'day'
+  const period = useDayPeriod()
   const draft = useOnboardingStore((s) => s.draft)
   const setDraft = useOnboardingStore((s) => s.setDraft)
   const tonight = useTonightStore()
@@ -149,7 +149,7 @@ function FindPicksFormBody({ savedSubtitles }: FormProps) {
 /** "Tonight's picks": the questions that change from one night to the next, beside what we already know from the profile. */
 export function FindPicksPage() {
   const { t } = useTranslation()
-  const period = useTimeOfDay() === 'evening' ? 'night' : 'day'
+  const period = useDayPeriod()
   const account = useQuery(accountQueryOptions())
 
   return (

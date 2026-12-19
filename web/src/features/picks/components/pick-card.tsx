@@ -2,6 +2,7 @@ import { useTranslation } from 'react-i18next'
 import { PosterCard } from '@/components/poster-card'
 import type { TitleCardDto } from '@/lib/api/generated/types.gen'
 import { posterUrl } from '@/lib/tmdb'
+import { useDayPeriod } from '@/lib/use-time-of-day'
 import { cn } from '@/lib/utils'
 import type { OwnedService } from '../../onboarding'
 import { firstOwnedService, pickMeta } from '@/lib/title-meta'
@@ -30,6 +31,7 @@ export function PickCard({
   className,
 }: PickCardProps) {
   const { t, i18n } = useTranslation()
+  const period = useDayPeriod()
   const service = firstOwnedService(title, myServices)
 
   const poster = (
@@ -47,7 +49,7 @@ export function PickCard({
     <div className="flex min-w-0 flex-col gap-1.5">
       {featured ? (
         <p className="text-sm font-medium text-marigold">
-          {t('picks.card.top')}
+          {t(`picks.card.top.${period}`)}
         </p>
       ) : null}
       <h2

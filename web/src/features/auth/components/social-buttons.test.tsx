@@ -18,6 +18,12 @@ describe('SocialButtons', () => {
     expect(screen.getAllByRole('button')).toHaveLength(1)
   })
 
+  it('shows the Google icon without adding to the button name', () => {
+    render(<SocialButtons onSelect={vi.fn()} />)
+    const button = screen.getByRole('button', { name: 'Continue with Google' })
+    expect(button.querySelector('svg[aria-hidden="true"]')).not.toBeNull()
+  })
+
   it('can be disabled', () => {
     render(<SocialButtons onSelect={vi.fn()} disabled />)
     expect(

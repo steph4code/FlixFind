@@ -34,6 +34,7 @@ const meta = {
     myServices: [{ slug: 'netflix', name: 'Netflix' }],
     moodLabels: ['Cozy'],
     chips: ['Cozy', 'Subtitles are fine', 'Shows and films', 'IMDb 7+'],
+    notes: 'dystopian universe like divergent',
     canShowMore: true,
     isFetchingMore: false,
     onShowMore: () => {},

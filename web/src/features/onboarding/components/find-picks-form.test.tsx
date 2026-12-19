@@ -45,7 +45,9 @@ describe('FindPicksForm', () => {
   it('shows an error when no mood is picked', async () => {
     const onSubmit = renderForm()
     await userEvent.click(
-      await screen.findByRole('button', { name: /create free account/i }),
+      await screen.findByRole('button', {
+        name: /create free account and get my picks/i,
+      }),
     )
     expect(
       (await screen.findAllByText('Pick at least one mood.')).length,
@@ -64,7 +66,9 @@ describe('FindPicksForm', () => {
       'Like Succession',
     )
     await userEvent.click(
-      screen.getByRole('button', { name: /create free account/i }),
+      screen.getByRole('button', {
+        name: /create free account and get my picks/i,
+      }),
     )
     await waitFor(() => expect(onSubmit).toHaveBeenCalled())
     expect(onSubmit.mock.calls[0][0]).toEqual({

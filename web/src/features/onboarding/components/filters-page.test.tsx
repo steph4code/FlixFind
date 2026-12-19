@@ -104,8 +104,23 @@ function renderPage() {
 
 const button = (name: string | RegExp) => screen.getByRole('button', { name })
 
-// Single-choice groups (what you're up for, the quality bar) are radios; the rest are toggle buttons.
+// Single-choice groups (what you're up for, series length) are radios; the rest are toggle buttons.
 const radio = (name: string | RegExp) => screen.getByRole('radio', { name })
+
+const ratingSlider = () =>
+  screen.getByRole('slider', { name: 'Minimum IMDb rating' })
+const votesSelect = () =>
+  screen.getByRole('combobox', { name: 'Minimum number of IMDb ratings' })
+
+/** Moves the rating slider to a step: Any, 6.0+, 7.0+ or 8.0+ (one arrow key per step). */
+async function slideRatingTo(step: number) {
+  ratingSlider().focus()
+  await userEvent.keyboard(`{Home}${'{ArrowRight}'.repeat(step)}`)
+}
+async function pickVotes(name: string) {
+  await userEvent.click(votesSelect())
+  await userEvent.click(await screen.findByRole('option', { name }))
+}
 
 async function ready() {
   await screen.findByRole('heading', { name: 'Set your filters' })
@@ -146,16 +161,9 @@ describe('FiltersPage', () => {
       expect(radio(name)).toBeInTheDocument()
     for (const name of ['Just me', 'With kids'])
       expect(button(name)).toBeInTheDocument()
-    for (const name of [
-      '6.0+',
-      '7.0+',
-      '8.0+',
-      '1K+',
-      '10K+',
-      '100K+',
-      '6+ eps',
-      '20+ eps',
-    ])
+    expect(ratingSlider()).toHaveAttribute('aria-valuetext', 'Any')
+    expect(votesSelect()).toBeInTheDocument()
+    for (const name of ['6+ eps', '20+ eps'])
       expect(radio(name)).toBeInTheDocument()
     for (const name of ['Sexual violence', 'Drug use', 'Jump scares'])
       expect(button(name)).toHaveAttribute('aria-pressed', 'false')
@@ -166,7 +174,7 @@ describe('FiltersPage', () => {
     await ready()
 
     expect(radio('Either')).toHaveAttribute('aria-checked', 'true')
-    expect(screen.getByText('Nothing left out')).toBeInTheDocument()
+    expect(screen.queryByText(/left out/)).not.toBeInTheDocument()
     expect(screen.queryByText('Youngest viewer')).not.toBeInTheDocument()
   })
 
@@ -221,34 +229,6 @@ describe('FiltersPage', () => {
     expect(radio('10+ eps')).toBeEnabled()
   })
 
-  it('counts what is left out, announcing the change', async () => {
-    renderPage()
-    await ready()
-
-    await userEvent.click(button('Sexual violence'))
-    await userEvent.click(button('Drug use'))
-    expect(screen.getByText('2 left out')).toHaveAttribute(
-      'aria-live',
-      'polite',
-    )
-
-    await userEvent.click(button('Drug use'))
-    expect(screen.getByText('1 left out')).toBeInTheDocument()
-  })
-
-  it('credits IMDb with a link next to the ratings', async () => {
-    renderPage()
-    await ready()
-
-    const link = screen.getByRole('link', {
-      name: /IMDb \(https:\/\/www\.imdb\.com\)/,
-    })
-    expect(link).toHaveAttribute('href', 'https://www.imdb.com')
-    expect(link.parentElement).toHaveTextContent(
-      /Information courtesy of IMDb .* Used with permission\./,
-    )
-  })
-
   it('asks for the youngest viewer before continuing, linking to the field', async () => {
     renderPage()
     await ready()
@@ -277,8 +257,8 @@ describe('FiltersPage', () => {
     await userEvent.click(
       await screen.findByRole('option', { name: '16 and over' }),
     )
-    await userEvent.click(radio('7.0+'))
-    await userEvent.click(radio('1K+'))
+    await slideRatingTo(2)
+    await pickVotes('1K+')
     await userEvent.click(button('Jump scares'))
     await userEvent.click(button('Continue'))
 
@@ -342,10 +322,9 @@ describe('FiltersPage', () => {
     await ready()
 
     // This session's answers win over what the account has saved.
-    expect(radio('8.0+')).toHaveAttribute('aria-checked', 'true')
+    expect(ratingSlider()).toHaveAttribute('aria-valuetext', '8 and up')
     expect(button('Drug use')).toHaveAttribute('aria-pressed', 'true')
     expect(button('Jump scares')).toHaveAttribute('aria-pressed', 'false')
-    expect(screen.getByText('1 left out')).toBeInTheDocument()
   })
 
   it('starts from the saved defaults when this session has no answers', async () => {
@@ -357,11 +336,10 @@ describe('FiltersPage', () => {
     renderPage()
     await ready()
 
-    expect(radio('7.0+')).toHaveAttribute('aria-checked', 'true')
-    expect(radio('10K+')).toHaveAttribute('aria-checked', 'true')
+    expect(ratingSlider()).toHaveAttribute('aria-valuetext', '7 and up')
+    expect(votesSelect()).toHaveTextContent('10K+')
     expect(button('Sexual violence')).toHaveAttribute('aria-pressed', 'true')
     expect(button('Drug use')).toHaveAttribute('aria-pressed', 'true')
-    expect(screen.getByText('2 left out')).toBeInTheDocument()
     // What describes this evening is never taken from the account.
     expect(radio('Either')).toHaveAttribute('aria-checked', 'true')
     expect(button('With kids')).toHaveAttribute('aria-pressed', 'false')
@@ -372,8 +350,7 @@ describe('FiltersPage', () => {
     renderPage()
     await ready()
 
-    for (const name of ['6.0+', '7.0+', '8.0+'])
-      expect(radio(name)).toHaveAttribute('aria-checked', 'false')
+    expect(ratingSlider()).toHaveAttribute('aria-valuetext', 'Any')
   })
 
   it('saves only what describes the person, and sends no limit as null', async () => {
@@ -398,8 +375,7 @@ describe('FiltersPage', () => {
     await ready()
 
     await userEvent.click(button('Drug use'))
-    // "Any" appears once per quality group; the first is the rating.
-    await userEvent.click(screen.getAllByRole('radio', { name: 'Any' })[0])
+    await slideRatingTo(0)
     await userEvent.click(button('Continue'))
 
     await screen.findByText('Taste page')

@@ -35,7 +35,7 @@ const meta = {
   component: PairingCard,
   args: {
     pairing,
-    myServices: [{ slug: 'netflix', name: 'Netflix' }],
+    streaming: 'Netflix · US',
     saved: false,
     onToggleSaved: () => {},
   },
@@ -56,4 +56,11 @@ export const Default: Story = {}
 export const Saved: Story = { args: { saved: true } }
 
 /** None of the person's services carries it. */
-export const NotOnYourServices: Story = { args: { myServices: [] } }
+export const NotOnYourServices: Story = {
+  args: { streaming: 'Not on your services' },
+}
+
+/** For a visitor: one service that carries it, and no save button because saving needs an account. */
+export const Visitor: Story = {
+  args: { streaming: 'Netflix', saved: undefined, onToggleSaved: undefined },
+}

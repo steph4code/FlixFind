@@ -1,11 +1,33 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { fetchAuthSession, getCurrentUser, signOut } from 'aws-amplify/auth'
+import { appUrlFor, type SIGN_OUT_RETURN_PATHS } from './config'
 
 export const currentUserQueryKey = ['auth', 'current-user'] as const
 
 export type SignInMethod = 'password' | 'google'
 
-export type CurrentUser = { email?: string; signInMethod?: SignInMethod }
+export type CurrentUser = {
+  email?: string
+  /** From the ID token's name claim; Google accounts have one, password accounts don't. */
+  name?: string
+  signInMethod?: SignInMethod
+}
+
+/** The person's display name from the ID token: `name`, else given and family name, else undefined. */
+export function nameFromPayload(
+  payload: Record<string, unknown>,
+): string | undefined {
+  const text = (value: unknown) =>
+    typeof value === 'string' && value.trim() ? value.trim() : undefined
+  return (
+    text(payload.name) ??
+    text(
+      [text(payload.given_name), text(payload.family_name)]
+        .filter(Boolean)
+        .join(' '),
+    )
+  )
+}
 
 /**
  * How the person signs in, from their ID token. Google users arrive through the hosted UI, so the
@@ -35,6 +57,7 @@ async function loadCurrentUser(): Promise<CurrentUser | null> {
     const email = payload?.email
     return {
       email: typeof email === 'string' ? email : undefined,
+      name: payload ? nameFromPayload(payload) : undefined,
       signInMethod: payload ? signInMethodFromPayload(payload) : undefined,
     }
   } catch {
@@ -50,10 +73,21 @@ export function useCurrentUser() {
   })
 }
 
+export type SignOutOptions = {
+  /** Where Google users land after the hosted sign-out. Defaults to the home page. */
+  returnTo?: (typeof SIGN_OUT_RETURN_PATHS)[number]
+}
+
 export function useSignOut() {
   const queryClient = useQueryClient()
   return useMutation({
-    mutationFn: () => signOut(),
+    mutationFn: (options?: SignOutOptions) =>
+      options?.returnTo
+        ? signOut({
+            global: false,
+            oauth: { redirectUrl: appUrlFor(options.returnTo) },
+          })
+        : signOut(),
     onSuccess: () => {
       queryClient.setQueryData(currentUserQueryKey, null)
     },

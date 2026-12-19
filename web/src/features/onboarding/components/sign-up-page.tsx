@@ -9,9 +9,9 @@ import {
   useConfirmSignUp,
   useResendCode,
   useSignUp,
+  useSocialSignIn,
 } from '@/features/auth'
 import { authErrorKey } from '@/lib/auth/errors'
-import { signInWithSocial } from '@/lib/auth/social'
 import { useCurrentUser, useSignOut } from '@/lib/auth/use-current-user'
 import { useOnboardingStore } from '../store'
 import { AccountCard } from './account-card'
@@ -29,13 +29,16 @@ export function SignUpPage() {
   const hasAnswers = useOnboardingStore((state) => state.draft.moods.length > 0)
   // Set once the account exists and Cognito has emailed a code.
   const [pendingEmail, setPendingEmail] = useState<string | null>(null)
-  const [socialError, setSocialError] = useState<string>()
 
   const signUp = useSignUp()
   const confirm = useConfirmSignUp()
   const resend = useResendCode()
   const { data: user } = useCurrentUser()
   const signOut = useSignOut()
+  const social = useSocialSignIn(
+    // Already signed in (for example from an earlier visit): carry on.
+    () => void navigate({ to: NEXT_STEP }),
+  )
 
   // Nothing to keep yet, so send people back to answer the questions first.
   if (!hasAnswers) return <Navigate to="/" replace />
@@ -69,7 +72,9 @@ export function SignUpPage() {
           <SignedInCard
             email={user.email}
             onContinue={() => void navigate({ to: NEXT_STEP })}
-            onSwitchAccount={() => signOut.mutate()}
+            onSwitchAccount={() =>
+              signOut.mutate({ returnTo: '/onboarding/account' })
+            }
             isSwitching={signOut.isPending}
           />
         ) : pendingEmail ? (
@@ -104,7 +109,7 @@ export function SignUpPage() {
         ) : (
           <AccountCard
             isPending={signUp.isPending}
-            error={errorText(signUp.error) ?? socialError}
+            error={errorText(signUp.error) ?? social.error}
             onSubmit={(values) =>
               signUp.mutate(values, {
                 onSuccess: ({ needsConfirmation }) => {
@@ -113,21 +118,7 @@ export function SignUpPage() {
                 },
               })
             }
-            onSocial={(provider) => {
-              setSocialError(undefined)
-              // Leaves the site for the provider, so only a failure comes back here.
-              signInWithSocial(provider).catch((error: unknown) => {
-                // Already signed in (for example from an earlier visit): carry on.
-                if (
-                  error instanceof Error &&
-                  error.name === 'UserAlreadyAuthenticatedException'
-                ) {
-                  void navigate({ to: NEXT_STEP })
-                  return
-                }
-                setSocialError(t(authErrorKey(error)))
-              })
-            }}
+            onSocial={social.start}
           />
         )}
       </main>

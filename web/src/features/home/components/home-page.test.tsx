@@ -223,6 +223,16 @@ describe('signed-in home', () => {
     ).toBeInTheDocument()
   })
 
+  it('keeps a note typed on the home page in the draft', async () => {
+    const user = userEvent.setup()
+    renderHome()
+    await user.type(
+      await screen.findByLabelText(/Anything else we should know\?/),
+      'Like Severance',
+    )
+    expect(useOnboardingStore.getState().draft.notes).toBe('Like Severance')
+  })
+
   it('keeps at most two moods, dropping the oldest', async () => {
     const user = userEvent.setup()
     renderHome()
@@ -253,7 +263,6 @@ describe('"If you like…"', () => {
       ),
     ).toBeInTheDocument()
     expect(within(card).getByText('On Netflix')).toBeInTheDocument()
-    expect(screen.getByText('Streaming data from JustWatch')).toBeVisible()
   })
 
   it('says a pair is not on their services when none carries it', async () => {

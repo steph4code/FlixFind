@@ -1,5 +1,6 @@
 import type { LucideIcon } from 'lucide-react'
 import { ToggleGroup, ToggleGroupItem } from '@/components/shadcn/toggle-group'
+import { Tooltip } from '@/components/tooltip'
 import { cn } from '@/lib/utils'
 
 export type RatingOption<T extends string> = {
@@ -7,6 +8,8 @@ export type RatingOption<T extends string> = {
   /** Already translated. Read out as the button's name; it is not shown on the button. */
   label: string
   icon: LucideIcon
+  /** A short hint shown on hover and keyboard focus, already translated, for example "Like". */
+  tooltip?: string
 }
 
 type RatingButtonsProps<T extends string> = {
@@ -57,19 +60,28 @@ export function RatingButtons<T extends string>({
         aria-label={ariaLabel}
         className={isIcon ? 'w-auto' : 'w-full'}
       >
-        {options.map(({ value: optionValue, label, icon: Icon }) => (
-          <ToggleGroupItem
-            key={optionValue}
-            value={optionValue}
-            aria-label={label}
-            className={cn(
-              'h-touch rounded-full border-[1.5px] border-line-strong bg-transparent text-white hover:bg-ink-selected hover:text-white data-[state=on]:border-marigold data-[state=on]:bg-marigold data-[state=on]:text-ink data-[state=on]:hover:bg-marigold data-[state=on]:hover:text-ink',
-              isIcon ? 'w-touch min-w-touch px-0' : 'flex-1',
-            )}
-          >
-            <Icon aria-hidden="true" className="size-5" />
-          </ToggleGroupItem>
-        ))}
+        {options.map(({ value: optionValue, label, icon: Icon, tooltip }) => {
+          const item = (
+            <ToggleGroupItem
+              key={optionValue}
+              value={optionValue}
+              aria-label={label}
+              className={cn(
+                'h-touch rounded-full border-[1.5px] border-line-strong bg-transparent text-white hover:bg-ink-selected hover:text-white data-[state=on]:border-marigold data-[state=on]:bg-marigold data-[state=on]:text-ink data-[state=on]:hover:bg-marigold data-[state=on]:hover:text-ink',
+                isIcon ? 'w-touch min-w-touch px-0' : 'flex-1',
+              )}
+            >
+              <Icon aria-hidden="true" className="size-5" />
+            </ToggleGroupItem>
+          )
+          return tooltip ? (
+            <Tooltip key={optionValue} content={tooltip}>
+              {item}
+            </Tooltip>
+          ) : (
+            item
+          )
+        })}
       </ToggleGroup>
       {isIcon ? null : (
         <p aria-live="polite" className="min-h-5 text-center text-sm text-haze">

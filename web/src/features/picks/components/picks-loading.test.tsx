@@ -7,7 +7,10 @@ describe('PicksLoading', () => {
     render(<PicksLoading moodLabels={[]} />)
     expect(screen.getByRole('status')).toHaveTextContent('Finding your picks')
     expect(
-      screen.getByRole('heading', { level: 1, name: 'Finding your 10...' }),
+      screen.getByRole('heading', {
+        level: 1,
+        name: 'Finding your recommendations...',
+      }),
     ).toBeInTheDocument()
   })
 

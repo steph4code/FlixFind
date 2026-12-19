@@ -170,7 +170,7 @@ describe('FindPicksPage', () => {
       screen.getByRole('textbox', { name: /Anything else/ }),
       'under 100 minutes',
     )
-    await user.click(screen.getByRole('button', { name: 'Show my 10 picks' }))
+    await user.click(screen.getByRole('button', { name: 'Show my picks' }))
 
     expect(await screen.findByText('Picks page')).toBeInTheDocument()
     expect(useOnboardingStore.getState().draft).toEqual({
@@ -192,7 +192,7 @@ describe('FindPicksPage', () => {
     renderPage()
 
     await user.click(
-      await screen.findByRole('button', { name: 'Show my 10 picks' }),
+      await screen.findByRole('button', { name: 'Show my picks' }),
     )
 
     expect(

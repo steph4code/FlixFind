@@ -10,9 +10,19 @@ function requireEnv(name: keyof ImportMetaEnv): string {
   return value
 }
 
+/** Where people land after the hosted sign-out when nothing says otherwise: the home page. */
+export const DEFAULT_SIGN_OUT_PATH = '/'
+
+/** Pages other than the home page that a sign-out may return to. Each must also be an allowed sign-out URL on the Cognito app client. */
+export const SIGN_OUT_RETURN_PATHS = ['/onboarding/account'] as const
+
+/** A full URL on this site for a path, built from VITE_APP_URL. */
+export function appUrlFor(path: string): string {
+  return `${requireEnv('VITE_APP_URL').replace(/\/$/, '')}${path}`
+}
+
 /** Configure Amplify Auth for our Cognito user pool. Call once at app start, before rendering. */
 export function configureAuth(): void {
-  const appUrl = requireEnv('VITE_APP_URL').replace(/\/$/, '')
   Amplify.configure({
     Auth: {
       Cognito: {
@@ -29,8 +39,11 @@ export function configureAuth(): void {
               'profile',
               'aws.cognito.signin.user.admin',
             ],
-            redirectSignIn: [`${appUrl}/auth/callback`],
-            redirectSignOut: [`${appUrl}/`],
+            redirectSignIn: [appUrlFor('/auth/callback')],
+            redirectSignOut: [
+              DEFAULT_SIGN_OUT_PATH,
+              ...SIGN_OUT_RETURN_PATHS,
+            ].map(appUrlFor),
             responseType: 'code',
           },
         },

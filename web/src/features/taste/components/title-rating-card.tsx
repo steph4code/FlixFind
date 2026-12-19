@@ -1,7 +1,6 @@
 import { useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { PosterCard } from '@/components/poster-card'
-import { countryName } from '@/lib/country-name'
 import type { TitleSummaryDto } from '@/lib/api/generated/types.gen'
 import { posterUrl } from '@/lib/tmdb'
 import { ReactionPicker } from '@/features/reactions'
@@ -18,12 +17,11 @@ export function TitleRatingCard({ title }: TitleRatingCardProps) {
 
   return (
     <li className="flex flex-col gap-3">
-      {/* The name and country are in the text below, so the poster is only decoration for a screen reader. */}
+      {/* The name is in the text below, so the poster is only decoration for a screen reader. */}
       <div aria-hidden="true">
         <PosterCard
           title={title.name}
           imageUrl={posterUrl(title.posterPath)}
-          tag={countryName(title.originCountry, i18n.language)}
           dimmed={notSeen}
           className="w-full"
         />

@@ -21,6 +21,11 @@ export const Saved: Story = {
 }
 export const Disabled: Story = { args: { disabled: true } }
 
+/** Hover or focus the button to see the hint. */
+export const WithTooltip: Story = {
+  args: { tooltip: 'Save to watch later' },
+}
+
 export const Interactive: Story = {
   render: (args) => {
     const [pressed, setPressed] = useState(false)

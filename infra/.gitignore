@@ -1,0 +1,9 @@
+# Downloaded providers and local working files
+.terraform/
+# State holds secrets. It lives in S3, never in git.
+*.tfstate
+*.tfstate.*
+crash.log
+# Local overrides
+*.tfvars
+*.auto.tfvars

@@ -1,11 +1,10 @@
 import { useId, useState } from 'react'
 import { useQuery } from '@tanstack/react-query'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { Label } from '@/components/label'
 import { Select } from '@/components/select'
-import { Slider, type SliderOption } from '@/components/slider'
+import { Slider } from '@/components/slider'
 import {
-  ANY,
   myFiltersQueryOptions,
   savedToFilters,
   useFilterOptions,
@@ -48,15 +47,6 @@ function RatingsControls({ saved, choices }: RatingsControlsProps) {
     save: (next, handlers) => mutation.mutate(next, handlers),
   })
 
-  const steps: SliderOption<string>[] = choices.ratings.map((option) => ({
-    value: option.value,
-    label: option.label,
-    valueText:
-      option.value === ANY
-        ? option.label
-        : t('settings.ratings.ratingValue', { value: Number(option.value) }),
-  }))
-
   return (
     <>
       <div className="grid gap-6 sm:grid-cols-2 sm:gap-10">
@@ -67,7 +57,7 @@ function RatingsControls({ saved, choices }: RatingsControlsProps) {
           <Slider
             aria-labelledby={ratingLabelId}
             aria-describedby={status === 'error' ? errorId : undefined}
-            options={steps}
+            options={choices.ratingSteps}
             value={values.minRating}
             onValueChange={(minRating) =>
               setValues((current) => ({ ...current, minRating }))
@@ -91,22 +81,6 @@ function RatingsControls({ saved, choices }: RatingsControlsProps) {
         {t('settings.ratings.votesHint')}
       </p>
       <SaveError id={errorId} status={status} onRetry={retry} />
-      <p className="text-sm text-haze">
-        <Trans
-          i18nKey="credits.imdb"
-          components={{
-            imdb: (
-              <a
-                href="https://www.imdb.com"
-                target="_blank"
-                rel="noopener noreferrer"
-                className="underline underline-offset-4"
-              />
-            ),
-            sr: <span className="sr-only" />,
-          }}
-        />
-      </p>
     </>
   )
 }

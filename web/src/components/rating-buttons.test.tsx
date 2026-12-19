@@ -28,6 +28,20 @@ function Example({ onChange }: { onChange?: (v: string | null) => void }) {
 }
 
 describe('RatingButtons', () => {
+  it('shows an option’s tooltip on hover', async () => {
+    const user = userEvent.setup()
+    render(
+      <RatingButtons
+        aria-label="What did you think of Dark?"
+        options={[{ ...options[0], tooltip: 'Like' }, options[2]]}
+        value={null}
+        onValueChange={() => {}}
+      />,
+    )
+    await user.hover(screen.getByRole('radio', { name: 'Liked it' }))
+    expect(await screen.findByRole('tooltip')).toHaveTextContent('Like')
+  })
+
   it('offers each rating by name in a named group', () => {
     render(<Example />)
     expect(

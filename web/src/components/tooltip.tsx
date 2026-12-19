@@ -19,7 +19,7 @@ export function Tooltip({ content, children }: TooltipProps) {
     <TooltipProvider delayDuration={200}>
       <TooltipPrimitive>
         <TooltipTrigger asChild>{children}</TooltipTrigger>
-        <TooltipContent className="rounded-field border border-line-strong bg-ink-deep px-3 py-2 text-sm text-white [&_svg]:hidden">
+        <TooltipContent className="rounded-field border border-line-strong bg-ink-deep px-3 py-2 text-sm text-white [&_svg]:hidden!">
           {content}
         </TooltipContent>
       </TooltipPrimitive>

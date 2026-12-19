@@ -47,6 +47,34 @@ describe('searchInfiniteQueryOptions', () => {
     })
   })
 
+  it('sends the notes trimmed', async () => {
+    searchTitles.mockResolvedValue({ data: { hasMore: false, page: 1 } })
+    const options = searchInfiniteQueryOptions(
+      'cozy',
+      'US',
+      none,
+      ' dystopian ',
+    )
+    await (options.queryFn as (c: unknown) => Promise<unknown>)({
+      pageParam: 1,
+      signal: undefined,
+    })
+
+    expect(
+      (searchTitles.mock.calls[0][0] as { body: unknown }).body,
+    ).toMatchObject({ notes: 'dystopian' })
+  })
+
+  it('sends null for notes when there are none', async () => {
+    expect(await sentBody(none)).toMatchObject({ notes: null })
+  })
+
+  it('has a different key when the notes change', () => {
+    expect(getSearchQueryKey('cozy', 'US', none, 'dystopian')).not.toEqual(
+      getSearchQueryKey('cozy', 'US', none),
+    )
+  })
+
   it('has a different key when the age band changes', () => {
     const other = { ...kids, youngestViewer: '10-12' }
     expect(getSearchQueryKey('cozy', 'US', kids)).not.toEqual(

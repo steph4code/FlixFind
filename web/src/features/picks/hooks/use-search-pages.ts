@@ -7,9 +7,10 @@ export function useSearchPages(
   text: string,
   country: string | undefined,
   filters: SearchFilters,
+  notes = '',
 ) {
   const query = useInfiniteQuery({
-    ...searchInfiniteQueryOptions(text, country, filters),
+    ...searchInfiniteQueryOptions(text, country, filters, notes),
     select: (data) => ({
       titles: data.pages.flatMap((page) => page.titles),
       // What the first page understood the text to mean.

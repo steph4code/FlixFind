@@ -1,6 +1,6 @@
 import { useEffect } from 'react'
 import { useForm, useWatch } from 'react-hook-form'
-import { Trans, useTranslation } from 'react-i18next'
+import { useTranslation } from 'react-i18next'
 import { useNavigate } from '@tanstack/react-router'
 import { ChevronLeft } from 'lucide-react'
 import { Button } from '@/components/button'
@@ -9,6 +9,7 @@ import { FormErrorSummary } from '@/components/field'
 import { Link } from '@/components/link'
 import { SelectField } from '@/components/select-field'
 import { Separator } from '@/components/separator'
+import { SliderField } from '@/components/slider-field'
 import type { ToggleGroupOption } from '@/components/toggle-group'
 import { ToggleGroupField } from '@/components/toggle-group-field'
 import { useTranslatedResolver } from '@/lib/forms/use-translated-resolver'
@@ -62,7 +63,6 @@ export function FiltersForm({ choices, defaults }: FiltersFormProps) {
 
   const kidsWatching = values.viewers.includes('kids')
   const moviesOnly = values.kind === 'movie'
-  const leftOut = values.leaveOut.length
   const submitting = save.isPending
 
   // Kind, viewers and episodes stay in this session; only the rating, votes and warnings are saved.
@@ -192,33 +192,24 @@ export function FiltersForm({ choices, defaults }: FiltersFormProps) {
         className="order-2 gap-0 py-6 lg:order-none"
       >
         <CardContent className="flex flex-col gap-6 px-6">
-          <div className="flex flex-col gap-1">
-            <h2
-              id="filters-quality-heading"
-              className="text-xl font-bold text-white"
-            >
-              {t('onboarding.filters.qualityHeading')}
-            </h2>
-            <p className="text-sm text-haze">
-              {t('onboarding.filters.qualityIntro')}
-            </p>
-          </div>
-          <ToggleGroupField
+          <h2
+            id="filters-quality-heading"
+            className="text-xl font-bold text-white"
+          >
+            {t('onboarding.filters.qualityHeading')}
+          </h2>
+          <SliderField
             control={form.control}
             name="minRating"
             label={t('onboarding.filters.ratingLabel')}
-            type="single"
-            variant="segmented"
-            options={choices.ratings}
+            options={choices.ratingSteps}
             disabled={submitting}
           />
-          <ToggleGroupField
+          <SelectField
             control={form.control}
             name="minVotes"
             label={t('onboarding.filters.votesLabel')}
             description={t('onboarding.filters.votesHint')}
-            type="single"
-            variant="segmented"
             options={choices.votes}
             disabled={submitting}
           />
@@ -236,22 +227,6 @@ export function FiltersForm({ choices, defaults }: FiltersFormProps) {
             options={choices.episodes}
             disabled={moviesOnly || submitting}
           />
-          <p className="text-sm text-haze">
-            <Trans
-              i18nKey="onboarding.filters.imdbCredit"
-              components={{
-                imdb: (
-                  <a
-                    href="https://www.imdb.com"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="underline underline-offset-4"
-                  />
-                ),
-                sr: <span className="sr-only" />,
-              }}
-            />
-          </p>
         </CardContent>
       </Card>
 
@@ -271,11 +246,6 @@ export function FiltersForm({ choices, defaults }: FiltersFormProps) {
             options={choices.contentWarnings}
             disabled={submitting}
           />
-          <p aria-live="polite" className="text-sm font-medium text-white">
-            {leftOut === 0
-              ? t('onboarding.filters.leftOutNone')
-              : t('onboarding.filters.leftOutCount', { count: leftOut })}
-          </p>
         </CardContent>
       </Card>
     </form>

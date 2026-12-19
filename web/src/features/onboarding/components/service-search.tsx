@@ -8,20 +8,24 @@ import { ToggleGroup } from '@/components/toggle-group'
 import type { ServiceOption } from '../hooks/use-service-options'
 
 type ServiceSearchProps = {
-  /** Services that are not in the main grid. */
+  /** Every service offered, grid and others, in the curated order. */
   options: readonly ServiceOption[]
-  /** Ids of the selected services among `options`, as strings. */
+  /** Ids of the services shown in the main grid. */
+  gridIds: ReadonlySet<number>
+  /** Ids of all selected services, as strings. */
   value: string[]
   onValueChange: (value: string[]) => void
   disabled?: boolean
 }
 
 /**
- * "Don't see yours?" panel. It lists the selected services from `options` plus the ones that match the
- * search, each once and in the original order, so a pick never moves when the search text changes.
+ * "Don't see yours?" panel. It searches every service. It lists the selected services that are not in
+ * the main grid plus the ones that match the search, each once and in the original order, so a pick
+ * never moves when the search text changes.
  */
 export function ServiceSearch({
   options,
+  gridIds,
   value,
   onValueChange,
   disabled,
@@ -35,7 +39,9 @@ export function ServiceSearch({
     ? options.filter((option) => option.label.toLowerCase().includes(needle))
     : []
   const shown = options.filter(
-    (option) => value.includes(option.value) || matches.includes(option),
+    (option) =>
+      (value.includes(option.value) && !gridIds.has(option.id)) ||
+      matches.includes(option),
   )
 
   const status = needle

@@ -60,3 +60,15 @@ export const Icon: Story = {
   },
   decorators: [],
 }
+
+/** Hover or focus a button to see its hint. */
+export const WithTooltips: Story = {
+  args: {
+    size: 'icon',
+    options: [
+      { ...options[0], tooltip: 'Like' },
+      { ...options[2], tooltip: 'Not for me' },
+    ],
+  },
+  decorators: [],
+}

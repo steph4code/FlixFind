@@ -1,5 +1,6 @@
-import { useNavigate, useLocation } from '@tanstack/react-router'
+import { useLocation, useNavigate } from '@tanstack/react-router'
 import { useTranslation } from 'react-i18next'
+import { AccountMenu } from '@/components/account-menu'
 import { Button } from '@/components/button'
 import { Link } from '@/components/link'
 import { Logo } from '@/components/logo'
@@ -12,8 +13,7 @@ const currentStyles =
   'font-semibold underline decoration-marigold decoration-2 underline-offset-8'
 
 /**
- * The top bar for signed-in pages: the logo, the page links, the person's avatar and a sign-out button.
- * It reads who is signed in itself, so a page only has to render it.
+ * The top bar for signed-in pages: the logo, the page links, the account menu for Google users, or an avatar and a sign-out button for password users.
  */
 export function AppHeader() {
   const { t } = useTranslation()
@@ -42,15 +42,6 @@ export function AppHeader() {
                   activeProps={{ className: currentStyles }}
                 >
                   {t('appHeader.home')}
-                </Link>
-              </li>
-              <li>
-                <Link
-                  to="/onboarding/taste"
-                  className={navLinkStyles}
-                  activeProps={{ className: currentStyles }}
-                >
-                  {t('appHeader.taste')}
                 </Link>
               </li>
               <li>
@@ -84,28 +75,32 @@ export function AppHeader() {
               )}
             </ul>
           </nav>
-          <div className="flex items-center gap-1">
-            <span
-              role="img"
-              aria-label={accountName}
-              title={accountName}
-              className="inline-flex size-touch items-center justify-center rounded-full bg-lagoon text-lg font-bold text-white"
-            >
-              {initial ?? '·'}
-            </span>
-            <Button
-              variant="ghost"
-              size="header"
-              disabled={signOut.isPending}
-              onClick={() =>
-                signOut.mutate(undefined, {
-                  onSuccess: () => void navigate({ to: '/' }),
-                })
-              }
-            >
-              {t('appHeader.signOut')}
-            </Button>
-          </div>
+          {user?.signInMethod === 'google' ? (
+            <AccountMenu />
+          ) : (
+            <div className="flex items-center gap-1">
+              <span
+                role="img"
+                aria-label={accountName}
+                title={accountName}
+                className="inline-flex size-touch items-center justify-center rounded-full bg-lagoon text-lg font-bold text-white"
+              >
+                {initial ?? '·'}
+              </span>
+              <Button
+                variant="ghost"
+                size="header"
+                disabled={signOut.isPending}
+                onClick={() =>
+                  signOut.mutate(undefined, {
+                    onSuccess: () => void navigate({ to: '/' }),
+                  })
+                }
+              >
+                {t('appHeader.signOut')}
+              </Button>
+            </div>
+          )}
         </div>
       </div>
     </header>
